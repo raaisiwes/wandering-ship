@@ -46,7 +46,7 @@ class Board{
   drop(){this.keep();this.sh=null;this.br.clear();this.cover(this.im);this.tC.dispose();this.tH.dispose();this.tC=this.tH=null;}
   keep(){if(!this.sh||this.ks===this.h.id+this.h.n)return;this.ks=this.h.id+this.h.n;this.im=this.h.n?shot(this.sh,0,.92):null;this.S.store.put('b'+this.i,{...this.h,u:this.im,kept:this.kept});}
   // в «Картины»: сам или когда холст меняют
-  save(auto){if(!this.h.n||!this.sh&&!this.im)return null;const id=this.S.gal.add(this.sh?shot(this.sh,960,.88):this.im,this.ctx.prof.name,undefined,auto);if(id){this.kept=this.h.n;this.last=id;}return id;}
+  save(auto){if(!this.h.n||!this.sh&&!this.im)return null;const id=this.S.gal.add(this.sh?shot(this.sh,960,.88):this.im,this.ctx.prof.name,undefined,auto);if(id){if(!auto&&this.kept!==this.h.n)this.ctx.did('draw');this.kept=this.h.n;this.last=id;}return id;}
   // ── события рисования: свои сразу, чужие из очереди
   brush(w){let b=this.br.get(w);if(!b)this.br.set(w,b=Sheet.brush());return b;}
   run(o,w){const s=this.sh,{W,H}=this.S;switch(o[0]){

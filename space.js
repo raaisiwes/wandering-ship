@@ -37,7 +37,7 @@ export function space(X,low){
   sky.renderOrder=5;G.add(sky);
   // ── планета ──
   const rm=ringMap(),RN=new THREE.Vector3(0,0,1),ringQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2+.36,.34,0));RN.applyQuaternion(ringQ);
-  const uni={...U,...FLY.u,uL:{value:SUN.clone()},uC:{value:PL.clone()},uRN:{value:RN.clone()},uRing:{value:rm},uMap:{value:X.planet},uR:{value:R}},R0=1.30,R1=2.30;
+  const uni={...U,...FLY.u,uL:{value:SUN.clone()},uC:{value:PL.clone()},uRN:{value:RN.clone()},uRing:{value:rm},uMap:{value:X.planet},uR:{value:R}},R0=1.30,R1=2.30;FLY.map=uni.uMap;FLY.tx=[X.planet,X.moon];
   const VS=SAFE+'varying vec3 vN,vW,vO;varying vec2 vU;void main(){vU=uv;vO=normal;vN=nz(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}';
   const pl=new THREE.Mesh(new THREE.SphereGeometry(R,low?64:112,low?40:72),new THREE.ShaderMaterial({uniforms:uni,vertexShader:VS,
     fragmentShader:SAFE+`varying vec3 vN,vW,vO;varying vec2 vU;uniform sampler2D uMap,uRing;uniform vec3 uL,uC,uRN;uniform float uTime,uR;${PALG}float h1(float n){return fract(sin(n*91.7)*4375.5);}

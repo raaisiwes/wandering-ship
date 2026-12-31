@@ -31,9 +31,9 @@ export class School{
   start(L){this.stop();this.les=L;this.t=0;this.pen=0;this.step=0;this.hold=0;this.kmh=0;this.side=0;this.on=L.id!=='free';this.run=false;if(!this.on){say('');this.mk.visible=false;return;}this.ctx.fx.reset();this.drive.put(...L.at);this.go=L.id==='lap'?4.2:0;if(this.go)this.lk=null;this.target();say(L.d);}
   stop(){this.on=false;this.go=0;this.mk.visible=false;this.light(-1);if(this.race&&!this.race.done)this.race=null;}
   done(v,txt){const L=this.les,m=this.medal(L,v),b=this.best[L.id],up=b===undefined||(L.tm||L.low?v<b:v>b);if(up){this.best[L.id]=+v.toFixed(2);this.ctx.LS.set('drive',this.best);}const old=this.medal(L,b),pay=m<3?Math.round(PAY[m]*(old<=m&&old>=0?.4:1)):5;earn(pay,'');this.on=false;this.mk.visible=false;this.again=1;
-    say(`${['Золото','Серебро','Бронза','Зачёт'][m]}! ${txt}. +${pay} болтов${up&&b!==undefined?', новый рекорд':''}`);this.ctx.Snd.fx(m===0?'win':'coin');if(L.id==='lap')this.lapDone(v);this.drive.ui(true);}
+    say(`${['Золото','Серебро','Бронза','Зачёт'][m]}! ${txt}. +${pay} болтов${up&&b!==undefined?', новый рекорд':''}`);this.ctx.Snd.fx(m===0?'win':'coin');if(L.id==='lap')this.lapDone(v);this.ctx.did('lesson');this.drive.ui(true);}
   fail(s){this.on=false;this.again=1;this.mk.visible=false;say(s);this.ctx.Snd.fx('ding',null,.4);this.drive.ui(true);}
-  lapDone(v){this.last=v;if(!this.best.lap||v<this.best.lap){this.best.lap=+v.toFixed(2);this.ctx.LS.set('drive',this.best);}this.ctx.board('hk',Math.round(1e6-v*1000));this.board();}
+  lapDone(v){this.last=v;this.ctx.did('lap');if(!this.best.lap||v<this.best.lap){this.best.lap=+v.toFixed(2);this.ctx.LS.set('drive',this.best);}this.ctx.board('hk',Math.round(1e6-v*1000));this.board();}
   // счёт кругов: сколько проехали вдоль дороги. Прыжок через поле с одного куска дороги на другой: круг не в счёт
   lap(c,dt){const q=near(c.x,c.z,true),u=q.s,on=Math.abs(q.k)<HW+1.6;this.off=!on;this.at=u/LEN;const L=this.lk;if(!L){this.lk={u,n:0,t:0,run:false,bad:false,back:0};return null;}if(L.u===null)L.u=u;let d=u-L.u;d-=Math.round(d/LEN)*LEN;L.u=u;if(Math.abs(d)>9+Math.abs(c.v)*dt)L.bad=true;L.n+=d;if(L.run)L.t+=dt;
     L.back=on&&Math.abs(d)<9&&d<-.02?L.back+dt:d>.02?0:L.back;if(L.back>1.6&&this.ctx.now>(this.wt||0)&&(this.race||L.run)){this.wt=this.ctx.now+5;say('Вы едете в обратную сторону');}

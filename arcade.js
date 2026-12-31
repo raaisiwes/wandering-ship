@@ -107,7 +107,7 @@ export class Arcade{
   calm(){this.keys={};this.ptrs.clear();this.aim=null;this.dx=this.dy=0;}
   begin(seed,rem){this.idle=false;this.res='';this.dx=this.dy=0;if(this.n===0&&!rem){const m=this.mate();if(m&&!m.over&&this.seed&&!this.gm.over&&m.s<200)seed=this.seed;else{seed=1+Math.floor(R()*1e8);pub(this.k,[seed]);}}this.seed=seed;this.gm.start(seed);this.S.fx('up');this.ui();}
   pay(s){const b=Math.min(120,Math.floor(s/(this.n===2?40:90)));if(b)earn(b,'');return b;}
-  done(s){const b=this.pay(s),rec=record('a'+this.n,s);this.ctx.board('a'+this.n,s);this.res=(rec?'Рекорд! ':'')+'+'+b+' болтов';this.idle=true;this.ovr=performance.now();this.S.fx(rec?'win':'lose');this.ui();}
+  done(s){const b=this.pay(s),rec=record('a'+this.n,s);this.ctx.board('a'+this.n,s);this.ctx.did('a'+this.n,s);this.res=(rec?'Рекорд! ':'')+'+'+b+' болтов';this.idle=true;this.ovr=performance.now();this.S.fx(rec?'win':'lose');this.ui();}
   // где на экране автомата находится указатель: координаты самой игры
   pick(e){const o=(u,v)=>{V.set(...this.c0);V.x+=this.uu[0]*u+this.vv[0]*v;V.y+=this.uu[1]*u+this.vv[1]*v;V.z+=this.uu[2]*u+this.vv[2]*v;V.project(this.ctx.cam);return[(V.x*.5+.5)*innerWidth,(.5-V.y*.5)*innerHeight];},a=o(-SW/2,SH/2),b=o(SW/2,-SH/2);return{x:(e.clientX-a[0])/(b[0]-a[0])*W,y:(e.clientY-a[1])/(b[1]-a[1])*H,s:(b[0]-a[0])/W};}
   ptr(type,e){if(!this.gm)return;const g=this.pick(e),on=g.x>-20&&g.x<W+20&&g.y>-20&&g.y<H+20,ms=e.pointerType==='mouse';

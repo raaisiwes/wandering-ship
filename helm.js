@@ -1,5 +1,6 @@
 // Капитанский мостик: штурвал и тяга, выбор планеты, прыжок, голограмма корабля, экраны на стенах. Курс и планета общие для обоих игроков.
 import * as THREE from 'three';import {SAFE,U,screenMat} from './look.js';import {FLY} from './space.js';import {P,pub,at,nameOf,el,btn,earn,say} from './play.js';import {drawPlan} from './travel.js';
+import {voyage} from './voyage.js';
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),PI=Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ez=x=>{x=cl(x);return x*x*(3-2*x);},num=(v,a,b)=>typeof v==='number'&&isFinite(v)?cl(v,a,b):0,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),E=new THREE.Euler(0,0,0,'YXZ'),A=V(),B=V();
 // палитра планеты: тёмное, среднее, светлое (линейные), сила; огни в тёмных местах, воздух, кольца, краски туманности; место на карте пути
 export const WORLDS=[
@@ -11,6 +12,8 @@ export const WORLDS=[
   {n:'Глубина',s:'Один океан без берегов. Кто-то машет плавником',p:[[.004,.02,.075],[.015,.13,.32],[.55,.82,.92]],k:.95,g:[0,.03,.06],a:[.25,.7,1.4],r:.15,t:[.4,.7,1],n1:[.45,.7,1.4],n2:[.02,0,.08],m:[.73,.22]},
   {n:'Пыльный рынок',s:'Песок, барханы, караваны. Торгуйтесь смело',p:[[.16,.07,.02],[.64,.38,.12],[1,.86,.52]],k:.90,g:[0,0,0],a:[1.15,.85,.5],r:1,t:[1.15,.95,.6],n1:[1.25,.9,.55],n2:[.04,.02,0],m:[.80,.60]},
   {n:'Фонарщик',s:'Вечная ночь и миллион окон. Кто-то всегда не спит',p:[[.005,.004,.018],[.020,.014,.055],[.085,.065,.19]],k:.95,g:[1.5,.95,.28],a:[.6,.35,1.35],r:.9,t:[.75,.6,1.25],n1:[.85,.6,1.5],n2:[.05,0,.06],m:[.91,.36]}];
+// восьмой номер: планета текущего рейса, её каждый раз придумывает voyage.js
+export const VOY=8;WORLDS.push(voyage(1));
 const css=(c,a=1)=>`rgba(${c.map(v=>Math.round(255*Math.pow(cl(v),.4545))).join(',')},${a})`;
 const dirOf=(i,s)=>[((i+s)%2?1:-1)*(.42+.085*((i*5+s*3)%6)),((i*3+s)%5-2)*.06];
 // планета кистью: для карточек и экранов
@@ -20,22 +23,26 @@ export function disc(g,x,y,r,w){const[a,b,c]=w.p;g.save();g.translate(x,y);const
 
 const DUR=10.5,IN=1.6,OUT=8.6; // прыжок: разгон, поток, выход
 export class Helm{
-  constructor(ctx){const K=ctx.K,M=K.marks;Object.assign(this,{ctx,k:'h',kind:'helm',title:'Капитанский мостик',lock:false,zone:'n',M,in:[0,0],kd:{},thr:.12,vy:0,vp:0,wa:0,ch:0,sys:0,tgt:-1,J:null,off:[0,0],score:0,sn:0,boost:0,lastB:{},seen:new Set(ctx.LS.get('worlds',[0])||[0]),far:1,bellN:0,rattle:0,pil:null});
-    this.chart=new Chart(ctx,this);this.world(cl(ctx.LS.get('world',0)|0,0,WORLDS.length-1));
+  constructor(ctx){const K=ctx.K,M=K.marks;Object.assign(this,{ctx,k:'h',kind:'helm',title:'Капитанский мостик',lock:false,zone:'n',M,in:[0,0],kd:{},thr:.12,vy:0,vp:0,wa:0,ch:0,sys:0,tgt:-1,J:null,off:[0,0],score:0,sn:0,boost:0,lastB:{},seen:new Set(ctx.LS.get('worlds',[0])||[0]),far:1,bellN:0,rattle:0,pil:null,voy:Math.max(0,ctx.LS.get('voy',0)|0)});if(this.voy)WORLDS[VOY]=voyage(this.voy);
+    this.chart=new Chart(ctx,this);this.world(cl(ctx.LS.get('world',0)|0,0,this.voy?VOY:VOY-1));
     this.wheel=ctx.grp('br_wheel');this.wheel.position.set(...M.wheel.p);this.lev=ctx.grp('br_lever');this.lev.position.set(...M.wheel.t);ctx.world.add(this.wheel,this.lev);
-    P.hooks.h=(d,m)=>{if(!Array.isArray(d)||!Number.isInteger(d[0])||!WORLDS[d[0]])return false;const to=d[0],j=m&&m.x&&m.x.k==='h'?num(m.x.j,0,DUR):0;this.tgt=Number.isInteger(d[3])&&WORLDS[d[3]]?d[3]:-1;if(to!==this.sys){if(j>0)this.jump(to,j);else if(!this.J||this.J.to!==to){this.J=null;this.world(to);}}if(!this.J){this.gy=num(d[1],-7,7);this.gp=num(d[2],-.5,.5);}return true;};
+    P.hooks.h=(d,m)=>{if(!Array.isArray(d)||!Number.isInteger(d[0])||!WORLDS[d[0]])return false;const to=d[0],j=m&&m.x&&m.x.k==='h'?num(m.x.j,0,DUR):0;this.tgt=Number.isInteger(d[3])&&WORLDS[d[3]]?d[3]:-1;if(to!==this.sys){if(j>0)this.jump(to,j);else if(to===VOY&&ctx.now>6)this.late=ctx.now+2;else if(!this.J||this.J.to!==to){this.J=null;this.world(to);}}if(!this.J){this.gy=num(d[1],-7,7);this.gp=num(d[2],-.5,.5);}return true;};
     P.hooks.f=d=>{if(!Number.isInteger(d))return false;if(P.S.f||ctx.now>9)this.ring();return true;};
     this.dust();this.holo();this.screens();}
   get fov(){const b=this.ctx.baseFov?this.ctx.baseFov():70;return b+(this.thr*6+FLY.warp*13)*(this.ctx.calm?.3:1);}
   // ── планета и небо ──
-  world(i){this.sys=i;const w=WORLDS[i],u=FLY.u;u.uP0.value.set(...w.p[0]);u.uP1.value.set(...w.p[1]);u.uP2.value.set(...w.p[2]);u.uPk.value=w.k;u.uPg.value.set(...w.g);u.uAt.value.set(...w.a);u.uRa.value=w.r;u.uRt.value.set(...w.t);u.uN1.value.set(...w.n1);u.uN2.value.set(...w.n2);this.ctx.LS.set('world',i);this.dirty=true;}
+  world(i){this.sys=i;const w=WORLDS[i],u=FLY.u;u.uP0.value.set(...w.p[0]);u.uP1.value.set(...w.p[1]);u.uP2.value.set(...w.p[2]);u.uPk.value=w.k;u.uPg.value.set(...w.g);u.uAt.value.set(...w.a);u.uRa.value=w.r;u.uRt.value.set(...w.t);u.uN1.value.set(...w.n1);u.uN2.value.set(...w.n2);if(FLY.map)FLY.map.value=w.moon?FLY.tx[1]:FLY.tx[0];this.ctx.LS.set('world',i);this.dirty=true;}
+  // рейс (jobs.js): запомнить номер; now — сразу показать за окном, иначе прыжок со всеми эффектами
+  setVoy(v,now){this.voy=v;this.ctx.LS.set('voy',v);WORLDS[VOY]=voyage(v);if(now&&this.sys===VOY&&!this.J)this.world(VOY);this.dirty=true;}
+  leap(v,mine){if(this.J||P.mode===this)return false;this.setVoy(v);this.tgt=-1;this.ch=0;this.late=0;if(mine)P.S.h={n:(P.S.h?P.S.h.n:0)+1,id:this.ctx.myId,d:[VOY,0,0,-1]};this.jump(VOY);this.J.v=v;return true;}
+  known(i){return i===VOY||this.seen.has(i);}
   dbg(){return[+FLY.yaw.toFixed(3),+FLY.pitch.toFixed(3),FLY.warp];}
   state(){pub('h',[this.sys,+FLY.yaw.toFixed(3),+FLY.pitch.toFixed(3),this.tgt]);}
   aim(i){if(this.J)return;this.tgt=i===this.sys?-1:i;this.ch=0;this.state();this.dirty=true;this.ctx.Snd.fx('blip',null,.8);}
-  jump(to,t=0){const C=this.ctx;this.J={to,t,from:this.sys,sw:false};this.off=[0,0];this.score=0;this.sn=0;this.gy=this.gp=undefined;C.toast('Прыжок к планете «'+WORLDS[to].n+'»');C.Snd.fx('jump',null,1);this.dirty=true;}
+  jump(to,t=0){const C=this.ctx;this.J={to,t,from:this.sys,sw:false};this.off=[0,0];this.score=0;this.sn=0;this.gy=this.gp=undefined;C.toast('Прыжок к планете «'+WORLDS[to].n+'»');if(!(C.planet&&C.planet.k))C.Snd.fx('jump',null,1);this.dirty=true;}
   go(){if(this.J||this.tgt<0||this.ch<1)return;const to=this.tgt;this.tgt=-1;this.ch=0;P.S.h={n:(P.S.h?P.S.h.n:0)+1,id:this.ctx.myId,d:[to,0,0,-1]};this.jump(to);this.ui();}
   ring(){this.ctx.Snd.fx('rynda',[21.25,6.4,-18.3],1);this.bellT=this.ctx.now;}
-  bell(){this.ring();pub('f',(P.S.f?P.S.f.d:0)%1e6+1);}
+  bell(){this.ring();this.ctx.did('bell');pub('f',(P.S.f?P.S.f.d:0)%1e6+1);}
   // ── режим ──
   stand(){return[20,this.M.wheel.p[1]-1.08,-16.86,0];}
   open(body,tools){this.root=el('div','hlm');body.append(this.root);this.mk=el('div','hmk');this.mk.append(el('i'),el('b'),el('span'));this.cr=el('div','hcr');this.g=el('div','hgs');this.gs=['Тяга','Прыжок'].map(n=>{const d=el('div'),i=el('i');d.append(el('span','',n),el('em'));d.lastChild.append(i);this.g.append(d);return i;});
@@ -50,8 +57,9 @@ export class Helm{
   self(){const s=this.stand();return{q:{p:[s[0],s[1],s[2]],r:[0,-.12],s:0},sp:0,fp:1,m:()=>({a:this.hands()})};}
   peer(m){void m;return{a:this.hands()};}
   update(dt,vis,t){const C=this.ctx,on=P.mode===this,D=Math.min(dt,.05),pm=at('h')[0]||null,kd=this.kd,J=this.J;this.pil=on?C.myId:pm?pm.id:null;
+    if(this.late&&t>this.late){this.late=0;if(this.sys!==VOY&&!this.J&&!(C.jobs&&C.jobs.q))this.world(VOY);}
     if(!P.S.h&&C.me.on&&t-(this.t0=this.t0||t)>7&&C.peers().every(p=>p.id>C.myId))P.S.h={n:1,id:C.myId,d:[this.sys,0,0,-1]};
-    let want=1;const rt=C.rattle||0;let sh=0;
+    let want=1;const rt=C.rattle||0,aw=!!(C.planet&&C.planet.k);let sh=0;
     if(on){this.tm+=dt;if(pm&&(this.tm<=dt*1.5||pm.id<C.myId&&this.tm<2.5)){C.toast('Штурвал уже занят');C.leave();return;}
       const ix=cl(this.in[0]+(kd.KeyD||kd.ArrowRight?1:0)-(kd.KeyA||kd.ArrowLeft?1:0),-1,1),iy=cl(this.in[1]+(kd.ArrowDown?1:0)-(kd.ArrowUp?1:0),-1,1),k=1-Math.exp(-D*2.6);if(kd.KeyW)this.thr=cl(this.thr+D*.55);if(kd.KeyS)this.thr=cl(this.thr-D*.7);if(ix||iy)this.auto=false;this.ix=ix;this.iy=iy;
       if(!J){let gx=ix,gy=iy;if(this.auto){const a=wrap(FLY.yaw),b=FLY.pitch;gx=cl(a*2.4,-1,1);gy=cl(b*3,-1,1);if(Math.abs(a)+Math.abs(b)<.01)this.auto=false;}this.vy+=(-gx*.42-this.vy)*k;this.vp+=(-gy*.24-this.vp)*k;FLY.yaw+=this.vy*D;FLY.pitch=cl(FLY.pitch+this.vp*D,-.5,.5);if(Math.abs(FLY.yaw)>PI)FLY.yaw-=2*PI*Math.sign(FLY.yaw);
@@ -64,15 +72,15 @@ export class Helm{
     else if(pm){const x=pm.x,k=1-Math.exp(-dt*6);this.thr+=(num(x.s,0,1)-this.thr)*k;this.ch=num(x.c,0,1);if(!J){const a=wrap(num(x.y,-7,7)-FLY.yaw);FLY.yaw+=a*k;this.vy+=(a*k/Math.max(dt,.001)-this.vy)*.1;FLY.pitch+=(num(x.p,-.5,.5)-FLY.pitch)*k;}else if(Array.isArray(x.o)){this.off[0]+=(num(x.o[0],-1,1)-this.off[0])*k;this.off[1]+=(num(x.o[1],-1,1)-this.off[1])*k;sh=.12+.7*ez((Math.hypot(...this.off)-.2)/.4);}want=.5+this.thr*this.thr*12;}
     else{this.thr+=(.12-this.thr)*Math.min(1,dt*.4);this.vy*=Math.exp(-dt*2);this.ch=0;if(this.gy!==undefined&&!J){const a=wrap(this.gy-FLY.yaw),k=Math.min(1,dt*1.5);FLY.yaw+=a*k;FLY.pitch+=(this.gp-FLY.pitch)*k;if(Math.abs(a)<.002)this.gy=undefined;}}
     // прыжок
-    if(J){const o=J.t;J.t+=dt;const u=J.t;FLY.warp=ez(u/IN)*(1-ez((u-OUT)/1.5));if(!J.sw&&u>IN){J.sw=true;this.world(J.to);FLY.yaw=FLY.pitch=0;this.vy=this.vp=0;C.flash(.8);}FLY.hide=u>IN&&u<OUT;FLY.far=u<=IN?1+ez(u/IN)*3:1+5*Math.pow(1-cl((u-OUT)/(DUR-OUT)),3);if(o<OUT&&u>=OUT){C.flash(1);C.Snd.fx('arrive',null,1);}want=14;if(!on&&!pm)sh=.15;if(u>=DUR)this.land(on);}
+    if(J){const o=J.t;J.t+=dt;const u=J.t;FLY.warp=ez(u/IN)*(1-ez((u-OUT)/1.5));if(!J.sw&&u>IN){J.sw=true;this.world(J.to);FLY.yaw=FLY.pitch=0;this.vy=this.vp=0;if(!aw)C.flash(.8);}FLY.hide=u>IN&&u<OUT;FLY.far=u<=IN?1+ez(u/IN)*3:1+5*Math.pow(1-cl((u-OUT)/(DUR-OUT)),3);if(o<OUT&&u>=OUT&&!aw){C.flash(1);C.Snd.fx('arrive',null,1);}want=14;if(!on&&!pm)sh=.15;if(u>=DUR)this.land(on);}
     else{FLY.warp=0;FLY.hide=false;FLY.far+=(1-FLY.far)*Math.min(1,dt*3);const q=Math.exp(-dt*3);this.off[0]*=q;this.off[1]*=q;}
-    FLY.ox=this.off[0];FLY.oy=this.off[1];C.rattle=rt+(sh-rt)*Math.min(1,dt*5);if(!on&&!pm&&!J&&C.rattle<.01)C.rattle=0;
+    FLY.ox=this.off[0];FLY.oy=this.off[1];C.rattle=rt+(sh-rt)*Math.min(1,dt*5);if(aw||!on&&!pm&&!J&&C.rattle<.01)C.rattle=0;
     FLY.spd+=(want-FLY.spd)*Math.min(1,dt*1.6);FLY.roll+=((C.calm?.25:1)*cl(this.vy*.42,-.2,.2)-FLY.roll)*Math.min(1,dt*3);const wt=on||pm?(on?-(this.ix||0)*1.15*(J?1:1)+this.vy*.6:num(pm.x.w,-3,3)):0;this.wa+=(wt-this.wa)*Math.min(1,dt*5);this.wheel.rotation.z=this.wa;this.lev.rotation.x=.55-1.1*this.thr;
     if(C.Snd.thrust&&C.me.on){const near=C.zoneOf(C.me.w.x,C.me.w.y,C.me.w.z)==='n'?1:.35;C.Snd.thrust((this.thr>.2?this.thr:0)*near,FLY.warp*Math.max(.6,near));}
     this.du.visible=FLY.spd>1.7&&FLY.warp<.6;this.dU.uD.value=(this.dU.uD.value+dt*FLY.spd*6)%2200;this.dU.uS.value=FLY.spd;this.dU.uK.value.set(FLY.yaw*70,FLY.pitch*60);
     this.wheel.visible=this.lev.visible=this.H.visible=vis;for(const s of this.sc)s.visible=vis;if(vis){this.holoUp(dt,t);const p=this.ctx.cam.position;if(p.x>7&&p.z<2&&p.y>2.5)this.draw(t);}} // издалека экраны не перерисовываем
-  land(on){const C=this.ctx,to=this.J.to,nw=!this.seen.has(to),crew=on||P.mode===this.chart;this.J=null;this.dirty=true;if(nw){this.seen.add(to);C.LS.set('worlds',[...this.seen]);}
-    if(on){const s=this.sn?this.score/this.sn:0,b=10+Math.round(s*30);earn(b+(nw?25:0),(s>.8?'Чистый прыжок':s>.45?'Долетели':'Потрясло, но долетели')+(nw?', новая планета':''));this.ui();}else if(crew)earn(20+(nw?25:0),'За работу штурмана');else if(C.me.on)C.toast('Прибыли: '+WORLDS[to].n);if(this.seen.size===WORLDS.length&&!C.LS.get('allw',0)&&C.me.on){C.LS.set('allw',1);setTimeout(()=>earn(150,'Вы побывали у всех восьми планет'),3600);}}
+  land(on){const C=this.ctx,to=this.J.to,nw=!this.known(to),crew=on||P.mode===this.chart,v=this.J.v;this.J=null;this.dirty=true;if(nw){this.seen.add(to);C.LS.set('worlds',[...this.seen]);}
+    if(on){const s=this.sn?this.score/this.sn:0,b=10+Math.round(s*30);earn(b+(nw?25:0),(s>.8?'Чистый прыжок':s>.45?'Долетели':'Потрясло, но долетели')+(nw?', новая планета':''));this.ui();}else if(crew)earn(20+(nw?25:0),'За работу штурмана');else if(C.me.on&&!v)C.toast('Прибыли: '+WORLDS[to].n);if(v)C.jobs.landed(v);else if(crew)C.did('helm');if(this.seen.size===VOY&&!C.LS.get('allw',0)&&C.me.on){C.LS.set('allw',1);setTimeout(()=>earn(150,'Вы побывали у всех восьми планет'),3600);}}
   hud(C){const J=this.J,W=innerWidth,H=innerHeight,m=this.mk,R=this.root.getBoundingClientRect();this.gs[0].style.width=this.thr*100+'%';this.gs[1].style.width=(J?100:this.ch*100)+'%';this.gs[1].classList.toggle('ok',this.ch>=1);this.kn.style.bottom=`calc(${this.thr} * (100% - 28px))`;
     if(this.tgt<0||J){m.hidden=true;}else{const[a,b]=dirOf(this.tgt,this.sys);A.set(0,0,-1).applyEuler(E.set(b,a,0)).applyQuaternion(IQ.copy(FLY.q).invert());B.copy(A).applyQuaternion(CQ.copy(C.cam.quaternion).invert());const f=B.z<-.05;A.multiplyScalar(500).add(C.cam.position).project(C.cam);let x=(A.x*.5+.5)*W,y=(.5-A.y*.5)*H;const out=!f||x<60||x>W-60||y<110||y>H-150;if(out){const dx=B.x,dy=-B.y,q=Math.atan2(dy,dx);x=cl(W/2+Math.cos(q)*W,70,W-70);y=cl(H*.45+Math.sin(q)*H*.5,130,H-190);m.firstChild.style.transform=`rotate(${q}rad)`;}else m.firstChild.style.transform='';m.hidden=false;m.classList.toggle('out',out);m.classList.toggle('ok',this.err<.13);m.style.left=x-R.left+'px';m.style.top=y-R.top+'px';const n=WORLDS[this.tgt].n;if(m.children[1].textContent!==n)m.children[1].textContent=n;const d=out?'':this.err<.13?'на курсе':'сюда';if(m.children[2].textContent!==d)m.children[2].textContent=d;}
     const c=this.cr,s=Math.min(W,H)*.62;c.classList.toggle('j',!!J&&J.t>IN*.7&&J.t<OUT);c.style.top=this.c0.style.top=H*(C.cam.aspect<1?.40:.42)-R.top+'px';this.c0.hidden=!c.classList.contains('j');if(J)c.style.transform=`translate(-50%,-50%) translate(${this.off[0]*s}px,${this.off[1]*s}px)`;else c.style.transform='translate(-50%,-50%)';}
@@ -103,13 +111,13 @@ export class Helm{
   sCore(g,w,h,T,t){T('РЕАКТОР',14,28,20);const v=.25+this.thr*.5+FLY.warp*.25;g.strokeStyle='#ff9a4a';g.lineWidth=3;for(let k=0;k<3;k++){g.globalAlpha=1-k*.3;g.beginPath();for(let x=0;x<=320;x+=4){const y=118+Math.sin(x*.045*(1+k*.4)+t*(3+k)+k)*28*v*Math.sin(x/320*PI)+Math.sin(x*.21+t*7)*6*v;x?g.lineTo(14+x,y):g.moveTo(14,y);}g.stroke();}g.globalAlpha=1;T('ПРЫЖОК',420,60,16,'#58b8b0','center');for(let i=0;i<10;i++){g.fillStyle=i<(this.J?10:this.ch*10)?(this.ch>=1||this.J?'#7dff9a':'#ffc24a'):'#103c42';g.fillRect(376,176-i*11,88,8);}T(this.J?'ИДЁТ':this.ch>=1?'ГОТОВ':Math.round(this.ch*100)+' %',420,196,16,'#eafff8','center');}
   sCrew(g,w,h,T){const C=this.ctx,L=[[C.prof.name||'Гость',C.me.on?ROOM[C.zoneOf(C.me.w.x,C.me.w.y,C.me.w.z)[0]]:'']];for(const p of C.peers())L.push([p.n||'Гость',ROOM[C.zoneOf(...p.p)[0]]]);if(C.cat&&C.cat.on)L.push(['Гайка, капитан порта',ROOM[C.zoneOf(...C.cat.p)[0]]]);T('ЭКИПАЖ',14,28,20);T('жителей на борту: 12',w-14,28,16,'#58b8b0','right');L.slice(0,4).forEach(([n,r],i)=>{const y=66+i*36;g.fillStyle=['#ff6a3a','#ff8fd0','#ffe07a','#7dff9a'][i];g.beginPath();g.arc(26,y-7,7,0,7);g.fill();T(n.slice(0,20),44,y,20,'#eafff8');T(r||'',w-14,y,18,'#7ff0dc','right');});}
   sWorld(g,w,h,T){const o=WORLDS[this.sys];if(this.J){T('ПРЫЖОК',w/2,96,34,'#ffc24a','center');T(WORLDS[this.J.to].n.toUpperCase(),w/2,134,22,'#eafff8','center');return;}disc(g,96,112,46,o);T('ЗА БОРТОМ',192,34,16,'#58b8b0');T(o.n,192,66,27,'#eafff8');const W=o.s.split(' ');let l='',y=98;for(const s of W){if((l+s).length>28){T(l,192,y,18);y+=24;l='';}l+=s+' ';}T(l,192,y,18);}
-  sRoute(g,w,h,T,t){T('КАРТА ПУТИ',20,38,26);T('открыто планет: '+this.seen.size+' из '+WORLDS.length,w-20,38,20,'#58b8b0','right');const p=i=>[30+WORLDS[i].m[0]*(w-60),64+WORLDS[i].m[1]*(h-150)];g.setLineDash([5,9]);g.lineWidth=2;g.strokeStyle='#1f6a6c';for(let i=0;i<7;i++){const a=p(i),b=p(i+1);g.beginPath();g.moveTo(...a);g.quadraticCurveTo((a[0]+b[0])/2,Math.min(a[1],b[1])-20,...b);g.stroke();}g.setLineDash([]);
+  sRoute(g,w,h,T,t){T('КАРТА ПУТИ',20,38,26);T('открыто планет: '+this.seen.size+' из '+VOY,w-20,38,20,'#58b8b0','right');const p=i=>[30+WORLDS[i].m[0]*(w-60),64+WORLDS[i].m[1]*(h-150)];g.setLineDash([5,9]);g.lineWidth=2;g.strokeStyle='#1f6a6c';for(let i=0;i<7;i++){const a=p(i),b=p(i+1);g.beginPath();g.moveTo(...a);g.quadraticCurveTo((a[0]+b[0])/2,Math.min(a[1],b[1])-20,...b);g.stroke();}g.setLineDash([]);
     const J=this.J,to=J?J.to:this.tgt,fr=J?J.from:this.sys;if(to>=0){const a=p(fr),b=p(to);g.strokeStyle='#ffc24a';g.lineWidth=5;g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();const u=J?ez(J.t/DUR):0,x=a[0]+(b[0]-a[0])*u,y=a[1]+(b[1]-a[1])*u;g.save();g.translate(x,y);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));g.fillStyle='#fff3d0';g.beginPath();g.moveTo(20,0);g.lineTo(-12,-11);g.lineTo(-6,0);g.lineTo(-12,11);g.fill();g.restore();}
-    WORLDS.forEach((o,i)=>{const[x,y]=p(i),me=i===this.sys&&!J;g.globalAlpha=this.seen.has(i)?1:.55;disc(g,x,y,me?28:21,o);g.globalAlpha=1;if(me){g.strokeStyle='#ff6a3a';g.lineWidth=4;g.beginPath();g.arc(x,y,48+4*Math.sin(t*3),0,7);g.stroke();}T(this.seen.has(i)?o.n:'???',x,y+58,20,me?'#ff9a5a':i===to?'#ffc24a':'#9fe8dc','center');});}
+    WORLDS.forEach((o,i)=>{if(i===VOY&&!this.voy)return;const[x,y]=p(i),me=i===this.sys&&!J;g.globalAlpha=this.known(i)?1:.55;disc(g,x,y,me?28:21,o);g.globalAlpha=1;if(me){g.strokeStyle='#ff6a3a';g.lineWidth=4;g.beginPath();g.arc(x,y,48+4*Math.sin(t*3),0,7);g.stroke();}T(this.known(i)?o.n:'???',x,y+58,20,me?'#ff9a5a':i===to?'#ffc24a':'#9fe8dc','center');});}
 }
 const i18=v=>v>.85?'ПОЛНЫЙ ХОД':v>.5?'СРЕДНИЙ ХОД':v>.2?'МАЛЫЙ ХОД':'ДРЕЙФ',IQ=new THREE.Quaternion(),CQ=new THREE.Quaternion(),TM=new THREE.Matrix4();
 export const ROOM={h:'бар',d:'автодром',m:'торговый ряд',w:'зал сцены',g:'игровая',c:'коридор',s:'казино',k:'каюта',q:'жилой отсек',a:'ринг',e:'кафе',u:'мастерская',n:'мостик'};
-function worldList(H,pick,close){const o=el('div','pov hwl'),x=btn('Закрыть',close,'px');o.append(x,el('h3','','Куда летим?'));const g=el('div','hwg');o.append(g);WORLDS.forEach((w,i)=>{const b=btn('',()=>i===H.sys?close():pick(i)),c=document.createElement('canvas'),k=H.seen.has(i);c.width=c.height=150;disc(c.getContext('2d'),75,75,34,w);b.append(c,el('b','',w.n),el('small','',i===H.sys?'Вы сейчас здесь':k?w.s:w.s+'. Ещё не бывали: +25 болтов'));if(i===H.sys)b.classList.add('here');b.setAttribute('aria-pressed',i===H.tgt);g.append(b);});return o;}
+function worldList(H,pick,close){const o=el('div','pov hwl'),x=btn('Закрыть',close,'px');o.append(x,el('h3','','Куда летим?'));const g=el('div','hwg');o.append(g);WORLDS.forEach((w,i)=>{if(i===VOY&&!H.voy)return;const b=btn('',()=>i===H.sys?close():pick(i)),c=document.createElement('canvas'),k=H.known(i);c.width=c.height=150;disc(c.getContext('2d'),75,75,34,w);b.append(c,el('b','',w.n),el('small','',i===H.sys?'Вы сейчас здесь':k?w.s:w.s+'. Ещё не бывали: +25 болтов'));if(i===H.sys)b.classList.add('here');b.setAttribute('aria-pressed',i===H.tgt);g.append(b);});return o;}
 
 // ── штурман у стола с голограммой: выбирает планету и подкармливает двигатель, пока второй держит курс ──
 class Chart{

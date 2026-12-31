@@ -18,7 +18,7 @@ export class Cards{
   playing(){return!!this.s&&this.s.ph==='play';}
   deal(){const pl=this.pl.filter(x=>this.live(x));if(!pl.includes(this.ctx.myId))pl.push(this.ctx.myId);for(const m of this.ctx.peers())if(m.x&&m.x.k==='c'&&!pl.includes(m.id)&&pl.length<4)pl.push(m.id);if(pl.length<2)pl.push('b1');const lost=this.s&&this.s.ph==='over'&&this.s.loser>=0?pl.indexOf(this.pl[this.s.loser]):-1;this.pl=pl;this.gn++;this.set(D.deal(pl.map(()=>''),Math.random,lost<0?-1:(lost+pl.length-1)%pl.length));this.send();this.ctx.Snd.fx('shuf');}
   set(s){const was=this.s,R={},me=P.mode===this;this.s=s;this.wait=0;if(me)for(const e of this.box.querySelectorAll('.hand .card'))R[e.dataset.c]=e.getBoundingClientRect();
-    if(me){if(s&&s.ph==='over'&&this.paid!==this.gn){this.paid=this.gn;const m=this.me;if(m>=0){if(s.loser===m){this.ctx.Snd.fx('lose');}else if(s.loser>=0){this.ctx.Snd.fx('win');earn(this.pl.length>2?35:25,'В дураках '+this.name(this.pl[s.loser])+'.');}}}this.draw();}
+    if(me){if(s&&s.ph==='over'&&this.paid!==this.gn){this.paid=this.gn;const m=this.me;if(m>=0){this.ctx.did('cards');if(s.loser!==m)this.ctx.did('cardswin');if(s.loser===m){this.ctx.Snd.fx('lose');}else if(s.loser>=0){this.ctx.Snd.fx('win');earn(this.pl.length>2?35:25,'В дураках '+this.name(this.pl[s.loser])+'.');}}}this.draw();}
     this.lay(was,s,R);}
   // ── карты на сукне ──
   // угол места игрока за столом: у вошедших из сети по креслу, у капитана своё кресло, остальным напротив

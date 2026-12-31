@@ -51,7 +51,7 @@ async function deck(k){if(clL>=0||now()<cAgain)return;clL=k;try{if(!clB||clB.k!=
   }catch(e){clL=-1;cAgain=now()+Math.min(30,3*++cBad);console.warn('клубная музыка не загрузилась',e);}}
 function eject(){const c=cc;cc=null;if(!c)return;to(c.g.gain,0,.15);try{c.s.stop(now()+1);}catch(e){}}
 // z: помещение, x y z камеры: насколько мы в клубе (0..1) и как громко его слышно
-function club(){const p=place[0],u=p==='w'?1:p==='h'?Math.max(0,Math.min(1,(P0[2]-1.6)/5.6)):0;near=u*u*(3-2*u);const all=track===3,lv=!on?0:all?Math.max(near,(FAR[p]||.6)*.62):p==='w'||p==='h'?Math.max(near,p==='h'?.05:0):THRU[p]||0,open=all||p==='w'?1:p==='h'?near:0,q=duckK*(now()<spk?.45:1),cv=lv*q*.80*Math.min(1,1.05/vol); // говорит второй игрок: музыка тише
+function club(){const p=place[0]==='r'?'w':place[0],u=p==='w'?1:p==='h'?Math.max(0,Math.min(1,(P0[2]-1.6)/5.6)):0;near=u*u*(3-2*u);const all=track===3,lv=!on?0:all?Math.max(near,(FAR[p]||.6)*.62):p==='w'||p==='h'?Math.max(near,p==='h'?.05:0):THRU[p]||0,open=all||p==='w'?1:p==='h'?near:0,q=duckK*(now()<spk?.45:1),cv=lv*q*.80*Math.min(1,1.05/vol); // говорит второй игрок: музыка тише
   clT=lv;if(Math.abs(cv-clV)>.004||clV&&!cv){clV=cv;to(clG.gain,cv,.22);}const f=open>.98?18000:240*Math.pow(75,open),j=on&&!all?(1-near)*q:0;if(Math.abs(f/lastF-1)>.02||!lastF){lastF=f;to(clF.frequency,f,.2);}if(Math.abs(j-lastJ)>.004||j!==lastJ&&(!j||j===1)){lastJ=j;to(jukeG.gain,j,.25);} // пишем, только когда изменилось: иначе слышен треск
   
   if(lv>.004){const k=spin().k;if(!cc||cc.k!==k)deck(k);}else if(cc&&p!=='w'&&p!=='h')eject();}
@@ -123,6 +123,22 @@ let wdG=null,wdF;export function wind(w){if(!A)return;if(!wdG){if(!w)return;wdG=
 FX.breath=(t,o,v)=>{for(const[k,f0,f1,d,a]of[[0,700,1250,1.05,.050],[1.45,1000,480,1.35,.062]]){const g=A.createGain(),f=filt('bandpass',f0,1.3,g),s=A.createBufferSource();g.gain.setValueAtTime(0,t+k);g.gain.linearRampToValueAtTime(a*v,t+k+d*.45);g.gain.linearRampToValueAtTime(0,t+k+d);g.connect(o);f.frequency.setValueAtTime(f0,t+k);f.frequency.linearRampToValueAtTime(f1,t+k+d);s.buffer=buf.white;s.connect(f);s.start(t+k,Math.random(),d);}thud(t+1.42,.05*v,1500,1.6,.05,o);};
 FX.tele=(t,o,v)=>{beep(t,70,520,.13*v,1.75,'sawtooth',filt('lowpass',1100,1.4,o));beep(t,220,1760,.05*v,1.75,'triangle',o);for(let i=0;i<9;i++)beep(t+.12+i*.17,440*Math.pow(1.122,i),440*Math.pow(1.122,i),.035*v,.16,'triangle',o);thud(t+1.62,.42*v,900,.5,.5,o);};
 FX.squeak=(t,o,v)=>{const k=.9+Math.random()*.3;beep(t,900*k,1500*k,.09*v,.09,'sine',o);beep(t+.12,1300*k,1900*k,.08*v,.12,'sine',o);beep(t+.27,1700*k,1100*k,.05*v,.16,'triangle',o);};
+// арена: выстрелы пяти видов оружия, роботы, взрывы, гонг, трибуны
+FX.g1=(t,o,v)=>{thud(t,.26*v,1500,.9,.05,o);beep(t,520,150,.10*v,.05,'square',filt('lowpass',2200,.8,o));};
+FX.g2=(t,o,v)=>{thud(t,.62*v,420,.6,.20,o);thud(t,.34*v,2100,.7,.09,o);beep(t,170,48,.30*v,.16,'sine',o);thud(t+.34,.12*v,1700,2.4,.05,o);thud(t+.44,.14*v,1100,2.4,.05,o);};
+FX.g3=(t,o,v)=>{beep(t,1900,210,.16*v,.26,'sawtooth',filt('lowpass',3600,1.6,o));beep(t,940,120,.14*v,.34,'triangle',o);thud(t,.40*v,3000,.6,.10,o);};
+FX.g4=(t,o,v)=>{beep(t,190,520,.24*v,.11,'sine',o);thud(t,.30*v,600,.8,.10,o);beep(t+.05,880,1320,.05*v,.10,'triangle',o);};
+FX.reload=(t,o,v)=>{thud(t,.16*v,1500,2.6,.05,o);thud(t+.16,.10*v,700,2,.06,o);};FX.loaded=(t,o,v)=>{thud(t,.22*v,1900,2.4,.045,o);beep(t+.03,700,900,.05*v,.06,'triangle',o);};FX.dry=(t,o,v)=>{thud(t,.12*v,2600,3,.03,o);};
+FX.pew=(t,o,v)=>{beep(t,760,250,.12*v,.16,'triangle',o);thud(t,.08*v,1800,1.2,.06,o);};FX.lob=(t,o,v)=>{thud(t,.34*v,260,.8,.16,o);beep(t,240,420,.10*v,.22,'sine',o);};
+FX.bang=(t,o,v)=>{thud(t,.85*v,170,.6,.55,o);thud(t,.42*v,900,.5,.28,o);beep(t,120,34,.34*v,.42,'sine',o);for(let i=0;i<4;i++)thud(t+.12+i*.07+Math.random()*.04,.07*v,1600+Math.random()*1800,2.5,.05,o);};
+FX.wreck=(t,o,v)=>{thud(t,.44*v,360,.7,.20,o);for(let i=0;i<7;i++){const f=1100+Math.random()*2400;beep(t+.02+i*.045+Math.random()*.03,f,f*.94,.055*v,.13,'triangle',o);}beep(t,620,110,.10*v,.30,'square',filt('lowpass',1500,1,o));};
+FX.dent=(t,o,v)=>{const f=1500+Math.random()*900;beep(t,f,f*.9,.07*v,.07,'triangle',o);thud(t,.10*v,2300,1.6,.03,o);};FX.crit=(t,o,v)=>{beep(t,1320,1980,.12*v,.10,'triangle',o);thud(t,.16*v,2600,1.4,.05,o);};FX.block=(t,o,v)=>{beep(t,2400,2200,.07*v,.12,'sine',o);thud(t,.12*v,3200,2,.03,o);};
+FX.ouch=(t,o,v)=>{thud(t,.50*v,230,.7,.16,o);beep(t,210,120,.14*v,.13,'triangle',o);};FX.shdown=(t,o,v)=>{beep(t,980,190,.13*v,.30,'sawtooth',filt('lowpass',1800,1,o));};FX.shup=(t,o,v)=>{beep(t,420,1040,.08*v,.32,'triangle',o);};
+FX.heart=(t,o,v)=>{[659,880,1175].forEach((f,i)=>beep(t+i*.07,f,f,.11*v,.20,'sine',o));};FX.pad=(t,o,v)=>{beep(t,180,760,.18*v,.24,'triangle',o);thud(t,.22*v,500,.8,.10,o);};
+FX.gong=(t,o,v)=>{for(const[f,a,d]of[[196,1,2.6],[294,.6,2.1],[523,.35,1.5],[1240,.12,.8]])beep(t,f,f*.995,.22*a*v,d,'sine',o);thud(t,.36*v,700,.5,.30,o);};
+FX.foe=(t,o,v)=>{for(let i=0;i<4;i++)beep(t+i*.10,[300,420,260,520][i],[340,360,310,300][i],.10*v,.09,'square',filt('lowpass',1300,1.2,o));};
+FX.bossin=(t,o,v)=>{beep(t,64,52,.40*v,1.5,'sawtooth',filt('lowpass',420,1.6,o));beep(t+.1,97,72,.28*v,1.3,'sawtooth',filt('lowpass',520,1.4,o));thud(t,.6*v,150,.6,.9,o);thud(t+.75,.6*v,130,.6,.7,o);};
+FX.cheer=(t,o,v)=>{for(const[f,a,at,d]of[[820,.17,.5,3.0],[1500,.10,.8,2.6],[2600,.05,1.1,2.0]]){const g=A.createGain(),s=A.createBufferSource();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*v,t+at);g.gain.linearRampToValueAtTime(a*v*.7,t+at+.8);g.gain.linearRampToValueAtTime(0,t+d);s.buffer=buf.white;s.connect(filt('bandpass',f,.9,g));g.connect(o);s.start(t,Math.random()*.5,d);}for(let i=0;i<5;i++)beep(t+.3+Math.random()*1.5,1300+Math.random()*500,2100+Math.random()*500,.028*v,.28,'sine',o);};
 export function fx(n,p,v=1){if(!A||A.state!=='running')return;const o=p?pan(p,1.6,1.4):gain(1,sfx);(FX[n]||NOP)(now()+.001,o,v);setTimeout(()=>o.disconnect(),3200);}
 export function blip(f0,f1,d,v=.05,ty='square'){if(!A||A.state!=='running')return;beep(now(),f0,f1,v,d,ty,sfx);}
 export function boom(d=.3,v=.12,f=500){if(!A||A.state!=='running')return;thud(now(),v,f,.6,d,sfx);}

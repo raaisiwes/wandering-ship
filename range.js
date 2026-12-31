@@ -24,7 +24,7 @@ export class Range{
   calm(){this.hold=this.zoom=false;}
   mouse(b,d){if(b===2){this.zoom=d;return;}if(b)return;this.hold=d;if(d)this.on?this.fire():this.start();}
   start(){if(this.on)return;this.on=true;this.idle=false;this.t=-3;this.score=0;this.chain=0;this.hits=this.tries=0;this.go.hidden=true;say('');this.ctx.Snd.fx('ding',null,.5);if(this.ctx.TOUCH===false)this.ctx.grab();}
-  finish(){this.on=false;const s=this.score,b=Math.round(s/12);this.go.hidden=false;this.go.textContent='Ещё раз';this.ctx.Snd.fx(s>=300?'win':'coin');const rec=record('r',s);if(b)earn(b,'');this.ctx.board('hr',s);const n=s>=GOAL[1]?2:s>=GOAL[0]?1:0;if(n)this.ctx.coupon(n);
+  finish(){this.on=false;const s=this.score,b=Math.round(s/12);this.go.hidden=false;this.go.textContent='Ещё раз';this.ctx.Snd.fx(s>=300?'win':'coin');const rec=record('r',s);if(b)earn(b,'');this.ctx.board('hr',s);this.ctx.did('range',s);const n=s>=GOAL[1]?2:s>=GOAL[0]?1:0;if(n)this.ctx.coupon(n);
     say(`${rec?'Рекорд! ':''}${s} очков, +${b} болтов${n===2?', и два стакана даром':n===1?', и стакан даром':''}`);if(document.pointerLockElement)document.exitPointerLock();}
   look(dx,dy,k){k*=.85-.45*this.ads;this.swx=(this.swx||0)+dx*k;this.swy=(this.swy||0)+dy*k;this.yaw=Math.max(Math.PI-.66,Math.min(Math.PI+.66,this.yaw-dx*k));this.pitch=Math.max(-.34,Math.min(.5,this.pitch-dy*k));}
   key(c,dn){if(c==='Space'||c==='KeyE'){this.hold=dn;if(dn)this.on?this.fire():this.start();}if(c==='ShiftLeft'||c==='KeyF')this.zoom=dn;}

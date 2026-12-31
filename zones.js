@@ -2,13 +2,13 @@
 export const BOUND=[-36,520,-6,40,-110,170]; // x от/до, y от/до, z от/до: дальше этого никто не бывает
 const SHOP=(x,z)=>{const i=Math.max(0,Math.min(3,Math.floor((x-12.6)/5.4)));return x>34.15?(z<8.8?'m4':z<14.2?'m9':'m8'):z<3.45?'m'+i:z>14.15&&i<3?'m'+(i+5):'m';};
 export function zoneOf(x,y,z){
-  if(x>300)return x>412.7&&x<427.2&&z>-4.8&&z<4.8&&y<4.15||x>=427.2&&x<429.5&&z>-1.45&&z<1.45&&y<2.9?'y':'x'; // планета: 'y' база, 'x' снаружи (colony.js)
+  if(x>300)return z>75?'r':x>412.7&&x<427.2&&z>-4.8&&z<4.8&&y<4.15||x>=427.2&&x<429.5&&z>-1.45&&z<1.45&&y<2.9?'y':'x'; // планета: 'y' база, 'x' снаружи (colony.js), 'r' арена (pit.js)
   if(x<-12.2){if(z>1.1&&(x<-22.75||x<-22.1&&y<3.7))return'a';if(y>3.55&&z<2.87&&(x<-20.3||z>-2.86))return x<-20.3?'u':'e';if(y>3.7&&z>2.8){if(x<-18.15)return'q'+(z<6.9?0:z<10.78?1:z<14.65?2:3);if(x>-16.45){if(z<6.6)return'q4';if(z<10.27)return'q5';if(z>15.16)return'q7';if(z>11.73)return'q6';}return'q';}return y>3.55&&z<0?'k':z<2.62?'s':z>5.9?'g':'c';}
   if(z>19.33&&!(z<19.57&&x>28.7&&x<39.4))return'd';if(x>12.07&&z<-2.7&&y>3.3)return'n';if(x>12.1&&z>-1.7)return SHOP(x,z);
   return z>8.2?'w':'h';}
 // ключ куска сетки: помещение и клетка внутри него
 export function cellOf(x,y,z,s){const o=zoneOf(x,y,z),big=s>9;
-  if(o==='x')return'x|'+(big?Math.floor((x-420)/44+.5)+'_'+Math.floor(z/44+.5):Math.floor((x-420)/22+.5)+'_'+Math.floor(z/22+.5));if(o==='y')return'y|';if(o==='h')return'h|'+Math.floor((x+12)/s)+'_'+Math.floor((z+8.4)/s);if(o==='g')return'g|'+(big?'':(x<-17?0:1)+'_'+(z<12.5?0:1));
+  if(o==='x')return'x|'+(big?Math.floor((x-420)/44+.5)+'_'+Math.floor(z/44+.5):Math.floor((x-420)/22+.5)+'_'+Math.floor(z/22+.5));if(o==='y')return'y|';if(o==='r'){const a=Math.floor((Math.atan2(z-120,x-500)/Math.PI+1)*(big?2:4)),q=Math.hypot(x-500,z-120)<16.9;return'r|'+(q?big?'f':'f'+(a>>1):'o'+a);}if(o==='h')return'h|'+Math.floor((x+12)/s)+'_'+Math.floor((z+8.4)/s);if(o==='g')return'g|'+(big?'':(x<-17?0:1)+'_'+(z<12.5?0:1));
   if(o==='w')return'w|'+(big?(x<-2.4?0:1):(x<-7.2?0:x<-2.4?1:x<4.4?2:3)+'_'+(z<13?0:1)+(y>3.7&&x<-2.35?'u':''));if(o==='m')return'm|'+Math.floor((x-12)/(big?20:9));if(o==='d')return'd|'+Math.floor((x+1)/(big?39:20))+'_'+Math.floor((z-19)/(big?29:19));return o+'|';}
 // точки треугольника, по которым видно, в каких он помещениях: углы, а у большого ещё и середина (длинный настил проходит под несколькими комнатами)
 export function samples(p,a,b,c,f){a*=3;b*=3;c*=3;f(p[a],p[a+1],p[a+2]);f(p[b],p[b+1],p[b+2]);f(p[c],p[c+1],p[c+2]);const L=Math.max(Math.hypot(p[a]-p[b],p[a+1]-p[b+1],p[a+2]-p[b+2]),Math.hypot(p[c]-p[b],p[c+1]-p[b+1],p[c+2]-p[b+2]),Math.hypot(p[a]-p[c],p[a+1]-p[c+1],p[a+2]-p[c+2]));if(L<2.6)return;const n=Math.min(12,Math.ceil(L/1.6));
@@ -21,7 +21,7 @@ for(let i=0;i<10;i++){const e=i%5===4,x=12.6+(i%5)*5.4,z=i<5?3.4:8.8;GATES.push(
 // двери комнат добавляет doors.js: у каждой своя координата
 export const roomGate=(i,p)=>{GATES.push(['q','q'+i,[p[0]-.35,p[0]+.35,p[1],p[1]+2.15,p[2]-.55,p[2]+.55],'r'+i]);index();};
 let BY={};function index(){BY={};for(const g of GATES)for(const[a,b]of[[g[0],g[1]],[g[1],g[0]]])(BY[a]=BY[a]||[]).push([b,g[2],g[3]]);}index();
-export const ZN={};export const ALL=[...new Set(GATES.flatMap(g=>[g[0],g[1]]))];for(let i=0;i<8;i++)ALL.push('q'+i);
+export const ZN={};export const ALL=[...new Set(GATES.flatMap(g=>[g[0],g[1]])),'r'];for(let i=0;i<8;i++)ALL.push('q'+i);
 const E=new Float64Array(16);
 // прямоугольник проёма на экране; null: проём не виден
 function rect(b,p,R){const dx=Math.max(b[0]-p.x,0,p.x-b[1]),dy=Math.max(b[2]-p.y,0,p.y-b[3]),dz=Math.max(b[4]-p.z,0,p.z-b[5]);if(dx*dx+dy*dy+dz*dz<.16)return R;

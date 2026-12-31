@@ -257,5 +257,7 @@ const Q={C,panels,wall,cage,mug,crate,lamp,floor,drum};details(K,Q);K.clean=.42;
 // запас за наружными стенами каюты: в угол у окна не протиснуться
 solid(-20,-18.7,3.6,7,-8.4,-2.98);solid(-20,-12.3,3.6,7,-8.6,-7.65);solid(-18.75,-12.4,3.6,7,-2.98,-2.72);
 K.marks.spawn=[[-19.6,0,4.35,H],[-19.6,0,3.9,H]];
+// ворота арены (gate.js): столбы, помост ниже шага
+{const[x,z]=K.marks.pitgate=[2.4,5.6];for(const q of[-1,1])K.col.push([x,+(z+q*1.55).toFixed(3),.20,.21,0,0,3.9]);K.col.push([x,z,1.2,1.2,0,0,.08]);}
 lines(K);return mood(K);
 }

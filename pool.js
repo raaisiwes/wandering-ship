@@ -26,7 +26,7 @@ export class Pool{
       const sh=Array.isArray(d[9])?d[9].slice(0,5).map(v=>n(v,-1,1)):null;this.q=n(d[10],0,1e9);
       if(sh)this.fire(s,sh,false);else if(this.sim)this.next=s;else this.set(s);return true;}catch(e){return false;}}
   set(s){const was=this.st;this.st=s;this.next=null;this.show(s.b,s.on);this.aimed=false;if(s.win>=0&&was.win<0)this.finish();this.ui();}
-  finish(){const me=this.st.pl.indexOf(this.ctx.myId);if(me<0||P.mode!==this)return;const solo=!this.st.pl[1-me];if(solo)return;if(this.st.win===me){earn(this.st.pl[1-me]==='bot'?40:60,'Партия ваша!');this.ctx.Snd.fx('win');}else{this.ctx.Snd.fx('lose');}}
+  finish(){const me=this.st.pl.indexOf(this.ctx.myId);if(me<0||P.mode!==this)return;this.ctx.did('pool');const solo=!this.st.pl[1-me];if(solo)return;if(this.st.win===me){earn(this.st.pl[1-me]==='bot'?40:60,'Партия ваша!');this.ctx.Snd.fx('win');}else{this.ctx.Snd.fx('lose');}}
   send(s,sh){this.seenN=pub(this.hk,this.pack(s,sh)).n;}
   // ── вход и выход ──
   busy(id){return id===this.ctx.myId?P.mode===this:this.ctx.peers().some(m=>m.id===id&&m.x&&m.x.k===this.k);}
@@ -51,7 +51,7 @@ export class Pool{
   shoot(p){if(!this.mine())return;this.launch([Math.sin(this.aim),Math.cos(this.aim),p,this.sx,this.sy].map(v=>+v.toFixed(5)));this.sx=this.sy=0;if(this.sel)this.sel.firstChild.style.transform='';}
   launch(sh){this.q++;const s={...this.st,b:this.st.b.map(v=>Math.round(v*1e4)/1e4)};this.send(s,sh);this.fire(s,sh,true);}
   fire(s,sh,own){this.hit={x:s.b[0],z:s.b[1],a:Math.atan2(sh[0],sh[1]),t:0};this.aim=this.hit.a;this.st=s;this.sim=new Ps.Sim(s.b,s.on);this.sim.hit(...sh);this.own=own;this.acc=0;this.wait=0;this.next=null;this.evi=0;this.lines(false);this.sink.fill(0);this.ui();}
-  done(){const solo=!this.st.pl[1-this.st.turn],n={...Ps.judge(this.st,this.sim,solo),pl:this.st.pl};const pot=this.sim.pot.length;this.sim=null;void pot;if(this.next){const q=this.next;this.next=null;this.set(q);return;}this.send(n);this.set(n);}
+  done(){const solo=!this.st.pl[1-this.st.turn],n={...Ps.judge(this.st,this.sim,solo),pl:this.st.pl};const pot=this.sim.pot.length,own=this.own;this.sim=null;if(own&&P.mode===this&&pot)this.ctx.did('pot',pot);if(this.next){const q=this.next;this.next=null;this.set(q);return;}this.send(n);this.set(n);}
   // ── рисование ──
   show(b,on){for(let i=0;i<16;i++){const u=on>>i&1;V.set(b[i*2],BR-this.sink[i],b[i*2+1]);M.compose(V,this.rot[i],u||this.sink[i]>0&&this.sink[i]<.12?ONE:ZERO);this.balls.setMatrixAt(i,M);V.y=.0025;M.compose(V,Q.identity(),u?ONE:ZERO);this.sh.setMatrixAt(i,M);}this.balls.instanceMatrix.needsUpdate=this.sh.instanceMatrix.needsUpdate=true;}
   roll(dt){const s=this.sim;for(let i=0;i<16;i++){const x=s.u[i*2],z=s.u[i*2+1],l=Math.hypot(x,z);if(l>.001){V.set(z/l,0,-x/l);Q.setFromAxisAngle(V,l*dt/BR);this.rot[i].premultiply(Q);}}}
