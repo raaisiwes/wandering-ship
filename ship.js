@@ -1,5 +1,5 @@
 // Планировка: зал 24 x 16 x 8 м (x −12..12, z −8..8), окно на севере (z=−8), стойка на востоке,
-// коридор на западе, грузовой трюм на юге. Всё собрано из «деталей» kit.js.
+// коридор на западе, клуб на юге. Всё собрано из «деталей» kit.js.
 import {kit,chain,T,RX,RY,RZ,DECALS} from './kit.js';import {details} from './details.js';import {cars} from './cars.js';import {homeParts,sellers} from './home-map.js';import {rooms,doorParts} from './rooms.js';import {cabin} from './cabin.js';import {casino,robot} from './casino-map.js';import {wing} from './wing.js';import {quarters,furnish} from './quarters.js';import {arena} from './arena.js';import {lair,hangar} from './hangar.js';import {market} from './market.js';import {cafe} from './cafe-map.js';import {studio} from './studio-map.js';import {bridge,bridgeParts} from './bridge-map.js';import {decks} from './decks.js';
 const PI=Math.PI,H=PI/2;
 const C={org:'#b4633a',teal:'#47817b',cream:'#beb397',grey:'#6d7378',dark:'#3a3f43',yel:'#c4922a',red:'#96352a',steel:'#8d8b86',brass:'#b98a3e',copper:'#b5653a',black:'#1b1c1e',rub:'#232426'};
@@ -34,7 +34,7 @@ const wall={ // система координат: x вдоль стены, y в
 
 // ─── корпус зала ───
 at(wall.N(-12,0,-8),()=>panels(24,6,[[4,1,20,5.8]]));
-at(wall.S(12,0,8),()=>panels(24,6,[[5,0,11,3.6],[14.6,0,23.55,5.9]])); // справа налево: трюм и пристройка со сценой
+at(wall.S(12,0,8),()=>panels(24,6,[[3.6,0,23.55,5.9]])); // широкий проём в клуб
 at(wall.E(12,0,-8),()=>panels(16,8,[[7.85,4.65,8.85,5.65],[13,0,14.9,2.6],[3.1,3.8,4.7,6]]));
 at(wall.W(-12,0,8),()=>panels(16,8,[[2.4,0,5.2,2.8],[5.75,0,6.95,2.25],[5.9,3.8,9.75,6.3],[11.65,3.8,12.75,5.9]]));
 at(chain(T(-12,6,-8),RX(PI/4)),()=>panels(24,2.829,[],{my:3}));
@@ -51,7 +51,7 @@ function rib(x,legN,legS){
     for(const s of[-1,1])at(T(0,0,.0),()=>extrude('hull',[[s*7.56,5.0],[s*7.56,5.85],[s*5.85,7.56],[s*5.0,7.56]],.12,{c:C.yel,a:.6,d:.6}));});
   for(const[s,l]of[[-1,legN],[1,legS]])solid(x-.25,x+.25,l,8,s>0?7.5:-8,s>0?8:-7.5);
 }
-for(const x of[-11.8,-8,-4,0,4,8,11.8])rib(x,0,x===4?3.62:x===-8||x===-4?5.7:0);
+for(const x of[-11.8,-8,-4,0,4,8,11.8])rib(x,0,Math.abs(x)>9?0:5.7);
 
 // ─── огромное окно ───
 at(T(0,0,-8.3),()=>{
@@ -113,9 +113,8 @@ function stairs(){const n=19,x0=0,x1=-5.4,z=0,w=1.24;for(let i=0;i<n;i++){const 
 for(const[z,y,r,c]of[[-4.9,7.02,.34,C.org],[-4.15,7.2,.17,C.teal],[4.7,7.0,.38,C.teal],[5.45,7.1,.2,C.cream],[3.95,7.25,.13,C.red]])pipe('hull',[[-11.95,y,z],[11.95,y,z]],r,{c,a:.42,seg:14,fl:2.4,d:.7});
 pipe('hull',[[-9.4,7.9,-3],[-9.4,6.9,-3],[-9.4,6.9,-7.2],[-9.4,.02,-7.2]],.16,{c:C.copper,a:.5,seg:12,fl:1.9});pipe('hull',[[-9.0,7.9,-2.6],[-9.0,6.6,-2.6],[-9,6.6,-7.35],[-9,.02,-7.35]],.09,{c:C.teal,a:.4,fl:1.7});
 pipe('hull',[[9.2,7.9,-2.4],[9.2,6.7,-2.4],[9.2,6.7,-7.3],[9.2,4.2,-7.3]],.19,{c:C.org,a:.5,seg:12,fl:1.6});pipe('hull',[[-11.7,7.3,5.9],[-11.7,.02,5.95]],.13,{c:C.org,a:.5,fl:1.5});pipe('hull',[[9.0,7.0,4.7],[9.0,7.0,7.5],[9.0,.02,7.5]],.2,{c:C.teal,a:.45,seg:12,fl:1.8});
-pipe('hull',[[-1.9,7.9,7.2],[-1.9,.02,7.62]],.11,{c:C.copper,a:.5,fl:1.6});
 const valve=(x,y,z,ry,c)=>at(chain(T(x,y,z),RY(ry)),()=>{rod('metal',[0,0,0],[0,0,.18],.016,6,{c:C.steel});at(T(0,0,.18),()=>{ring('hull',.11,.013,16,6,{c,a:.35});for(const a of[0,2.09,4.19])rod('hull',[0,0,0],[Math.cos(a)*.11,Math.sin(a)*.11,0],.008,5,{c,a:.35});});});
-valve(-9.4,1.5,-7.04,0,C.red);valve(9,1.3,7.3,PI,C.red);valve(-1.9,1.45,7.5,PI,C.yel);
+valve(-9.4,1.5,-7.04,0,C.red);valve(9,1.3,7.3,PI,C.red);
 // кожухи вентиляторов
 for(const[x,z,r]of[[-5.2,-1.6,1.35],[3.4,-1.6,1.35]]){at(T(x,6.75,z),()=>{lathe('hull',[[r,0],[r+.09,0],[r+.09,.75],[r,.75],[r,0]],28,{c:C.org,a:.5});for(let i=0;i<4;i++){const a=i*H+.4;rod('hull',[Math.cos(a)*(r+.05),.7,Math.sin(a)*(r+.05)],[Math.cos(a)*(r+.05),1.2,Math.sin(a)*(r+.05)],.03,6,{c:C.dark});}for(let i=0;i<3;i++)rod('hull',[Math.cos(i*PI/3)*r,.62,Math.sin(i*PI/3)*r],[-Math.cos(i*PI/3)*r,.62,-Math.sin(i*PI/3)*r],.025,6,{c:C.dark,a:.5});ring_(r*.5);ring_(r*.8);
    cyl('hull',.16,.1,12,{c:C.dark});});light('spot',[x,7.72,z],'#ffd9a0',210,{d:[0,-1,0],an:1.25,r:.12});at(T(x,7.62,z),()=>cyl('glow',.17,.05,14,{c:'#ffe2b8',a:.8}));
@@ -130,11 +129,11 @@ function garland(a,b,sag,n){const P=hang(a,b,sag,.008,{n:n*2,c:'#1c1d1f'});for(l
 garland([-11.9,6.3,.55],[-4,6.4,.64],.5,11);garland([-4,6.4,.64],[4,6.4,.64],.5,9);garland([4,6.4,.64],[11.9,6.3,.55],.5,9);garland([-7.6,5.6,-7.4],[-.1,5.7,-7.4],.5,11);garland([.1,5.7,-7.4],[5.8,6.2,-7.4],.45,11);
 
 // мягкая подсветка без видимого источника: объём потолка и пола
-light('area',[0,7.35,-.5],'#ffd9b0',430,{d:[0,-1,0],sx:19,sy:9});light('area',[0,4.9,-2.5],'#7fc4d6',170,{d:[0,1,0],sx:18,sy:6});light('area',[-11,3.4,0],'#ffcfa0',46,{d:[1,-.2,0],u:[0,0,1],sx:12,sy:.6});light('area',[-17,2.35,4.2],'#ffd9b0',30,{d:[0,-1,0],sx:9,sy:1.2});light('area',[4.8,4.8,13.6],'#ffe0bc',125,{d:[0,-1,0],sx:10,sy:8});
+light('area',[0,7.35,-.5],'#ffd9b0',430,{d:[0,-1,0],sx:19,sy:9});light('area',[0,4.9,-2.5],'#7fc4d6',170,{d:[0,1,0],sx:18,sy:6});light('area',[-11,3.4,0],'#ffcfa0',46,{d:[1,-.2,0],u:[0,0,1],sx:12,sy:.6});light('area',[-17,2.35,4.2],'#ffd9b0',30,{d:[0,-1,0],sx:9,sy:1.2});
 // ═════════ светильники ═════════
 function cage(x,y,z,ry,c,w,o={}){at(chain(T(x,y,z),RY(ry)),()=>{boxAt('hull',0,0,.03,[.2,.3,.06],{c:C.dark,a:.5});at(T(0,0,.06),()=>at(chain(T(0,-.1,.07)),()=>{cyl(o.b?'glowB':'glow',.052,.2,10,{c,a:.72,b:.02});for(const a of[0,1.05,2.1,3.14,4.2,5.2])rod('metal',[Math.cos(a)*.075,-.02,Math.sin(a)*.075],[Math.cos(a)*.075,.22,Math.sin(a)*.075],.005,4,{c:C.steel,d:.3});for(const v of[0,.1,.2])at(chain(T(0,v,0),RX(H)),()=>ring('metal',.075,.005,12,4,{c:C.steel,d:.3}));}));light('point',[0,0,.3],c,w,{r:.06,g:o.b?'B':'A'});});}
 cage(-11.94,2.55,-7,H,'#ffb268',22,{b:1});cage(-11.9,5.6,-3.6,H,'#ff8a42',34);cage(-11.9,5.6,3.4,H,'#ff8a42',34);cage(11.9,5.6,-5.2,-H,'#ff8a42',30);cage(11.9,5.6,3.6,-H,'#ff8a42',34);
-cage(-.6,4.2,7.92,PI,'#ffb268',26);cage(8.2,2.6,7.92,PI,'#ffb268',26);cage(11.94,2.7,4.4,-H,'#ffb268',30);
+cage(10.25,3.0,7.92,PI,'#ffb268',26);cage(11.94,2.7,4.4,-H,'#ffb268',30);
 // подвесные лампы (сами лампы качаются, их свет запечён)
 K.marks.lamps=[];K.marks.maps=[];K.marks.screens=[];const lamp=(x,y,z,top,c,w,s=1)=>{K.marks.lamps.push({x,y,z,top,c,s});light('spot',[x,y-.05,z],c,w,{d:[0,-1,0],an:1.5,r:.07});light('point',[x,y-.12,z],c,w*.05,{r:.05});};
 lamp(-5.2,2.55,-2.0,4.2,'#ffb562',92);lamp(-.6,2.5,-2.7,7.7,'#ffb562',86);lamp(3.6,2.55,-1.2,6.6,'#ffb562',80);
@@ -212,7 +211,7 @@ bottle(-5.15,.77,-2.25,2,'#46e0a0',.8);bottle(-.55,.77,-2.45,0,'#ff9a3c',.8);bot
 at(T(3.75,.765,-.95),()=>range(3,i=>boxAt('plain',i*.05-.03,.012+i*.001,i%2*.05,[.022,.022,.022],{c:'#d9cfb8',a:.4,b:.003})));
 
 // ─── музыкальный автомат: генератор, приборка и духовая труба ───
-at(chain(T(-.5,0,7.42),RY(PI)),()=>{K.marks.juke=K.world(0,1.1,.3);
+at(T(10.2,0,8.64),()=>{K.marks.juke=K.world(0,1.1,.3);
   const arch=(r,y,b=0)=>{const P=[[-r,b]];for(let i=0;i<=14;i++){const a=PI-i*PI/14;P.push([Math.cos(a)*r,y+Math.sin(a)*r]);}P.push([r,b]);return P;};
   at(T(0,0,0),()=>extrude('hull',arch(.52,1.2),.5,{c:C.teal,a:.38}));at(T(0,0,.26),()=>extrude('hull',arch(.43,1.2,.12),.05,{c:C.black,a:.3}));
   for(const[r,c]of[[.475,'#ff5c84'],[.445,'#ffb347'],[.415,'#4ff0dc']]){const P=arch(r,1.2,.62).map(p=>[p[0],p[1],.29]);tube('glowJ',P,.0125,7,{c,a:.62});}
@@ -243,10 +242,9 @@ at(wall.W(-11.92,1.62,-2.2),()=>{const F=boxAt('hull',0,0,.03,[2.3,1.5,.06],{c:C
 
 // ═════════ граффити, плакаты, мелочи на стенах ═════════
 at(wall.W(-11.84,3.28,4.2),()=>decal('bar',1.6,.75));
-at(wall.S(6.05,4.75,7.85),()=>decal('cargo',1.7,.8));
-at(wall.S(9.9,1.75,7.84),()=>decal('wanted',.62,.83));at(wall.S(10.75,1.7,7.84),()=>at(RZ(.06),()=>decal('band',.62,.83)));at(wall.E(11.84,3.3,4.4),()=>decal('debt',2.1,.7));
+at(wall.S(9.9,1.75,7.84),()=>decal('wanted',.62,.83));at(wall.S(11.2,1.95,7.84),()=>at(RZ(.06),()=>decal('band',.62,.83)));at(wall.E(11.84,3.3,4.4),()=>decal('debt',2.1,.7));
 at(wall.W(-11.84,5.0,-6.15),()=>decal('pipes',2.1,.53));at(wall.W(-11.84,5.74,4.9),()=>decal('shake',1.64,.41));at(wall.E(11.84,4.72,3.3),()=>decal('zyuzya',1.5,.56));at(wall.E(11.84,5.1,1.9),()=>decal('heart',.7,.7));at(wall.W(-11.84,4.9,5.9),()=>decal('cat',.8,.8));at(wall.N(-10.2,1.5,-7.84),()=>decal('tally',.7,.7));at(wall.N(10.2,1.9,-7.84),()=>decal('emblem',1.1,1.1));
-at(wall.S(9.95,3.0,7.85),()=>{});at(chain(T(9.4,.004,6.6),RX(-H)),()=>decal('arrow',.35,1.0));at(chain(T(-3.25,.004,8.25),RX(-H),RZ(PI)),()=>decal('arrow',.35,1.0));at(chain(T(4,.004,6.9),RX(-H)),()=>decal('stripe',5.8,.34));
+at(wall.S(9.95,3.0,7.85),()=>{});at(chain(T(9.4,.004,6.6),RX(-H)),()=>decal('arrow',.35,1.0));
 // щитки, баллоны, огнетушитель
 function fuse(x,y,ry,z){at(chain(T(x,y,z),RY(ry)),()=>{const F=boxAt('hull',0,0,.08,[.6,.8,.16],{c:C.grey,a:.4});on(F.Z,0,.12,0,()=>decal('dash',.46,.24));range(6,i=>on(F.Z,-.2+i*.08,-.12,0,()=>boxAt(i%2?'glowK':'glow',0,0,.006,[.022,.022,.012],{c:pick(['#ff4a3a','#55ff8a','#ffb347']),a:.5,b:0})));on(F.Z,.0,-.27,0,()=>{boxAt('hull',0,0,.02,[.12,.12,.03],{c:C.red});boxAt('metal',0,.05,.05,[.03,.12,.03],{c:C.steel});});range(5,i=>hang([-.2+i*.1,.4,.08],[-.5+i*.3,1.4+R()*.5,.04],-.12,.013,{c:pick(['#26292b','#6b2a20','#7a6322'])}));});}
 fuse(-11.9,1.5,H,6.85);fuse(11.9,1.55,-H,3.25);fuse(10.6,1.5,PI,7.9);
@@ -269,69 +267,6 @@ at(T(0,0,0),()=>{const x0=-22,x1=-12.05,L=x1-x0;floor(x0,x1,2.8,5.6,{d:1.2});box
   at(T(-13,0,3.1),()=>{});drum(-12.9,3.32,C.teal,.88);
   puff(-17.5,2.4,5.2,[0,-.6,-.4],{k:.6});});
 
-// ═════════ грузовой трюм ═════════
-at(T(0,0,0),()=>{const x0=-2,x1=11.5,z0=8.45,z1=19,h=6,W=x1-x0,D=z1-z0;floor(x0,x1,8,z1,{d:1.1});
-  at(wall.N(x0,0,z0),()=>panels(W,h,[[3,0,9,3.6]],{d:.7}));at(wall.S(x1,0,z1),()=>panels(W,h,[[3.6,0,9.6,4.9]],{d:.8}));at(wall.N(2.3,0,z1+.3),()=>0);at(wall.E(x1,0,z0),()=>panels(D,h,[[1.85,0,4.45,3]],{d:.8}));at(wall.W(x0,0,z1),()=>panels(D,h,[],{d:.8}));at(chain(T(x0,h,z0),RX(H)),()=>panels(W,D,[],{pal:[C.dark,C.grey],d:.5,mx:3.5,my:3.5}));
-  // проём: толстая рама и поднятая рольставня
-  for(const x of[1,7]){const F=boxAt('hull',x,1.8,8.2,[.4,3.7,.75],{c:C.yel,a:.42,b:.03});rivets(F.z,.06,.28,.026);at(chain(T(x,1.7,7.82),RY(PI)),()=>at(RZ(H),()=>decal('stripe',3,.26)));at(T(x,1.7,8.58),()=>at(RZ(H),()=>decal('stripe',3,.26)));solid(x-.2,x+.2,0,3.7,7.8,8.6);}
-  const G=boxAt('hull',4,3.75,8.2,[6.4,.4,.8],{c:C.yel,a:.42,b:.03});rivets(G.z,.06,.28,.026);range(9,i=>boxAt('hull',4,3.52-i*.07,8.25,[5.6,.062,.05],{c:C.grey,a:.5,b:.008,d:.6}));solid(1,7,3.4,6,7.8,8.6);
-  for(const x of[-1.8,4.75,11.3])at(chain(T(x,0,0),RY(-H)),()=>extrude('hull',[[z0,0],[z0,h],[z1,h],[z1,0],[z1-.4,0],[z1-.4,h-1],[z1-1,h-.4],[z0+1,h-.4],[z0+.4,h-1],[z0+.4,x===4.75?3.8:0]].map((p,i)=>x===4.75&&(i===0)?[z0,3.8]:x===4.75&&i===3?[z1,5]:x===4.75&&i===4?[z1-.4,5]:p),.26,{c:C.org,a:.5,d:.7}));
-  // шлюз
-  at(chain(T(4.9,0,z1-.05),RY(PI)),()=>{const w=5.2,hh=4.5;
-    // за створками автодром: створки разъезжаются сами (doors.js), кромка проёма остаётся
-    K.marks.gate=K.world(0,0,.02);for(const s of[-1,1])boxAt('hull',s*(w/2+.02),hh/2,-.3,[.1,hh,.7],{c:C.dark,a:.5,d:.5});boxAt('hull',0,hh+.02,-.3,[w,.1,.7],{c:C.dark,a:.5,d:.5});boxAt('tread',0,-.015,-.35,[w,.04,.9],{b:.004,f:'Y',d:.6});
-    for(const s of[-1,1]){const F=boxAt('hull',s*(w/2+.28),hh/2,.12,[.56,hh+.5,.6],{c:C.yel,a:.42,b:.035});rivets(F.Z,.08,.3,.03);at(T(s*(w/2+.28),hh/2,.425),()=>at(RZ(H),()=>decal('stripe',4.4,.34)));}const F=boxAt('hull',0,hh+.27,.12,[w+1.12,.54,.62],{c:C.yel,a:.42,b:.035});rivets(F.Z,.08,.3,.03);
-    at(T(0,hh+.27,.435),()=>decal('stripe',5.6,.3));
-    range(6,i=>{const x=-w/2-.28+(i%2)*(w+.56),y=1.1+Math.floor(i/2)*1.55;at(T(x,y,.44),()=>{at(RX(H),()=>{cyl('hull',.1,.05,12,{c:C.dark});at(T(0,.05,0),()=>lathe('glowK',[[.07,0],[.065,.05],[.03,.09],[0,.095]],12,{c:'#ff3a22',a:.75}));});});});
-    K.marks.beacons=[[-1.9,hh+.75],[1.9,hh+.75]].map(([x,y])=>K.world(x,y,.35));light('point',[0,3.6,1.1],'#ff4a2a',26,{r:.3});
-    at(T(w/2+1.05,1.4,.06),()=>{const F=box('hull',[.6,.85,.14],{c:C.dark,a:.4});on(F.Z,0,.2,0,()=>decal('dash',.46,.24));on(F.Z,0,-.12,0,()=>boxAt('glowK',0,0,.02,[.14,.14,.04],{c:'#ff3a22',a:.5,b:.02}));on(F.Z,0,-.31,0,()=>boxAt('hull',0,0,.02,[.44,.07,.02],{c:C.yel}));});
-    solid(-w/2-.6,-w/2,0,6,-.6,.42);solid(w/2,w/2+.6,0,6,-.6,.42);solid(-w/2,w/2,hh,6,-.6,.42);});
-  for(const s of[-1,1])K.group(s<0?'gateL':'gateR',()=>{const w=5.2,hh=4.5;at(T(0,hh/2,0),()=>{const F=box('hull',[w/2-.02,hh,.26],{c:C.org,a:.42,b:.03});for(const f of['Z','z']){rivets(F[f],.1,.3,.03);for(const y of[-1.35,0,1.35])on(F[f],0,y,0,()=>{const Q=boxAt('hull',0,0,.03,[w/2-.5,1.0,.07],{c:s>0?C.cream:C.grey,a:.5,b:.03});rivets(Q.Z,.07,.3,.02);});for(const a of[-1,1])on(F[f],0,0,a*.95,()=>boxAt('hull',0,0,.075,[4.4,.16,.05],{c:C.dark,a:.5,b:.02}));}
-    on(F.Z,0,.8,0,()=>at(T(0,0,.11),()=>decal(s>0?'lock':'emblem',s>0?1.75:.95,s>0?.7:.95)));if(s<0)on(F.Z,0,-.75,0,()=>at(T(0,0,.11),()=>decal('void',1.75,.7)));});range(7,i=>{if((i%2?-1:1)===s)boxAt('hull',-s*(w/4-.14),.35+i*.63,0,[.42,.5,.3],{c:C.dark,a:.45,b:.025});});});
-  K.group('beacon',()=>{cyl('hull',.12,.06,14,{c:C.dark});at(T(0,.06,0),()=>lathe('glow',[[.085,0],[.085,.1],[.06,.15],[0,.165]],14,{c:'#ff9a2a',a:.42}));});
-  // контейнеры
-  function cont(x,y,z,ry,c,num){at(chain(T(x,y,z),RY(ry)),()=>{const w=2.3,l=4.6,hh=2.35;for(const sx of[-1,1])for(const sz of[-1,1])boxAt('hull',sx*(w/2-.06),hh/2,sz*(l/2-.06),[.13,hh,.13],{c,a:.5,b:.012});for(const y of[.07,hh-.07]){for(const s of[-1,1]){boxAt('hull',s*(w/2-.06),y,0,[.13,.14,l-.2],{c,a:.5,b:.01});boxAt('hull',0,y,s*(l/2-.06),[w-.2,.14,.13],{c,a:.5,b:.01});}}
-    for(const s of[-1,1])at(chain(T(s*(w/2-.09),hh/2,0),RY(s*H)),()=>{const n=20,W=l-.26;grid('hull',n*4,1,(q,t,i)=>{const k=i%4,zz=(k===0||k===3)?0:.05;const x=(q-.5)*W;return{p:[x,(t-.5)*(hh-.2),zz],n:[k===0?-.35:k===3?.35:k===1?-.35:.35,0,.93],u:x,v:t*hh};},W,hh,{c,a:.4});});
-    at(T(0,hh-.05,0),()=>at(RX(-H),()=>quad('hull',w-.2,l-.2,{c,a:.55,d:.5})));for(const s of[-1,1])at(T(s*.53,hh/2,l/2-.03),()=>{const F=box('hull',[1.02,hh-.28,.06],{c,a:.42,b:.012});for(const u of[-.25,.25])on(F.Z,u,0,0,()=>{rod('metal',[0,-hh/2+.2,.04],[0,hh/2-.2,.04],.018,6,{c:C.steel});boxAt('metal',.08,-.2,.05,[.2,.04,.03],{c:C.steel,b:.006});});});at(T(0,hh/2,-l/2+.03),()=>at(RY(PI),()=>box('hull',[w-.2,hh-.25,.06],{c,a:.5})));
-    at(chain(T(w/2-.02,1.4,1.2),RY(H)),()=>decal(num,.9,.9));at(chain(T(-w/2+.02,1.4,-1.2),RY(-H)),()=>decal(num,.9,.9));solid(-w/2,w/2,0,hh,-l/2,l/2);});}
-  cont(-.65,0,16.2,0,C.teal,'num7');cont(-.6,2.36,16.35,.04,C.org,'num3');cont(-.62,0,11.2,.03,C.cream,'num3');
-  at(T(1.2,0,14.4),()=>{});at(chain(T(1.35,0,17.9),RY(.2)),()=>{crate(.9,.8,.9);at(chain(T(.05,.8,0),RY(-.3)),()=>crate(.65,.5,.65,[.8,.72,.6]));solid(-.45,.45,0,1.3,-.45,.45);});
-  drum(10.9,9.2,C.org);drum(10.2,9.1,C.red);drum(10.85,9.9,C.dark);at(T(10.75,0,17.9),()=>{crate(1,.9,1);solid(-.5,.5,0,.9,-.5,.5);});at(T(10.8,.9,17.9),()=>at(RY(.4),()=>crate(.6,.45,.6,[.8,.72,.6])));
-  // верстак
-  at(chain(T(11.05,0,15.0),RY(-H)),()=>{boxAt('wood',0,.88,0,[2.4,.07,.75],{c:[.85,.7,.55],d:1.4});for(const x of[-1.1,1.1])for(const z of[-.3,.3])boxAt('hull',x,.42,z,[.08,.85,.08],{c:C.dark});boxAt('hull',0,.3,0,[2.2,.04,.6],{c:C.grey,a:.6});at(T(.6,.915,.0),()=>{boxAt('hull',0,.12,0,[.5,.24,.26],{c:C.red,a:.35,b:.015});boxAt('metal',0,.27,0,[.2,.02,.03],{c:C.steel});});for(const[x,z,r]of[[-.6,.1,.3],[-.3,-.12,1.1],[.1,.15,-.5]])at(chain(T(x,.925,z),RY(r)),()=>{boxAt('metal',0,0,0,[.26,.012,.025],{c:C.steel,b:.003});at(T(.13,-.006,0),()=>cyl('metal',.026,.012,6,{c:C.steel,b:0}));});boxAt('hull',0,1.65,-.36,[2.3,1.0,.04],{c:C.grey,a:.5});range(9,i=>at(T(-1+i*.25,1.7+rr(-.12,.18),-.33),()=>{rod('metal',[0,-.14,0],[0,.14,0],.011,5,{c:pick([C.steel,C.red,C.yel])});at(T(0,.14,0),()=>box('metal',[.06,.05,.02],{c:C.steel,b:.004}));}));solid(-1.2,1.2,0,.95,-.4,.38);});
-  // прожекторы
-  for(const[x,z]of[[1.5,13],[8.2,13]]){at(T(x,5.5,z),()=>{boxAt('hull',0,0,0,[1.1,.16,.4],{c:C.dark,a:.4});boxAt('glow',0,-.085,0,[1,.02,.3],{c:'#c4f3ff',a:.7,b:0});for(const s of[-1,1])rod('metal',[s*.4,.08,0],[s*.4,.5,0],.01,5,{c:C.steel});});light('area',[x,5.36,z],'#9fe4f2',190,{d:[0,-1,0],sx:1,sy:.3});}
-  at(T(0,0,0),()=>cage(11.38,2.9,14.2,-H,'#ffb268',34));cage(-1.9,3.2,13.6,H,'#ffb268',30,{b:1});
-  for(const[z,y,r,c]of[[10,5.25,.25,C.teal],[17.4,5.2,.3,C.org]])pipe('hull',[[x0+.02,y,z],[x1-.02,y,z]],r,{c,a:.45,seg:12,fl:2.2,d:.7});range(9,i=>hang([rr(-1.5,11),5.9,rr(9,18)],[rr(-1.5,11),5.85,rr(9,18)],rr(.3,1.2),.018,{sw:.5,c:pick(['#26292b','#6b2a20','#2b5a57'])}));
-  // тельфер с крюком
-  boxAt('hull',5.6,5.3,13.2,[.22,.3,9.6],{c:C.yel,a:.45});boxAt('hull',5.6,5.0,13.6,[.5,.35,.6],{c:C.red,a:.4});for(const s of[-1,1])rod('metal',[5.6+s*.06,4.9,13.6],[5.6+s*.03,3.55,13.6],.01,5,{c:C.steel});at(T(5.6,3.5,13.6),()=>{boxAt('hull',0,0,0,[.2,.24,.1],{c:C.yel});const P=[];for(let i=0;i<=12;i++){const a=H-i*.36;P.push([Math.cos(a)*.11,-.28+Math.sin(a)*.11,0]);}tube('metal',[[0,-.1,0],...P],.022,8,{c:C.steel});});
-  puff(9.6,4.9,17.2,[0,-1,-.2],{k:.8});puff(-1.7,.3,18.6,[.6,.6,0],{k:.6});
-  solid(x0-.3,x0,0,6,z0,z1);solid(x1,x1+.3,0,6,z0,10.3);solid(x1,x1+.3,0,6,12.9,z1);solid(x1,x1+.3,3,6,10.3,12.9);solid(x0,2.3,0,6,z1,z1+.3);solid(7.5,x1,0,6,z1,z1+.3);solid(2.3,7.5,4.5,6,z1,z1+.3);solid(x0,1,0,6,8,z0);solid(7,x1,0,6,8,z0);
-  for(const x of[-1.8,11.3])for(const z of[z0+.2,z1-.2])solid(x-.13,x+.13,0,6,z-.2,z+.2);
-});
-
-// ─── полуразобранный багги ───
-function wheel(lie){const t={c:C.rub,a:.9};at(lie?ID_:RX(H),()=>{at(T(0,-.13,0),()=>{lathe('plain',[[.24,.02],[.34,0],[.4,.05],[.4,.21],[.34,.26],[.24,.24]],24,t);range(22,i=>at(chain(RY(i*2*PI/22),T(.405,.13,0)),()=>{for(const s of[-1,1])at(chain(T(0,s*.065,0),RX(s*.35)),()=>box('plain',[.035,.12,.05],{...t,b:0,d:.4}));}));lathe('hull',[[0,.17],[.1,.17],[.13,.12],[.22,.1],[.245,.02],[.245,.24],[.22,.2],[.0,.12]],20,{c:C.cream,a:.5});range(5,i=>at(chain(RY(i*1.2566),T(.065,.17,0)),()=>cyl('metal',.012,.02,6,{c:C.steel,b:0,d:.3})));});});}
-const ID_=T(0,0,0);
-at(chain(T(6.3,0,14.1),RY(.42)),()=>{const tb=(P,r=.028,c=C.org)=>pipe('hull',P,r,{c,a:.35,bend:.14,seg:8});
-  // рама: x вперёд
-  for(const s of[-1,1]){tb([[-1.35,.5,s*.42],[.75,.42,s*.42],[1.55,.55,s*.26]],.035);tb([[-1.05,.5,s*.5],[-.75,1.55,s*.44],[.15,1.6,s*.42],[.8,.95,s*.46],[1.35,.62,s*.3]]);tb([[-.75,1.5,s*.44],[-1.45,.75,s*.36],[-1.4,.5,s*.4]]);tb([[-.6,.5,s*.55],[.6,.45,s*.55]],.028);tb([[.6,.45,s*.45],[.75,.95,s*.46]]);}
-  for(const[x,y,w]of[[-1.35,.5,.42],[-.72,1.55,.44],[.12,1.6,.42],[.8,.95,.46],[.75,.42,.42],[1.5,.55,.26],[-.6,.5,.55],[-1.45,.75,.36]])rod('hull',[x,y,-w],[x,y,w],.026,8,{c:C.org,a:.35});rod('hull',[-.75,1.52,-.42],[-1.38,.52,.4],.018,6,{c:C.org,a:.4});rod('hull',[-.75,1.52,.42],[-1.38,.52,-.4],.018,6,{c:C.org,a:.4});
-  boxAt('tread',-.1,.46,0,[1.35,.015,.84],{c:[.8,.78,.74],b:0});boxAt('hull',.98,.72,0,[.7,.03,.62],{c:C.teal,a:.4,b:.01});at(T(.98,.738,0),()=>at(RX(-H),()=>decal('num3',.42,.42)));
-  at(T(-.28,.06,-.0),()=>{at(T(0,.4,.0),()=>soft('leather',[.46,.14,.46],.06,{c:'#4a3226'}));at(chain(T(-.27,.78,0),RZ(.25)),()=>soft('leather',[.12,.66,.46],.055,{c:'#4a3226'}));});
-  rod('metal',[.45,.75,0],[.18,.95,0],.014,6,{c:C.steel});at(chain(T(.17,.955,0),RZ(.7),RY(H)),()=>ring('plain',.15,.014,18,6,{c:C.black,a:.6}));boxAt('hull',.55,.8,0,[.1,.2,.7],{c:C.dark,a:.4});at(chain(T(.495,.82,.12),RY(-H)),()=>decal('gauge',.13,.13));at(chain(T(.495,.82,-.05),RY(-H)),()=>decal('gauge2',.13,.13));
-  // двигатель наружу
-  at(T(-1.05,.72,0),()=>{boxAt('metal',0,0,0,[.42,.34,.36],{c:'#7d776f',a:.5,b:.02});for(const s of[-1,1])at(chain(T(0,.12,s*.12),RX(s*.6)),()=>{range(5,i=>at(T(0,.05+i*.045,0),()=>box('metal',[.4,.016,.17],{c:C.steel,a:.4,b:0})));boxAt('hull',0,.29,0,[.42,.05,.18],{c:C.red,a:.35});});range(3,i=>{pipe('metal',[[-.13+i*.13,.18,.24],[-.13+i*.13,.12,.42],[-.35,.0+i*.03,.5],[-.75,.12+i*.05,.5]],.024,{c:C.copper,a:.45,seg:8});});at(chain(T(.24,0,0),RZ(-H)),()=>cyl('metal',.11,.03,16,{c:C.steel}));at(T(0,.44,0),()=>cyl('hull',.09,.12,12,{c:C.yel,a:.3}));});
-  // колёса: два на месте, два сняты
-  for(const[x,z]of[[-1.15,.72],[1.2,-.66]])at(T(x,.4,z),()=>at(z<0?ID_:RY(PI),()=>wheel(0)));for(const[x,s]of[[-1.15,1],[-1.15,-1],[1.2,1],[1.2,-1]]){rod('metal',[x,.45,s*.36],[x,.4,s*.62],.026,8,{c:C.steel});at(T(x+(x>0?-.12:.14),.45,s*.46),()=>{const P=[];for(let k=0;k<=48;k++){const a=k*PI/6;P.push([Math.cos(a)*.045,k*.0075,Math.sin(a)*.045]);}tube('hull',P,.009,5,{c:C.yel,a:.3,d:.5});});}
-  for(const[x,z]of[[-1.1,-.42],[1.12,.32]])at(T(x,0,z),()=>{lathe('hull',[[.14,0],[.03,.3],[.03,.42]],4,{c:C.red,a:.4});});for(const z of[-.24,.24])at(chain(T(1.52,.72,z),RZ(-H)),()=>{lathe('metal',[[.02,-.08],[.07,-.03],[.085,.03],[.07,.03]],14,{c:C.steel});at(T(0,.025,0),()=>lathe('glow',[[0,.012],[.068,0]],12,{c:'#fff0c8',a:.12}));});
-  solid(-1.6,1.65,0,1.1,-.75,.75);
-  at(T(-1.6,0,-1.5),()=>{wheel(1);at(T(0,.26,0),()=>{});});at(chain(T(-1.55,.27,-1.45),RY(.4)),()=>wheel(1));solid(-2,-1.15,0,.5,-1.9,-1.05);
-  at(chain(T(1.0,.42,1.42),RX(-.28)),()=>{const F=box('hull',[1.0,.84,.03],{c:C.teal,a:.45,b:.01});rivets(F.Z,.05,.2,.012);on(F.Z,0,0,0,()=>{});at(T(0,0,.02),()=>decal('heart',.45,.45));});
-  at(chain(T(.2,0,1.5),RY(.3)),()=>{boxAt('hull',0,.13,0,[.5,.26,.26],{c:C.red,a:.35,b:.015});rod('metal',[-.15,.3,0],[.15,.3,0],.012,6,{c:C.steel});});range(7,i=>at(T(rr(-1.2,.2),.012,rr(1.0,1.9)),()=>at(RY(R()*6),()=>R()<.5?cyl('metal',.03,.02,6,{c:C.steel,b:.003,d:.6}):boxAt('metal',0,0,0,[.2,.014,.022],{c:C.steel,b:.003,d:.6}))));
-  at(chain(T(-.4,.005,1.1),RX(-H)),()=>decal('scratch',1.6,.6));
-});
-
 // ─── пар ───
 puff(-9.4,2.2,-7,[.5,.2,1],{k:.55});puff(7.8,6.8,4.7,[0,-1,0],{k:1});puff(-3.2,6.7,-4.9,[0,-1,.3],{k:1});puff(9,2.3,7.2,[-.6,.2,-1],{k:.5});puff(8.1,.6,1.7,[0,.7,.6],{k:.35});
 
@@ -339,8 +274,8 @@ puff(-9.4,2.2,-7,[.5,.2,1],{k:.55});puff(7.8,6.8,4.7,[0,-1,0],{k:1});puff(-3.2,6
 K.group('ship',()=>{boxAt('hull',0,0,0,[7,1.5,2],{c:C.grey,a:.4});boxAt('hull',2.6,.9,0,[1.7,.8,1.4],{c:C.org,a:.3});boxAt('hull',-1.6,-.2,2.0,[3.4,1,1.7],{c:C.teal,a:.4});boxAt('hull',-1.2,-.3,-1.9,[2.6,1.1,1.5],{c:C.yel,a:.4});boxAt('hull',4.2,-.1,0,[2,.9,1.1],{c:C.dark,a:.4});for(const z of[-1.9,0,2])at(chain(T(-3.4,0,z),RZ(H)),()=>{lathe('metal',[[.35,0],[.4,.5],[.65,1.2],[.6,1.2],[.3,.4]],14,{c:C.steel});at(T(0,.9,0),()=>lathe('glow',[[.5,.0],[0,.01]],14,{c:'#7fd8ff',a:1}));});range(9,i=>boxAt('glow',-2.5+i*.62,.25,1.01,[.2,.14,.02],{c:'#ffd9a0',a:.55,b:0}));rod('metal',[2.4,1.3,0],[2.2,2.6,0],.04,5,{c:C.steel});boxAt('glow',2.2,2.6,0,[.12,.12,.12],{c:'#ff4a2a',a:.8,b:0});});
 
 // ─── стены для столкновений ───
-solid(-12.4,-12,0,3.5,-8,1.05);solid(-12.4,-12,0,3.5,2.25,2.8);solid(-12.4,-12,2.25,3.5,1.05,2.25);solid(-12.4,-12,3.5,8,-8,-4.75);solid(-12.4,-12,3.5,8,-3.65,-1.75);solid(-12.4,-12,3.5,8,2.1,2.8);solid(-12.4,-12,3.5,3.8,-1.75,2.1);solid(-12.4,-12,6.3,8,-1.75,2.1);solid(-12.4,-12,5.9,8,-4.75,-3.65);solid(-12.4,-12,0,8,5.6,8);solid(-12.4,-12,2.8,8,2.8,5.6);solid(12,12.4,0,8,-8,-4.9);solid(12,12.4,0,8,-3.3,5);solid(12,12.4,0,3.8,-4.9,-3.3);solid(12,12.4,6,8,-4.9,-3.3);solid(12,12.4,0,8,6.9,8);solid(12,12.4,2.6,8,5,6.9);solid(-12,12,0,8,-8.4,-7.75);solid(-12.05,-11.55,0,8,7.85,8.3);solid(-11.55,-2.6,5.9,8,7.85,8.3);solid(-2.6,1,0,8,7.85,8.3);solid(7,12,0,8,7.85,8.3);solid(1,7,3.6,8,7.85,8.3);
-const Q={C,panels,wall,cage,mug,crate,lamp,floor,drum};details(K,Q);K.clean=.42;rooms(K,Q);cabin(K,Q);doorParts(K,Q);casino(K,Q);Object.assign(Q,{grateFloor,rail,stairs,garland});const late=wing(K,Q);furnish(K,Q);quarters(K,Q);K.at(chain(T(-10.45,0,10.15),RY(PI)),()=>arena(K,Q));hangar(K,Q);market(K,Q);homeParts(K,Q);sellers(K,robot);cars(K,Q);cafe(K,Q);studio(K,Q);bridge(K,Q);bridgeParts(K,Q);robot(K,'rk_',{a:'#3f7f78',b:'#c8684a',trim:'#c9983e',eye:'#ffd27a'});robot(K,'rf_',{a:'#8a2c40',b:'#2c6f6a',trim:'#c9983e',eye:'#ff6a86'});K.seats.push(...late);robot(K,'rt_',{a:'#c07a2a',b:'#3f706a',trim:'#b9b2a4',eye:'#ffb45a'});decks(K,Q);lair(K,Q); // места, добавленные позже: в конце, чтобы номера остальных не сдвинулись
+solid(-12.4,-12,0,3.5,-8,1.05);solid(-12.4,-12,0,3.5,2.25,2.8);solid(-12.4,-12,2.25,3.5,1.05,2.25);solid(-12.4,-12,3.5,8,-8,-4.75);solid(-12.4,-12,3.5,8,-3.65,-1.75);solid(-12.4,-12,3.5,8,2.1,2.8);solid(-12.4,-12,3.5,3.8,-1.75,2.1);solid(-12.4,-12,6.3,8,-1.75,2.1);solid(-12.4,-12,5.9,8,-4.75,-3.65);solid(-12.4,-12,0,8,5.6,8);solid(-12.4,-12,2.8,8,2.8,5.6);solid(12,12.4,0,8,-8,-4.9);solid(12,12.4,0,8,-3.3,5);solid(12,12.4,0,3.8,-4.9,-3.3);solid(12,12.4,6,8,-4.9,-3.3);solid(12,12.4,0,8,6.9,8);solid(12,12.4,2.6,8,5,6.9);solid(-12,12,0,8,-8.4,-7.75);solid(-12.05,-11.55,0,8,7.85,8.3);solid(-11.55,8.4,5.9,8,7.85,8.3);solid(8.4,12,0,8,7.85,8.3);
+const Q={C,panels,wall,cage,mug,crate,lamp,floor,drum};details(K,Q);K.clean=.42;rooms(K,Q);cabin(K,Q);doorParts(K,Q);casino(K,Q);Object.assign(Q,{grateFloor,rail,stairs,garland});const late=wing(K,Q);furnish(K,Q);quarters(K,Q);K.at(chain(T(-10.45,0,10.15),RY(PI)),()=>arena(K,Q));hangar(K,Q);market(K,Q);homeParts(K,Q);sellers(K,robot);cars(K,Q);cafe(K,Q);studio(K,Q);bridge(K,Q);bridgeParts(K,Q);robot(K,'rk_',{a:'#3f7f78',b:'#c8684a',trim:'#c9983e',eye:'#ffd27a'});robot(K,'rf_',{a:'#8a2c40',b:'#2c6f6a',trim:'#c9983e',eye:'#ff6a86'});K.seats.push(...late);robot(K,'rt_',{a:'#c07a2a',b:'#3f706a',trim:'#b9b2a4',eye:'#ffb45a'});robot(K,'re_',{a:'#22284a',b:'#c98a3a',trim:'#d9a441',eye:'#ffc46a'});decks(K,Q);lair(K,Q);K.seats.push(...Q.tail); // места, добавленные позже: в конце, чтобы номера остальных не сдвинулись
 // запас за наружными стенами каюты: в угол у окна не протиснуться
 solid(-20,-18.7,3.6,7,-8.4,-2.98);solid(-20,-12.3,3.6,7,-8.6,-7.65);solid(-18.75,-12.4,3.6,7,-2.98,-2.72);
 K.marks.spawn=[[-19.6,0,4.35,H],[-19.6,0,3.9,H]];

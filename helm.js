@@ -108,7 +108,7 @@ export class Helm{
     WORLDS.forEach((o,i)=>{const[x,y]=p(i),me=i===this.sys&&!J;g.globalAlpha=this.seen.has(i)?1:.55;disc(g,x,y,me?28:21,o);g.globalAlpha=1;if(me){g.strokeStyle='#ff6a3a';g.lineWidth=4;g.beginPath();g.arc(x,y,48+4*Math.sin(t*3),0,7);g.stroke();}T(this.seen.has(i)?o.n:'???',x,y+58,20,me?'#ff9a5a':i===to?'#ffc24a':'#9fe8dc','center');});}
 }
 const i18=v=>v>.85?'ПОЛНЫЙ ХОД':v>.5?'СРЕДНИЙ ХОД':v>.2?'МАЛЫЙ ХОД':'ДРЕЙФ',IQ=new THREE.Quaternion(),CQ=new THREE.Quaternion(),TM=new THREE.Matrix4();
-export const ROOM={h:'бар',b:'трюм',d:'автодром',m:'торговый ряд',w:'зал сцены',g:'игровая',c:'коридор',s:'казино',k:'каюта',q:'жилой отсек',a:'ринг',e:'кафе',u:'мастерская',n:'мостик'};
+export const ROOM={h:'бар',d:'автодром',m:'торговый ряд',w:'зал сцены',g:'игровая',c:'коридор',s:'казино',k:'каюта',q:'жилой отсек',a:'ринг',e:'кафе',u:'мастерская',n:'мостик'};
 function worldList(H,pick,close){const o=el('div','pov hwl'),x=btn('Закрыть',close,'px');o.append(x,el('h3','','Куда летим?'));const g=el('div','hwg');o.append(g);WORLDS.forEach((w,i)=>{const b=btn('',()=>i===H.sys?close():pick(i)),c=document.createElement('canvas'),k=H.seen.has(i);c.width=c.height=150;disc(c.getContext('2d'),75,75,34,w);b.append(c,el('b','',w.n),el('small','',i===H.sys?'Вы сейчас здесь':k?w.s:w.s+'. Ещё не бывали: +25 болтов'));if(i===H.sys)b.classList.add('here');b.setAttribute('aria-pressed',i===H.tgt);g.append(b);});return o;}
 
 // ── штурман у стола с голограммой: выбирает планету и подкармливает двигатель, пока второй держит курс ──

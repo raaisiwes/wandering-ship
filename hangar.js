@@ -1,8 +1,9 @@
-// Автодром «Большое кольцо»: огромный ангар за шлюзом трюма. Трасса с горками, наклонными поворотами и тоннелем, змейка, трамплин, парковка, гаражные места.
+// Автодром «Большое кольцо»: огромный ангар за воротами торгового ряда. Трасса с горками, наклонными поворотами и тоннелем, змейка, трамплин, парковка, гаражные места.
 // Машины лежат в cars.js, езда в drive.js, середина дороги и рельеф в track.js.
 import {chain,T,RX,RY,RZ} from './kit.js';import {HG,ROAD,HW,SH,FALL,LX,LEN,STEP,N,PX,PZ,TX,TZ,KV,BK,PY,at as spot,roadY,roadH,near} from './track.js';const PI=Math.PI,H=PI/2;
 export {HG};
-export const BAYS=[[13.5,24.6],[19.5,24.6],[25.5,24.6],[31.5,24.6]];
+export const GX=31.4; // ворота к магазинам
+export const BAYS=[[7.5,24.6],[13.5,24.6],[19.5,24.6],[25.5,24.6]];
 // место «Дракона»: пятая машина стоит отдельно, под красным неоном
 export const LAIR=[36.9,24.8];export const SPOTS=[...BAYS,LAIR];
 export const CONES=[];export const SNAKE=5;for(let i=0;i<SNAKE;i++)CONES.push([19.6+i*7,46]);for(const[a,b]of[[56,55.4],[58.2,55.4],[60.4,55.4],[56,51.0],[60.4,51.0],[20.5,54],[20.5,57],[27.5,54],[27.5,57],[24,57.6]])CONES.push([a,b]);
@@ -50,7 +51,7 @@ for(const[a,b,L,W,p,q]of WEDGE){const s=q>p?1:-1,hh=Math.max(p,q);at(T(a,0,b),()
 {const W=WAVES,n=60;K.grid('tread',n,4,(s,t)=>{const x=W.x0+(W.x1-W.x0)*s,z=W.z1+(W.z0-W.z1)*t,g=ground(Math.max(W.x0+.01,Math.min(W.x1-.01,x)),Math.max(W.z0+.01,Math.min(W.z1-.01,z)));const dd=(ground(x+.05,z)-ground(x-.05,z))/.1,q=Math.hypot(dd,1);return{p:[x,g+.012,z],n:[-dd/q,1/q,0],u:x,v:z};},W.x1-W.x0,W.z1-W.z0,{d:.4,a:.4});for(const z of[W.z0,W.z1])line(W.x0,z,W.x1,z,.2,'#d8b04a');}
 // ─── стены, потолок, колонны ───
 const big={mx:11,my:6.4,plain:1,d:.10,rs:1.4,f:'Z',pal:[C.grey,C.dark,C.grey,C.teal,C.cream]};
-at(wall.N(x0,0,z0),()=>panels(w,h,[[3.3,0,8.5,4.55]],big));at(wall.S(x1,0,z1),()=>panels(w,h,[],big));at(wall.E(x1,0,z0),()=>panels(l,h,[],big));at(wall.W(x0,0,z1),()=>panels(l,h,[],big));
+at(wall.N(x0,0,z0),()=>panels(w,h,[[GX-1.9-x0,0,GX+1.9-x0,3.7]],big));at(wall.S(x1,0,z1),()=>panels(w,h,[],big));at(wall.E(x1,0,z0),()=>panels(l,h,[],big));at(wall.W(x0,0,z1),()=>panels(l,h,[],big));
 // потолок: фермы, между ними стёкла, за стёклами космос
 const NX=9,NZ=4,cw=w/NX,cl=l/NZ;K.grid('paneV',1,1,(s,t)=>({p:[x0+w*s,h+.5,z0+l*(1-t)],n:[0,-1,0],u:s,v:t}),1,1,{});
 range(NX,i=>range(NZ,j=>{const x=x0+cw*(i+.5),z=z0+cl*(j+.5);if((i+j)%2===0||j===1&&i>2){range(3,a=>K.grid('paneX',1,1,(s,t)=>({p:[x-cw/2+cw*(a+s*.985+.007)/3,h+.38,z+cl*(.5-t)],n:[0,-1,0],u:s,v:t}),1,1,{}));for(const a of[-1,1])boxAt('hull',x+a*cw/6,h+.2,z,[.22,.4,cl],{c:C.dark,a:.4,b:0,f:'xXy',d:.08});}
@@ -69,7 +70,7 @@ pipe('hull',[[x0+.4,9.4,z0+.7],[x1-.4,9.4,z0+.7]],.36,{c:C.teal,a:.4,seg:10,fl:1
 // плакаты на стенах
 for(const[x,n,W,Hh]of[[47,'bolt',10,3.33],[64,'pipes',7,1.75],[86,'kBan0',12,3],[112,'kBan3',12,3],[138,'shake',12,3],[164,'kBan1',12,3],[190,'kTrk',12,1.9]])at(wall.N(x,5.2,z0+.12),()=>decal(n,W,Hh));for(const[x,n,W,Hh]of[[14,'emblem',5,5],[40,'kBan2',14,3.5],[68,'shake',12,3],[96,'kBan3',14,3.5],[128,'kFin',16,2.5],[158,'kBan0',14,3.5],[190,'emblem',5,5]])at(wall.S(x,4.8,z1-.12),()=>decal(n,W,Hh));for(const[z,n,W,Hh]of[[44,'kBan1',12,3],[74,'debt',10,3.33],[106,'kBan2',12,3],[132,'zyuzya',8,3]])at(wall.E(x1-.12,5,z),()=>decal(n,W,Hh));for(const[z,n,W,Hh]of[[52,'bolt',10,3.33],[84,'kBan3',12,3],[116,'kBan0',12,3]])at(wall.W(x0+.12,5,z),()=>decal(n,W,Hh));
 // вывеска над выездом из шлюза
-at(chain(T(12.5,6.6,31),RY(PI)),()=>{boxAt('hull',0,0,-.1,[9.4,1.7,.2],{c:C.dark,a:.4,b:.03,d:.2});decal('kTrk',9,1.4,{mat:'glowW',a:1});for(const s of[-1,1])rod('metal',[s*4,.8,-.1],[s*4,h-6.7,-.1],.03,5,{c:C.dark,d:.1});});
+at(chain(T(GX,6.6,31),RY(PI)),()=>{boxAt('hull',0,0,-.1,[9.4,1.7,.2],{c:C.dark,a:.4,b:.03,d:.2});decal('kTrk',9,1.4,{mat:'glowW',a:1});for(const s of[-1,1])rod('metal',[s*4,.8,-.1],[s*4,h-6.7,-.1],.03,5,{c:C.dark,d:.1});});
 // ─── отбойники вдоль дороги: столбы и гнутый лист, в поворотах светящаяся нитка ───
 const open=(s,sd)=>{const a=spot(s);return a.x<72&&a.z<66&&(sd>0||a.z<46);},tunnel=s=>s>TN[0]-1&&s<TN[1]+1,inTy=(s,sd)=>TY.some(q=>q[2]===sd&&s>q[0]&&s<q[1]);
 const PR=[[0,.34],[.07,.42],[.0,.52],[.0,.60],[.07,.70],[0,.80]];
@@ -81,7 +82,7 @@ for(const sd of[-1,1])runs(s=>!open(s,sd)&&!tunnel(s)&&!inTy(s,sd),(a,b)=>cut(a,
 const tyre=(x,y,z,c)=>at(T(x,y,z),()=>lathe('plain',[[.2,.02],[.34,0],[.4,.05],[.4,.2],[.34,.25],[.2,.23]],12,{c,a:.8,d:.25}));
 K.marks.tyres=[];for(const[a,b,sd]of TY){const n=Math.floor((b-a)*(1+SH*Math.abs(spot((a+b)/2).k))/.8);range(n,i=>{const s=a+(b-a)*(i+.5)/n,k=sd*(SH-.32),A=spot(s),x=A.x-A.tz*k,z=A.z+A.tx*k,y=roadY(s,k);const c=Math.floor(i/4)%2?'#d8d2c4':'#a34a40';range(3,q=>lathe3(x,y+q*.25,z,q===1?c:'#1c1c1e'));K.marks.tyres.push([+x.toFixed(2),+z.toFixed(2)]);at(chain(T(x,y,z),RY(-Math.atan2(A.tz,A.tx))),()=>solid(-.36,.36,-.7,.76,-.36,.36));});}
 function lathe3(x,y,z,c){at(T(x,y,z),()=>lathe('plain',[[.22,.02],[.36,0],[.4,.06],[.4,.19],[.36,.25],[.22,.23]],9,{c,a:.8,d:.13}));}
-for(const[x,z,c]of[[9.6,21.2,C.red],[10.3,21.0,C.org],[36.2,21.0,C.teal],[36.9,21.2,C.dark],[68.6,21.0,C.org],[69.4,21.3,C.red],[84,56.5,C.org],[84.8,56.2,C.dark]])drum(x,z,c);at(T(40,0,21.3),()=>{crate(1.1,1,1.1);solid(-.55,.55,0,1,-.55,.55);});at(T(41.5,0,21.2),()=>{crate(.8,.7,.8);solid(-.4,.4,0,.7,-.4,.4);});
+for(const[x,z,c]of[[3.4,21.2,C.red],[4.1,21.0,C.org],[1.6,21.1,C.teal],[2.3,20.9,C.dark],[68.6,21.0,C.org],[69.4,21.3,C.red],[84,56.5,C.org],[84.8,56.2,C.dark]])drum(x,z,c);at(T(40,0,21.3),()=>{crate(1.1,1,1.1);solid(-.55,.55,0,1,-.55,.55);});at(T(41.5,0,21.2),()=>{crate(.8,.7,.8);solid(-.4,.4,0,.7,-.4,.4);});
 at(T(5.0,0,22.4),()=>{at(chain(T(4.9,1.5,-.6),RY(-.6)),()=>0);});
 // ─── контейнеры в углах, трибуна, вышка инструктора, верстаки между гаражами ───
 const cont=(x,y,z,c,q=0,n='wN0')=>at(chain(T(x,y,z),RY(q)),()=>{const X=6,Y=2.5,Z=2.4;const F=boxAt('hull',0,Y/2,0,[X-.06,Y-.06,Z-.06],{c,a:.45,b:0,d:.2,f:y?'xXYzZ':'xXYzZ'});for(const s of[-1,1]){on(s>0?F.Z:F.z,0,0,0,()=>range(17,i=>boxAt('hull',-X/2+.3+i*(X-.6)/16,0,.015,[.17,Y-.34,.05],{c,a:.4,b:0,f:'xXZ'})));for(const v of[.09,Y-.09])boxAt('hull',0,v,s*(Z/2),[X,.18,.1],{c:C.dark,a:.4,b:0,d:.2,f:s>0?'yYZ':'yYz'});at(chain(T(s*.6,Y/2+.1,s*(Z/2+.018)),RY(s>0?0:PI)),()=>decal(n,2.2,1.1));}
@@ -96,8 +97,8 @@ function lathe2(x,i){const y=.42+i*.42,z=3.1-i*.82;at(T(x,y+.0,z+.2),()=>lathe('
 at(T(36.6,0,60.6),()=>{const t=1.25;for(const a of[-1,1])for(const b of[-1,1]){boxAt('hull',a*t,1.5,b*t,[.16,3,.16],{c:C.yel,a:.4,b:.015,...lowd});solid(a*t-.1,a*t+.1,0,3,b*t-.1,b*t+.1);}for(const s of[-1,1]){rod('metal',[-t,.2,s*t],[t,2.8,s*t],.025,6,{c:C.steel,d:.3});rod('metal',[s*t,.2,-t],[s*t,2.8,t],.025,6,{c:C.steel,d:.3});}
  boxAt('tread',0,3.03,0,[3.1,.08,3.1],{b:.01,d:.4});for(const[a,b,w,dd]of[[0,1.5,3.1,.06],[0,-1.5,3.1,.06],[1.5,0,.06,3.1],[-1.5,0,.06,3.1]]){boxAt('hull',a,3.5,b,[w,.86,dd],{c:C.org,a:.45,b:.01,d:.35});boxAt('hull',a,5.18,b,[w,.2,dd],{c:C.dark,a:.4,b:.01,d:.3});}for(const a of[-1,1])for(const b of[-1,1])rod('metal',[a*1.5,3.9,b*1.5],[a*1.5,5.3,b*1.5],.05,6,{c:C.dark,d:.3});boxAt('hull',0,5.36,0,[3.7,.12,3.7],{c:C.teal,a:.45,b:.02,d:.35});boxAt('glow',0,5.27,0,[1.8,.04,.3],{c:'#ffe8c8',a:.6,b:0});light('area',[0,5.2,0],'#ffe8c8',60,{d:[0,-1,0],sx:1.8,sy:.4});for(const s of[-1,1])at(chain(T(0,3.5,s*1.54),RY(s>0?0:PI)),()=>decal('stripe',2.9,.24));
  rod('metal',[-.3,0,1.62],[-.3,3.1,1.62],.025,6,{c:C.steel,d:.3});rod('metal',[.3,0,1.62],[.3,3.1,1.62],.025,6,{c:C.steel,d:.3});range(10,i=>rod('metal',[-.3,.3+i*.3,1.62],[.3,.3+i*.3,1.62],.018,5,{c:C.steel,d:.3}));});
-[16.5,22.5,28.5,34.6].forEach((x,i)=>at(T(x,0,z0+.55),()=>{boxAt('wood',0,.88,0,[1.1,.07,.62],{c:[.75,.6,.46],a:.5,b:.01,d:.5});for(const a of[-1,1]){boxAt('hull',a*.46,.43,0,[.12,.86,.54],{c:[C.red,C.teal][i%2],a:.4,b:.01,d:.4});}range(3,j=>boxAt('hull',0,.2+j*.24,.02,[.78,.2,.5],{c:[C.red,C.teal][i%2],a:.35,b:.01,d:.4}));solid(-.56,.56,0,.95,-.32,.32);boxAt('hull',0,1.6,-.34,[1.3,1.1,.05],{c:C.dark,a:.4,b:.01,d:.4});range(6,j=>rod('metal',[-.5+j*.2,1.32,-.3],[-.5+j*.2,1.32+.22+.12*(j%3),-.3],.012+.006*(j%2),6,{c:j%2?C.steel:C.brass,d:.4}));at(T(.3,.92,.05),()=>lathe('hull',[[0,0],[.07,0],[.07,.14],[.03,.18],[.02,.22],[0,.22]],10,{c:C.org,a:.4,d:.5}));}));
-for(const[x,z,k]of[[33.6,21.2,5],[61.6,21.2,4],[69.4,42.8,4],[70.2,43.2,3],[90.5,50.2,3]])range(k,j=>tyre(x,j*.25,z,'#232326')),solid(x-.4,x+.4,0,k*.25,z-.4,z+.4);
+[10.5,16.5,22.5,43.4].forEach((x,i)=>at(T(x,0,z0+.55),()=>{boxAt('wood',0,.88,0,[1.1,.07,.62],{c:[.75,.6,.46],a:.5,b:.01,d:.5});for(const a of[-1,1]){boxAt('hull',a*.46,.43,0,[.12,.86,.54],{c:[C.red,C.teal][i%2],a:.4,b:.01,d:.4});}range(3,j=>boxAt('hull',0,.2+j*.24,.02,[.78,.2,.5],{c:[C.red,C.teal][i%2],a:.35,b:.01,d:.4}));solid(-.56,.56,0,.95,-.32,.32);boxAt('hull',0,1.6,-.34,[1.3,1.1,.05],{c:C.dark,a:.4,b:.01,d:.4});range(6,j=>rod('metal',[-.5+j*.2,1.32,-.3],[-.5+j*.2,1.32+.22+.12*(j%3),-.3],.012+.006*(j%2),6,{c:j%2?C.steel:C.brass,d:.4}));at(T(.3,.92,.05),()=>lathe('hull',[[0,0],[.07,0],[.07,.14],[.03,.18],[.02,.22],[0,.22]],10,{c:C.org,a:.4,d:.5}));}));
+for(const[x,z,k]of[[29.0,22.0,5],[61.6,21.2,4],[69.4,42.8,4],[70.2,43.2,3],[90.5,50.2,3]])range(k,j=>tyre(x,j*.25,z,'#232326')),solid(x-.4,x+.4,0,k*.25,z-.4,z+.4);
 // табло круга
 at(chain(T(39,6.9,z0+.35)),()=>{boxAt('hull',0,0,0,[6.4,1.9,.3],{c:C.dark,a:.4,b:.04,d:.3});K.marks.lap={m:chain(K.mat(),T(0,0,.16)).slice(),w:6,h:1.6};});
 // ─── тоннель: арка из листов, внутри кольца света ───
@@ -120,10 +121,11 @@ function panels2(W,Y){at(RY(0),()=>panels(W,Y,[],{mx:6,my:3.5,plain:1,d:.1,rs:1,
 {const cx=86,cz=70,O=(r0,r1,a0,a1,c,n=12)=>{const P=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;P.push([[cx+Math.cos(a)*r1,cz+Math.sin(a)*r1],[cx+Math.cos(a)*r0,cz+Math.sin(a)*r0]]);}P.len=(a1-a0)*r1;flat(P,c,.013);};range(4,q=>{O(4.6,4.75,q*H,q*H+H,'#d8b04a');O(12.4,12.55,q*H,q*H+H,'#cfc8b8',16);});range(16,q=>O(12.6,13.1,q*PI/8,q*PI/8+PI/16,'#a34a40',4));range(9,i=>{const a=rr(0,6),r=rr(6,11);O(r,r+.2,a,a+rr(.6,1.6),'#262423',10);O(r+1.5,r+1.7,a+.05,a+rr(.6,1.4),'#262423',10);});
  range(14,i=>{const a=i*PI/7;range(2,q=>tyre(cx+Math.cos(a)*3.0,q*.25,cz+Math.sin(a)*3.0,q?i%2?'#d8d2c4':'#a34a40':'#1c1c1e'));at(chain(T(cx+Math.cos(a)*3,0,cz+Math.sin(a)*3),RY(-a)),()=>solid(-.36,.36,0,.76,-.66,.66));});
  at(T(cx,0,cz),()=>{cyl('hull',1.7,.9,24,{c:C.yel,a:.55,d:.25});cyl('hull',1.45,1.1,24,{c:C.dark,a:.5,d:.25});solid(-1.4,1.4,0,1.1,-1.4,1.4);solid(-.9,.9,1.1,5,-.7,.7);at([-13,0,0,0,0,13,0,1.1,0,0,-13,0],()=>K.toys.toy('#e8a0b4',1));});for(const[a,c]of[[.5,'#ff9a5a'],[2.6,'#7ad0ff'],[4.7,'#ffe0b0']])light('spot',[cx+Math.cos(a)*7,8.6,cz+Math.sin(a)*7],c,500,{d:[-Math.cos(a)*7,-5.6,-Math.sin(a)*7],an:.7,r:.2});}
-// ограждение прохода от шлюза до гаража
-for(const x of[1.2,8.8])for(const z of[21.2,23.6])at(T(x,0,z),()=>{lathe('hull',[[0,0],[.16,0],[.14,.05],[.05,.08],[.045,.95],[0,1]],12,{c:C.yel,a:.35,d:.3});});
-line(3.2,20,3.2,28,.12,'#cfc8b8');line(7.0,20,7.0,28,.12,'#cfc8b8');
-solid(x0-.4,x0,0,h,z0,z1);solid(x1,x1+.4,0,h,z0,z1);solid(x0,x1,0,h,z1,z1+.4);solid(x0,2.3,0,h,z0-.4,z0);solid(7.5,x1,0,h,z0-.4,z0);solid(2.3,7.5,4.5,h,z0-.4,z0);
+// ограждение прохода от ворот до площадки, рельс для створок
+boxAt('hull',GX,3.86,z0+.16,[7.4,.12,.16],{c:C.dark,a:.45,b:.01,d:.3});for(const s of[-1,1]){const F=boxAt('hull',GX+s*2.03,1.85,z0+.04,[.34,3.7,.08],{c:C.yel,a:.42,b:.01,d:.3});rivets(F.Z,.07,.3,.024);}
+for(const x of[29.3,33.6])for(const z of[23.6,26.4])at(T(x,0,z),()=>{lathe('hull',[[0,0],[.16,0],[.14,.05],[.05,.08],[.045,.95],[0,1]],12,{c:C.yel,a:.35,d:.3});});
+line(29.7,20.1,29.7,28,.12,'#cfc8b8');line(33.1,20.1,33.1,28,.12,'#cfc8b8');
+solid(x0-.4,x0,0,h,z0,z1);solid(x1,x1+.4,0,h,z0,z1);solid(x0,x1,0,h,z1,z1+.4);solid(x0,GX-1.8,0,h,z0-.4,z0);solid(GX+1.8,x1,0,h,z0-.4,z0);solid(GX-1.8,GX+1.8,3.6,h,z0-.4,z0);
 }
 // ─── место «Дракона»: чёрный пол, огненная кайма, неон на стене ───
 export function lair(K,{C}){const{at,boxAt,quad,decal,light,rivets,rod}=K,[x,z]=LAIR,z0=HG.z0,w=4.5,l=5.7;K.clean=.55;K.gnd=ground;

@@ -5,7 +5,8 @@ const PI=Math.PI,Z=.34,HZ=60,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ez=k=>{k=cl(k);return
 // ── позы: шест в точке (0, ·, Z), фигура лицом к +z, по ходу вращения +x. h высота таза стоя, A щиколотка, q подъём
 const D={r:[0,0,0],e:[0,0,0],sp:[0,0,0],ch:[0,0,0],hd:[0,0,0],R:[0,0,Z],L:[0,0,Z],fL:[0,0,0],fR:[0,0,0],kL:[.35,.2,1],kR:[-.35,.2,1],pR:[-.6,-.7,-.2],pL:[.6,-.7,-.2],pt:[.75,.75],g:[1,1],fr:[0,0],m:[0,0]}; // g: кисть держит шест, fr: нога свободна, m: ловит взгляд зала, шест отпущен полу
 const KEY=Object.keys(D),OFF={};let NP=0;for(const k of KEY){OFF[k]=NP;NP+=D[k].length;}
-const pose=(h,A,q,n,s=1)=>{const y=h+q;switch(n){
+// трюки на руках: кисти стоят на шесте, тело ходит вокруг линии плеч. f: наклон (0 стоя, π/2 вбок, π вниз головой), sx: плечи от шеста, z: насколько корпус за шестом
+const pose=(h,A,q,n,o={})=>{const y=h+q,s=o.s===undefined?1:o.s,TL=h*.495,LG=(h-A)*.992,Y=y+TL,hR=[0,Y+.49,Z],hL=[0,Y-.49,Z],arc=(f,sx,z)=>({r:[-sx-TL*Math.sin(f),Y-TL*Math.cos(f),z],e:[0,0,-f],R:hR,L:hL}),leg=(p,x,y,z,l=1)=>{const k=LG*l/Math.hypot(x,y,z);return[p[0]+x*k,p[1]+y*k,p[2]+z*k];},abs=(v,d)=>v===undefined?y+d:h+v;switch(n){
   // вход: шаг вокруг шеста, внутренняя рука на нём
   case'step':return{r:[0,h,-.22],e:[0,1.45,0],R:[0,h+.50,Z],L:[.16,h+.36,-.72],fL:[.18,A,-.28],fR:[-.12,A,-.14],kL:[1,.2,-.1],kR:[1,.2,.1],pt:[0,0],g:[1,0],m:[1,0],pR:[-.51,-.8,.49],pL:[-.38,-.8,-.60]};
   case'stand':return{r:[0,h-.012,-.02],R:[0,h+.72,Z],L:[0,h+.38,Z],fL:[.10,A,-.03],fR:[-.10,A,.02],pt:[0,0],m:[1,1]};
@@ -21,46 +22,60 @@ const pose=(h,A,q,n,s=1)=>{const y=h+q;switch(n){
   case'tuck':return{r:[0,y,.03],e:[.10,0,0],hd:[-.12,.2,0],R:[0,y+.78,Z],L:[0,y+.42,Z],fL:[.10,y-.36,Z+.11],fR:[-.09,y-.44,Z+.05],kL:[.5,.45,1],kR:[-.5,.4,1],m:[.6,0]};
   // «карандаш»: вытянулась вдоль шеста
   case'pencil':return{r:[0,y,.10],e:[-.03,0,0],hd:[-.42,0,0],R:[0,y+.90,Z],L:[0,y+.74,Z],fL:[.045,y-.84,Z-.03],fR:[-.045,y-.86,Z+.02],kL:[.5,.1,1],kR:[-.5,.1,1],pt:[1,1]};
-  // лазание: руки перехватывают по очереди, ноги зажимают шест
-  case'climb':return{r:[0,y,.05],e:[.08,0,0],hd:[-.25,0,0],R:[0,y+(s>0?.84:.60),Z],L:[0,y+(s>0?.42:.72),Z],fL:[.045,y-(s>0?.46:.64),Z+.03],fR:[-.045,y-(s>0?.52:.70),Z-.02],kL:[.6,.25,1],kR:[-.6,.25,1]};
+  // лазание: подтянула колени, зажала шест ногами, выпрямилась, перехватила руки. R, L, F: высота кистей и стоп на шесте, они стоят на месте
+  case'cup':return{r:[0,y,-.02],e:[.10,0,0],sp:[.10,0,0],hd:[-.38,0,0],R:[0,abs(o.R,.84),Z],L:[0,abs(o.L,.60),Z],fL:[.05,abs(o.F,-.42),Z+.05],fR:[-.05,abs(o.F,-.42)-.05,Z-.01],kL:[.75,.35,1],kR:[-.75,.35,1],pR:[-.5,-.5,-.5],pL:[.6,-.6,-.4]};
+  case'cst':return{r:[0,y,.075],e:[-.02,0,0],ch:[-.06,0,0],hd:[-.30,0,0],R:[0,abs(o.R,.84),Z],L:[0,abs(o.L,.60),Z],fL:[.045,abs(o.F,-.74),Z+.04],fR:[-.045,abs(o.F,-.74)-.05,Z-.01],kL:[.5,.15,1],kR:[-.5,.15,1],pR:[-.8,-.5,-.2],pL:[.8,-.6,-.2],pt:[.9,.9]};
   // «откид»: шест зажат ногами, корпус и руки откинуты
   case'lay':return{r:[0,y,.045],e:[-1.12,0,0],sp:[-.24,0,0],ch:[-.24,0,0],hd:[-.35,.0,0],R:[-.52,y+.16,-.78],L:[.52,y+.20,-.76],fL:[.07,y-.40,Z+.11],fR:[-.06,y-.47,Z+.06],kL:[.35,1,.55],kR:[-.35,1,.55],pR:[-.3,.3,-1],pL:[.3,.3,-1],g:[0,0]};
   case'layup':return{r:[0,y,.045],e:[-.55,0,0],sp:[-.05,0,0],ch:[-.05,0,0],hd:[.15,0,0],R:[0,y+.60,Z],L:[.40,y+.62,-.52],fL:[.07,y-.40,Z+.11],fR:[-.06,y-.47,Z+.06],kL:[.35,1,.55],kR:[-.35,1,.55],g:[1,0]};
-  // «флажок»: тело вытянуто вбок, держат только руки. s разводит ноги
-  case'flag':return{r:[-.83,y,Z],e:[0,0,-1.44],hd:[-.1,-.5,0],R:[0,y+.50,Z],L:[0,y-.24,Z],fL:[-1.64,y-.12-.17*s,Z-.02],fR:[-1.62,y+.08+.17*s,Z+.02],kL:[0,-.2,1],kR:[0,.2,1],pR:[.1,1,-.2],pL:[0,-1,-.3],pt:[1,1],fr:[.5,.5]};
-  case'flagk':return{r:[-.80,y,Z],e:[0,.12,-1.40],hd:[-.1,-.6,0],R:[0,y+.50,Z],L:[0,y-.24,Z],fL:[-1.62,y-.10,Z-.03],fR:[-1.10,y-.10,Z+.42],kL:[0,-.2,1],kR:[-.3,.9,1],pR:[.1,1,-.2],pL:[0,-1,-.3],pt:[1,1],fr:[.4,.6]};
-  // вниз головой: свечка и согнутое колено
-  case'inv':return{r:[0,y,.06],e:[0,0,PI],sp:[-.14,0,0],hd:[-.35,0,0],R:[0,y-.80,Z],L:[0,y-1.08,Z],fL:[.02,y+.78,Z-.05],fR:[-.02,y+.76,Z+.04],kL:[0,0,1],kR:[0,0,1],pR:[.7,.2,-.4],pL:[-.7,.1,-.4],pt:[1,1]};
-  case'invk':{const a=s>0;return{r:[0,y,.06],e:[0,0,PI],sp:[-.16,0,0],hd:[-.45,0,0],R:[0,y-.80,Z],L:[0,y-1.08,Z],fL:a?[.10,y+.70,-.30]:[.05,y+.34,Z+.34],fR:a?[-.05,y+.34,Z+.34]:[-.10,y+.70,-.30],kL:a?[.1,.4,1]:[.3,1,.8],kR:a?[-.3,1,.8]:[-.1,.4,1],pR:[.7,.2,-.4],pL:[-.7,.1,-.4],pt:[1,1],fr:a?[.7,0]:[0,.7]};}
+  // хват перед трюком: верхняя рука высоко, нижняя прямая и упирается, ноги ещё на шесте
+  case'grab':{const a=arc(.14,.17,.10);return{...a,hd:[-.12,-.15,.10],fL:[.05,a.r[1]-.60,Z+.04],fR:[-.05,a.r[1]-.66,Z],kL:[.6,.25,1],kR:[-.6,.25,1],pR:[-.5,.1,-1],pL:[-.4,-.2,-1]};}
+  // группировка на руках: колени к груди, таз уходит вбок и вверх
+  case'tuckf':{const f=o.f||1.02,a=arc(f,.37,.12),x=Math.sin(f),c=Math.cos(f),F=d=>[a.r[0]-x*(.20+d),a.r[1]-c*(.20+d),.12+.27-d];return{...a,sp:[.16,0,0],hd:[.05,-.25,.22],fL:F(.06),fR:F(-.03),kL:[x*.7-.25,c*.7,1],kR:[x*.7+.15,c*.7+.3,1],pR:[-.1,1,-.4],pL:[-.1,-1,-.4],pt:[.9,.9]};}
+  // «флажок»: тело вытянуто вбок за шестом, верхняя рука тянет, нижняя толкает. s: 0 ноги вместе, 1 врозь вверх и вниз, -1 шагом
+  case'flag':{const f=1.52,a=arc(f,.41,.13),u=Math.max(0,s),v=Math.max(0,-s);return{...a,sp:[-.05,0,.03],ch:[-.06,.06,.03],hd:[-.10,-.30,.38],fL:leg(a.r,-1,-.02-.50*u,.55*v),fR:leg(a.r,-1,.05+.62*u,-.50*v),kL:[.1,-.2,1],kR:[.1,.2,1],pR:[-.2,1,-.3],pL:[-.2,-1,-.3],pt:[1,1],fr:[.35,.35]};}
+  case'flagk':{const f=1.46,a=arc(f,.41,.13);return{...a,sp:[-.04,0,.04],ch:[-.05,.10,.03],hd:[-.10,-.35,.38],fL:leg(a.r,-1,-.05,0),fR:[a.r[0]-.42,a.r[1]+.03,.16],kL:[.1,-.2,1],kR:[.2,1,.75],pR:[-.2,1,-.3],pL:[-.2,-1,-.3],pt:[1,1],fr:[.35,.1]};}
+  // вниз головой на руках: ноги «ножницами» в стороны
+  case'inv':{const a=arc(PI,0,.09),w=o.w===undefined?.42:o.w;return{...a,sp:[-.08,0,0],hd:[-.30,0,0],fL:leg(a.r,-w,1,-.06),fR:leg(a.r,w,1,-.06),kL:[0,.1,1],kR:[0,.1,1],pR:[.9,.1,-.5],pL:[-.9,-.1,-.5],pt:[1,1],fr:[.2,.2]};}
+  // вис на подколенке: одна нога держит шест, вторая вытянута, рука в зал. s: какая нога держит, o.o: 1 отпустить руку
+  case'invk':{const a=arc(PI,0,.09),R_=s>0,u=o.o||0,p=a.r,hk=k=>[-k*.21,p[1]+.20,.15],ex=k=>leg(p,k*.62,.62,-.72);return{...a,e:[.10,0,-PI],sp:[-.20,0,0],ch:[-.12*u,0,0],hd:[-.42,0,0],R:R_||!u?hR:[.56,Y-.16,-.14],L:R_&&u?[-.52,Y-.34,-.12]:hL,g:[R_||!u?1:0,R_&&u?0:1],fR:R_?hk(1):ex(1),fL:R_?ex(-1):hk(-1),kR:R_?[.4,.75,.9]:[0,.3,1],kL:R_?[0,.3,1]:[-.4,.75,.9],pR:[.9,-.2,-.5],pL:[-.9,-.2,-.5],pt:[1,1],fr:R_?[.6,0]:[0,.6]};}
   }};
 // ── четыре номера: [секунд на переход, поза, подъём, {E: ход, k: толчок, mu: торможение, s}]
 // E: s плавно, p рывок мышцами, f падение, h держит; k добавляет вращение, mu трение о шест
-const UP=(...q)=>q.map((v,i)=>[i?.62:.7,'climb',v,{E:'p',s:i%2?-1:1,mu:.32}]);
+// UP(откуда, куда): лазание рывками по ~.34 м. grab…invk считают высоту так же, как лазание: по тазу до трюка
+const UP=(a,b)=>{const n=Math.max(1,Math.round((b-a)/.34)),d=(b-a)/n,o=[];for(let i=0;i<n;i++){const q=a+i*d,R=q+.84,L=q+.60,F=q-.40;o.push([i?.40:.62,'cup',q+.01,{R,L,F,mu:.30}],[.50,'cst',q+d,{E:'p',R,L,F,mu:.30}],[.24,'cst',q+d+.01,{R:R+d,L,F,mu:.30}]);}return o;};
+const END=[[.5,'land',0,{E:'f',mu:2.4}],[.8,'stand',0,{E:'p',mu:3}],[.9,'off',0,{mu:4}],[.45,'off',0,{mu:4}]];
 const SHOW=[
-  [[.55,'chair',.20,{E:'p',k:1.0}],[1.3,'chair',.30,{}],[.75,'swift',.30,{}],[1.5,'swift',.26,{}],[.42,'tuck',.34,{E:'p'}],[1.3,'tuck',.26,{}],[.6,'pencil',.44,{E:'p'}],[.7,'pencil',.42,{}],...UP(.62,.90,1.18,1.46,1.74,1.98),[.8,'layup',1.90,{k:.5}],[.8,'lay',1.86,{k:.55}],[2.2,'lay',1.82,{}],[.7,'layup',1.86,{E:'p'}],[.6,'climb',1.84,{E:'p',s:1}],
-    [1.0,'flag',1.62,{E:'p',k:.5,s:0}],[1.2,'flag',1.60,{s:1}],[1.1,'flagk',1.60,{}],[.9,'climb',1.62,{E:'p',s:1}],[.62,'tuck',.34,{E:'f'}],[.8,'tuck',.32,{k:.5}],[.7,'swift',.22,{}],[1.5,'swift',.12,{}],[.5,'land',0,{E:'f',mu:2.4}],[.7,'stand',0,{E:'p',mu:3}],[.9,'off',0,{mu:4}],[.45,'off',0,{mu:4}]],
-  [[.6,'star',.18,{E:'p',k:1.1}],[1.7,'star',.24,{}],[.45,'pencil',.34,{E:'p'}],[1.5,'pencil',.32,{}],...UP(.58,.88,1.18,1.46),[1.0,'flag',1.36,{E:'p',k:.7,s:0}],[1.0,'flag',1.36,{s:1}],[1.0,'flag',1.36,{s:-1}],[.8,'climb',1.42,{E:'p',s:1}],[1.1,'inv',1.60,{E:'p',k:.35}],[1.0,'invk',1.62,{s:1,k:.3}],[1.5,'invk',1.62,{s:1}],[1.0,'invk',1.62,{s:-1}],[1.0,'inv',1.60,{}],
-    [1.0,'climb',1.50,{s:1}],[.8,'climb',1.72,{E:'p',s:-1}],[.66,'pencil',.30,{E:'f'}],[.5,'tuck',.26,{E:'p',k:.6}],[1.2,'tuck',.24,{}],[.7,'chair',.20,{}],[1.2,'chair',.12,{}],[.45,'land',0,{E:'f',mu:2.4}],[.8,'stand',0,{E:'p',mu:3}],[.9,'off',0,{mu:4}],[.45,'off',0,{mu:4}]],
-  [[.6,'swift',.20,{E:'p',k:1.1}],[1.5,'swift',.26,{}],[.5,'chair',.34,{E:'p'}],[1.1,'chair',.32,{}],...UP(.60,.86),[.8,'layup',.86,{k:.5}],[.7,'lay',.84,{k:.5}],[1.9,'lay',.82,{}],[.6,'layup',.84,{E:'p'}],...UP(1.08,1.36,1.64,1.92),[.55,'pencil',2.02,{E:'p',k:.4}],[1.3,'pencil',2.00,{}],[.7,'star',1.94,{}],[1.6,'star',1.90,{k:.35}],[.55,'climb',1.92,{E:'p',s:1}],
-    [.72,'tuck',.30,{E:'f'}],[1.0,'tuck',.28,{k:.4}],[.6,'star',.22,{}],[1.4,'star',.12,{}],[.5,'land',0,{E:'f',mu:2.4}],[.8,'stand',0,{E:'p',mu:3}],[.9,'off',0,{mu:4}],[.45,'off',0,{mu:4}]],
-  [[.5,'tuck',.26,{E:'p',k:1.2}],[1.3,'tuck',.34,{}],[.6,'star',.36,{}],[1.4,'star',.34,{}],...UP(.62,.92,1.22,1.50),[1.1,'inv',1.72,{E:'p',k:.4}],[1.0,'invk',1.72,{s:-1}],[1.4,'invk',1.72,{s:-1}],[1.0,'inv',1.68,{}],[1.1,'flag',1.50,{E:'p',k:.5,s:0}],[1.0,'flagk',1.50,{}],[1.1,'flag',1.50,{s:1}],[.8,'climb',1.54,{E:'p',s:1}],[.7,'layup',1.52,{k:.4}],[.7,'lay',1.50,{}],[1.7,'lay',1.48,{}],[.6,'layup',1.50,{E:'p'}],[.5,'climb',1.50,{E:'p',s:1}],
-    [.62,'pencil',.32,{E:'f'}],[.8,'pencil',.30,{k:.5}],[.6,'swift',.24,{}],[1.2,'swift',.12,{}],[.45,'land',0,{E:'f',mu:2.4}],[.8,'stand',0,{E:'p',mu:3}],[.9,'off',0,{mu:4}],[.45,'off',0,{mu:4}]]];
+  // стульчик, ласточка, подъём, откид, флажок, срыв вниз
+  [[.55,'chair',.27,{E:'p',k:1.0}],[1.4,'chair',.21,{}],[.75,'swift',.20,{}],[1.5,'swift',.14,{}],[.42,'tuck',.20,{E:'p'}],[1.2,'tuck',.15,{}],[.6,'pencil',.32,{E:'p'}],[.6,'pencil',.31,{}],...UP(.50,1.86),[.8,'layup',1.84,{k:.5}],[.8,'lay',1.82,{k:.55}],[2.2,'lay',1.79,{}],[.7,'layup',1.80,{E:'p'}],[.5,'cst',1.72,{}],
+    [.60,'grab',1.42,{}],[.50,'tuckf',1.42,{E:'p',k:.75}],[.75,'flag',1.42,{s:0}],[1.3,'flag',1.415,{s:0}],[.85,'flag',1.41,{s:1}],[.8,'flag',1.41,{s:1}],[.75,'flagk',1.405,{}],[.9,'flagk',1.40,{}],[.55,'tuckf',1.40,{}],[.60,'grab',1.40,{}],[.45,'cst',1.36,{}],[.62,'tuck',.30,{E:'f'}],[.8,'tuck',.27,{k:.5}],[.7,'swift',.20,{}],[1.3,'swift',.12,{}],...END],
+  // звезда, подъём, вниз головой с висом на подколенке, опускание во флажок
+  [[.6,'star',.24,{E:'p',k:1.1}],[1.7,'star',.17,{}],[.45,'pencil',.30,{E:'p'}],[1.3,'pencil',.28,{}],...UP(.46,1.14),[.60,'grab',1.06,{}],[.50,'tuckf',1.06,{E:'p',k:.55}],[.80,'inv',1.06,{}],[.6,'inv',1.055,{w:.62}],[.8,'invk',1.05,{s:1,k:.35}],[.8,'invk',1.05,{s:1,o:1}],[1.7,'invk',1.045,{s:1,o:1}],[.7,'invk',1.04,{s:1}],[.8,'inv',1.04,{w:.5}],[.8,'invk',1.04,{s:-1,k:.3}],[1.4,'invk',1.035,{s:-1}],[.8,'inv',1.03,{w:.1}],
+    [1.15,'flag',1.03,{s:0}],[1.2,'flag',1.025,{s:0}],[.8,'flag',1.02,{s:-1}],[.7,'flag',1.02,{s:-1}],[.6,'tuckf',1.02,{}],[.60,'grab',1.02,{}],[.45,'cst',1.0,{}],[.60,'tuck',.26,{E:'f'}],[1.0,'tuck',.23,{k:.6}],[.7,'chair',.18,{}],[1.1,'chair',.12,{}],...END],
+  // ласточка, откид невысоко, подъём под потолок, карандаш и звезда, долгое скольжение
+  [[.6,'swift',.26,{E:'p',k:1.1}],[1.5,'swift',.20,{}],[.5,'chair',.28,{E:'p'}],[1.1,'chair',.23,{}],...UP(.48,.82),[.8,'layup',.82,{k:.5}],[.7,'lay',.80,{k:.5}],[1.9,'lay',.77,{}],[.6,'layup',.78,{E:'p'}],...UP(.80,1.82),[.55,'pencil',1.94,{E:'p',k:.4}],[1.3,'pencil',1.90,{}],[.7,'star',1.86,{}],[1.6,'star',1.78,{k:.35}],[.5,'cst',1.74,{}],
+    [.55,'grab',1.34,{}],[.50,'tuckf',1.34,{E:'p',k:.6}],[.75,'inv',1.34,{w:.5}],[.8,'invk',1.335,{s:1,k:.3}],[.8,'invk',1.33,{s:1,o:1}],[1.4,'invk',1.32,{s:1,o:1}],[.7,'invk',1.32,{s:1}],[.7,'inv',1.32,{w:.3}],[.7,'tuckf',1.32,{f:1.2}],[.6,'grab',1.32,{}],[.45,'cst',1.28,{}],[.66,'tuck',.28,{E:'f'}],[1.0,'tuck',.25,{k:.4}],[.6,'star',.19,{}],[1.3,'star',.12,{}],...END],
+  // группировка, звезда, флажок врозь, из него вниз головой, откид
+  [[.5,'tuck',.30,{E:'p',k:1.2}],[1.3,'tuck',.24,{}],[.6,'star',.24,{}],[1.4,'star',.18,{}],...UP(.46,1.14),[.60,'grab',1.06,{}],[.50,'tuckf',1.06,{E:'p',k:.7}],[.75,'flag',1.06,{s:0}],[.7,'flag',1.06,{s:1}],[1.1,'flag',1.055,{s:1}],[.7,'flag',1.05,{s:0}],[1.15,'inv',1.05,{w:.35}],[.8,'invk',1.045,{s:-1,k:.35}],[1.6,'invk',1.04,{s:-1}],[.8,'inv',1.04,{w:.5}],[.7,'tuckf',1.035,{f:1.2}],[.6,'grab',1.03,{}],...UP(1.03,1.37),[.7,'layup',1.36,{k:.45}],[.7,'lay',1.34,{k:.3}],[1.7,'lay',1.31,{}],[.6,'layup',1.32,{E:'p'}],[.5,'cst',1.30,{}],
+    [.62,'pencil',.32,{E:'f'}],[.8,'pencil',.29,{k:.5}],[.6,'swift',.22,{}],[1.1,'swift',.12,{}],...END]];
 // частота, Гц, и затухание пружины для каждой части тела
 const SPR={r:[2.6,.78],e:[2.1,.66],sp:[2.2,.5],ch:[2.0,.46],hd:[2.6,.7],R:[6,.95],L:[6,.95],fL:[2.2,.52],fR:[2.35,.54],kL:[3,.9],kR:[3,.9],pR:[3,.9],pL:[3,.9],pt:[3,.8],g:[5,1],fr:[4,1],m:[4,1]};
 // обход перед прыжком: разгон до W0
 const W0=2.9,U0=5.2,om=u=>1.2*cl(u/.9)+(W0-1.2)*ez((u-3.3)/1.7),CIRC=[0];for(let i=1;i<=U0*HZ;i++)CIRC.push(CIRC[i-1]+om(i/HZ)/HZ);const circ=u=>{const f=cl(u/U0)*(CIRC.length-1),i=Math.min(CIRC.length-2,Math.floor(f));return CIRC[i]+(CIRC[i+1]-CIRC[i])*(f-i);};
 const T0=14.5,T1=16.1,T2=T1+U0,CACHE={};
-function table(h,A,v){const id=h.toFixed(3)+'|'+v;if(CACHE[id])return CACHE[id];const S=SHOW[v],full=(n,q,s)=>{const p={...D,...pose(h,A,q,n,s)},o=new Float32Array(NP);for(const k of KEY)for(let i=0;i<D[k].length;i++)o[OFF[k]+i]=p[k][i];return o;};
-  const K=[{t:0,o:full('step',0),E:'s',k:0,mu:.05}];let T=0;for(const[d,n,q,o]of S){T+=d;K.push({t:T,d,o:full(n,q,o.s),E:o.E||'s',k:o.k||0,mu:o.mu||.05,n});}
+function table(h,A,v){const id=h.toFixed(3)+'|'+v;if(CACHE[id])return CACHE[id];const S=SHOW[v],full=(n,q,o_)=>{const p={...D,...pose(h,A,q,n,o_)},o=new Float32Array(NP);for(const k of KEY)for(let i=0;i<D[k].length;i++)o[OFF[k]+i]=p[k][i];return o;};
+  const K=[{t:0,o:full('step',0),E:'s',k:0,mu:.05}];let T=0;for(const[d,n,q,o]of S){T+=d;K.push({t:T,d,o:full(n,q,o),E:o.E||'s',k:o.k||0,mu:o.mu||.05,n});}
   const N=Math.ceil(T*HZ)+1,X=new Float32Array(N*NP),Y=new Float32Array(N),W=new Float32Array(N),x=Float64Array.from(K[0].o),vv=new Float64Array(NP),tg=new Float64Array(NP),dt=1/HZ;let n=1,L=0,th=0,ry=OFF.r+1,Rm=[0,0,0];
   const inert=()=>{const o=k=>[x[OFF[k]],x[OFF[k]+1],x[OFF[k]+2]],rr=(x,z)=>x*x+(z-Z)*(z-Z),r=o('r'),[a,b,c]=o('e'),cx=Math.cos(a),sx=Math.sin(a),cz=Math.cos(c),sz=Math.sin(c),ux=-sz,uz=cz*sx,p=(l)=>rr(r[0]+ux*l,r[2]+uz*l),f=o('fL'),g=o('fR'),R=o('R'),Q=o('L');return .035+.36*rr(r[0],r[2])+.30*p(.38)+.09*p(.66)+.06*(rr(f[0],f[2])+rr(g[0],g[2]))+.10*(rr((f[0]+r[0])/2,(f[2]+r[2])/2)+rr((g[0]+r[0])/2,(g[2]+r[2])/2))+.045*(rr(R[0],R[2])+rr(Q[0],Q[2]));};
+  // стопа ходит вокруг таза по дуге, а не сквозь него по прямой: нога не складывается посреди маха
+  const legs=(a,b,e)=>{for(const k of['fL','fR']){const o=OFF[k],R0_=OFF.r,u=[0,1,2].map(j=>a[o+j]-a[R0_+j]),v=[0,1,2].map(j=>b[o+j]-b[R0_+j]),lu=Math.hypot(...u)||1e-6,lv=Math.hypot(...v)||1e-6,c=cl((u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/lu/lv,-1,1),w=Math.acos(c),l=lu+(lv-lu)*e,sn=Math.sin(w);if(w<.02||sn<.02)continue;const p=Math.sin((1-e)*w)/sn/lu,q=Math.sin(e*w)/sn/lv;for(let j=0;j<3;j++)tg[o+j]=tg[R0_+j]+(u[j]*p+v[j]*q)*l;}};
   L=W0*inert();
-  for(let i=0;i<N;i++){const t=i/HZ;while(n<K.length-1&&K[n].t<t)n++;const a=K[n-1],b=K[n],q=cl((t-a.t)/(b.t-a.t)),e=b.E==='p'?1-Math.pow(1-cl((q-.08)/.92),2.4)-.045*Math.sin(cl(q/.16)*PI):b.E==='f'?q:ez(q);
-    for(let j=0;j<NP;j++)tg[j]=a.o[j]+(b.o[j]-a.o[j])*e;
+  for(let i=0;i<N;i++){const t=i/HZ;while(n<K.length-1&&K[n].t<t)n++;const a=K[n-1],b=K[n],q=cl((t-a.t)/(b.t-a.t)),e=b.E==='p'?(1-Math.pow(1-cl((q-.06)/.94),2.4))*ez(q/.30)-.045*Math.sin(cl(q/.16)*PI):b.E==='f'?q:ez(q);
+    for(let j=0;j<NP;j++)tg[j]=a.o[j]+(b.o[j]-a.o[j])*e;legs(a.o,b.o,e);
     // падение: ускоряется, у самой точки ловится
-    if(b.E==='f'){const y=a.o[ry],z=b.o[ry],c=.80,f=q<c?(q/c)*(q/c)*.90:.90+.10*ez((q-c)/(1-c)),s=ez(q*1.7);for(let j=0;j<NP;j++)tg[j]=a.o[j]+(b.o[j]-a.o[j])*s;const dy=y+(z-y)*f-tg[ry];tg[ry]+=dy;for(const k of['R','L','fL','fR'])tg[OFF[k]+1]+=dy;if(b.n==='land')for(const k of['fL','fR'])tg[OFF[k]+1]=Math.max(tg[OFF[k]+1],A);}
+    if(b.E==='f'){const y=a.o[ry],z=b.o[ry],c=.80,f=q<c?(q/c)*(q/c)*.90:.90+.10*ez((q-c)/(1-c)),s=ez(q*1.7);for(let j=0;j<NP;j++)tg[j]=a.o[j]+(b.o[j]-a.o[j])*s;legs(a.o,b.o,s);const dy=y+(z-y)*f-tg[ry];tg[ry]+=dy;for(const k of['R','L','fL','fR'])tg[OFF[k]+1]+=dy;if(b.n==='land')for(const k of['fL','fR'])tg[OFF[k]+1]=Math.max(tg[OFF[k]+1],A);}
     // перехват: кисть отходит от шеста и берётся выше
-    for(const[k,s]of[['R',-1],['L',1]]){const o=OFF[k],d=b.o[o+1]-a.o[o+1],held=a.o[OFF.g+(k==='R'?0:1)]>.5&&b.o[OFF.g+(k==='R'?0:1)]>.5;if(held&&b.E!=='f'&&d-(b.o[ry]-a.o[ry])>.12){const u=Math.sin(cl(e)*PI);tg[o+2]-=.085*u;tg[o]+=s*.05*u;}}
+    for(const[k,s]of[['R',-1],['L',1]]){const o=OFF[k],d=b.o[o+1]-a.o[o+1],held=a.o[OFF.g+(k==='R'?0:1)]>.5&&b.o[OFF.g+(k==='R'?0:1)]>.5;if(held&&b.E!=='f'&&Math.abs(d)>.10&&Math.abs(d-(b.o[ry]-a.o[ry]))>.10){const u=Math.sin(cl(e)*PI);tg[o+2]-=.085*u;tg[o]+=s*.05*u;}}
     for(const k of KEY){let[f,z]=SPR[k];const w=2*PI*f,o=OFF[k];for(let j=0;j<D[k].length;j++){const hard=(k==='R'||k==='L')&&x[OFF.g+(k==='R'?0:1)]>.9,fy=b.E==='f'&&(k==='r'||k[0]==='f'&&k!=='fr')&&j===1,ww=hard?2*PI*9:fy?2*PI*6:w,zz=hard?1:z;for(let s=0;s<4;s++){vv[o+j]+=((tg[o+j]-x[o+j])*ww*ww-2*zz*ww*vv[o+j])*dt/4;x[o+j]+=vv[o+j]*dt/4;}}}
     // стопы не проваливаются в настил
     for(const k of['fL','fR'])if(x[OFF[k]+1]<A){x[OFF[k]+1]=A;vv[OFF[k]+1]=0;}
@@ -73,16 +88,16 @@ function table(h,A,v){const id=h.toFixed(3)+'|'+v;if(CACHE[id])return CACHE[id];
     const m=x[OFF.m];if(m>.05){const at=wr(circ(U0)-PI-th-x[OFF.e+1]),to=Math.abs(at)<1.25?at*.8:-.55;Rm[1]+=((to-Rm[0])*(2*PI*2.6)**2-2*.85*2*PI*2.6*Rm[1])*dt;Rm[0]+=Rm[1]*dt;X[o+OFF.hd+1]+=Rm[0]*m;}else Rm=[0,0,0];
   }
   return CACHE[id]={X,Y,W,N,T,end:Y[N-1]};}
-export const ACT=66,R0=i=>i>1?.80:.92,HALL=[PI-.12,PI+.75,PI+.42,PI-.42]; // длина номера, с; куда смотрит каждая артистка: в зал и к своим столикам
+export const ACT=66,R0=i=>i>1?.80:.92,HALL=[PI-.12,PI+.75,PI+.42,PI-.42,PI,PI/2+.35,-PI/2-.35]; // длина номера, с; куда смотрит каждая артистка: в зал и к своим столикам
 const at=(B,u)=>{const f=cl(u*HZ,0,B.N-1.001),i=Math.floor(f),k=f-i,o=i*NP,g=(k0,j)=>{const a=o+OFF[k0]+j;return B.X[a]+(B.X[a+NP]-B.X[a])*k;},v=(n,dz=0)=>[g(n,0),g(n,1),g(n,2)-dz];return{g,v,y:B.Y[i]+(B.Y[i+1]-B.Y[i])*k,w:B.W[i]};};
 // t: секунды номера, h/A: размеры фигуры, i: чей номер → {r, ph: где стоит от шеста, face: куда смотрит, a, sp, …}; в номере на шесте фигура привязана к самому шесту
-export function routine(t,h,A,i,cid){t=((t%ACT)+ACT)%ACT;const clips=['dance1','dance2','dance3','dance4'],c=clips[(i+cid)%4],c2=clips[(i+cid+2)%4],F=HALL[i%4],r0=R0(i%4),go=(a,b,k)=>a+(b-a)*ez(k),B=table(h,A,(i+cid)%4);
+export function routine(t,h,A,i,cid){t=((t%ACT)+ACT)%ACT;const clips=['dance1','dance2','dance3','dance4'],c=clips[(i+cid)%4],c2=clips[(i+cid+2)%4],F=HALL[i%7],r0=R0(i%7),go=(a,b,k)=>a+(b-a)*ez(k),B=table(h,A,(i+cid)%4);
   if(t<T0)return{r:r0,ph:F,face:F,a:{k:'dance',c,r:1}};
   if(t<T1)return{r:go(r0,.56,(t-T0)/1.5),ph:F,face:F+PI*ez((t-T0)/.85)+(PI/2-.12)*ez((t-T1+.6)/.6),sp:t<T1-.2?.6:.3,look:1};
   // обход с разгоном: внутренняя рука на шесте
   if(t<T2){const u=t-T1,ph=F-circ(u);return{r:.56,ph,face:ph-PI/2-.12,sp:Math.max(.3,om(u)*.56),hold:1};}
   const phE=F-circ(U0);
-  if(t<T2+B.T){const u=t-T2,q=at(B,u),e=B.T-u,W=Math.min(1,u/.30,e/.40+.0001),v=q.v,hand=(k,s)=>{const g=cl(q.g('g',k==='R'?0:1)),p=v(k,Z),a={p,t:[0,1,0],tool:'bar',slide:g},r=[a,{p,...(p[1]<h+.1?{n:[-s,-.1,0],f:[0,-1,.15]}:{n:[s*.15,1,-.1],f:[p[0]*.7,.12,p[2]*.7-.02]})},1-ez(g)],o=Math.hypot(p[0],p[2])>.05;const x=g>.985?a:r;x.grip=g>.6&&!o?'bar':g>.6?'claw':'wide';x.pole=v(k==='R'?'pR':'pL');if(x!==a)x.slide=g*.8;return x;};
+  if(t<T2+B.T){const u=t-T2,q=at(B,u),e=B.T-u,W=Math.min(ez(u/.38+.02),ez(e/.42)+.0001),v=q.v,hand=(k,s)=>{const g=cl(q.g('g',k==='R'?0:1)),p=v(k,Z),a={p,t:[0,1,0],tool:'bar',slide:g},r=[a,{p,...(p[1]<h+.1?{n:[-s,-.1,0],f:[0,-1,.15]}:{n:[s*.15,1,-.1],f:[p[0]*.7,.12,p[2]*.7-.02]})},1-ez(g)],o=Math.hypot(p[0],p[2])>.05;const x=g>.985?a:r;x.grip=g>.6&&!o?'bar':g>.6?'claw':'wide';x.pole=v(k==='R'?'pR':'pL');if(x!==a)x.slide=g*.8;return x;};
     return{r:0,ph:phE,face:phE+PI,body:1,y:v('r')[1],a:{k:'body',w:W,r0:u<B.T/2?[0,h,-.56]:[0,h,-.36],y0:u<B.T/2?PI/2-.12:0,root:v('r',Z),rot:v('e'),sp:v('sp'),ch:v('ch'),hd:v('hd'),yaw:q.y,R:hand('R',-1),L:hand('L',1),fL:{p:v('fL',Z),pole:v('kL'),q:[q.g('pt',0),0,0]},fR:{p:v('fR',Z),pole:v('kR'),q:[q.g('pt',1),0,0]}}};}
   const p1=phE+B.end,u=t-T2-B.T,d=wr(F-p1);
   // отпустила шест, по дуге выходит лицом к залу
