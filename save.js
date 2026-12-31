@@ -1,0 +1,7 @@
+// Сохранить картинку на устройство: внутри Claude через его загрузку, на обычной странице ссылкой.
+export async function saveFile(name,url,toast){const ext=/^data:image\/(\w+)/.exec(url)?.[1]||'png',f=name+'.'+(ext==='jpeg'?'jpg':ext);let d=null;const inside=!!(globalThis.claude&&claude.use);
+  try{if(inside)d=await Promise.race([claude.use('downloads'),new Promise(r=>setTimeout(r,4000,null))]);}catch(e){}
+  if(d&&d.save){try{const[h,t]=url.split(','),c=atob(t),u=new Uint8Array(c.length);for(let i=0;i<c.length;i++)u[i]=c.charCodeAt(i);const b=new Blob([u],{type:/^data:([^;]+)/.exec(h)[1]});await d.save({filename:f,data:b});toast('Картинка сохранена');}catch(e){console.warn('загрузка',e);toast('Картинка не сохранена');}return;}
+  if(inside){show(url);return;} // загрузка недоступна: показываем картинку, её сохранит сам браузер
+  const a=document.createElement('a');a.href=url;a.download=f;document.body.append(a);a.click();a.remove();toast('Картинка сохраняется');}
+function show(url){const w=document.createElement('div'),i=new Image(),p=document.createElement('p'),b=document.createElement('button');w.className='full pic';i.src=url;i.alt='Ваша картина';p.textContent=matchMedia('(pointer:coarse)').matches?'Нажмите на картину и держите, затем «Сохранить изображение».':'Правая кнопка мыши по картине, затем «Сохранить изображение как».';b.textContent='Закрыть';b.type='button';b.onclick=()=>w.remove();w.append(i,p,b);document.body.append(w);b.focus();}
