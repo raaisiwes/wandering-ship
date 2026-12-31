@@ -5,6 +5,8 @@ export class Feel{
   constructor(){Object.assign(this,{x:0,y:0,z:0,p:0,h:0,r:0,fov:0,g:0,run:0,air:0,tilt:0,dip:0,dv:0,acc:0,vf:0,turn:0,yaw:0,step:0,foot:0,hit:0,hx:0,hy:0,kick:[0,0,0],kv:[0,0,0],t:0});}
   // удар по камере: выстрел, удар в ринге, столкновение
   jolt(p,h=0,r=0){this.kv[0]+=p;this.kv[1]+=h;this.kv[2]+=r;}
+  // пружина удара мелкими шагами: при низкой частоте кадров она иначе раскачивается сама
+  spring(dt){const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;for(let k=0;k<n;k++)for(let i=0;i<3;i++){this.kv[i]+=(-this.kick[i]*260-this.kv[i]*24)*h;this.kick[i]+=this.kv[i]*h;}}
   // w: ходок, ph: фаза шага (1 = левая и правая), k: сила тряски, on: идёт ли человек сам
   update(dt,w,yaw,ph,k,on,wantRun){this.t+=dt;const sp=on?Math.hypot(w.vx,w.vz):0,gr=on&&(w.ground||w.climb)?1:0,s=(a,b,q)=>a+(b-a)*(1-Math.exp(-dt*q)),c=Math.cos(yaw),q=Math.sin(yaw),side=on?w.vx*c-w.vz*q:0,fw=on?-(w.vx*q+w.vz*c):0;
     this.g=s(this.g,cl(sp/1.9)*gr,9);this.run=s(this.run,cl((sp-2.75)/1.25)*gr,7);this.air=s(this.air,on&&!gr?1:0,8);const R=this.run,W=this.g*(1-R),a=ph*PI2;
@@ -18,8 +20,8 @@ export class Feel{
     // наклон в сторону движения и поворота, клевок при разгоне и торможении
     let dy=yaw-this.yaw;this.yaw=yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));this.turn=s(this.turn,cl(dy/Math.max(dt,.004),-6,6),9);this.tilt=s(this.tilt,-side*.0072-this.turn*fw*.0012,7);this.acc=s(this.acc,cl((fw-this.vf)/Math.max(dt,.004),-14,14),6);this.vf=s(this.vf,fw,14);r+=this.tilt;p-=this.acc*.0011;
     // прыжок и приземление: пружина
-    if(on&&w.landed>1.2)this.dv-=w.landed*.42;if(on&&w.jumped){this.dv-=.5;w.jumped=0;}this.dv+=(-this.dip*210-this.dv*19)*dt;this.dip+=this.dv*dt;this.dip=cl(this.dip,-.26,.12);this.y+=this.dip*(k*.6+.4);p+=this.dip*.22;if(this.air>.05&&on)p-=cl(w.vy*.004,-.03,.02)*this.air;
-    for(let i=0;i<3;i++){this.kv[i]+=(-this.kick[i]*260-this.kv[i]*24)*dt;this.kick[i]+=this.kv[i]*dt;}
+    if(on&&w.landed>1.2)this.dv-=w.landed*.42;if(on&&w.jumped){this.dv-=.5;w.jumped=0;}{const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;for(let i=0;i<n;i++){this.dv+=(-this.dip*210-this.dv*19)*h;this.dip+=this.dv*h;}}this.dip=cl(this.dip,-.26,.12);this.y+=this.dip*(k*.6+.4);p+=this.dip*.22;if(this.air>.05&&on)p-=cl(w.vy*.004,-.03,.02)*this.air;
+    this.spring(dt);
     const kk=.35+.65*k;this.p=p*k+this.kick[0]*kk;this.h=h*k+this.kick[1]*kk;this.r=r*k+this.kick[2]*kk;
     this.fov=s(this.fov,(wantRun&&fw>2.4?7.5:0)*Math.min(1,k+.2),5);
     // куда отстают руки: за взглядом и шагом

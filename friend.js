@@ -4,6 +4,7 @@ let FLOOR=null;export const setFloor=f=>{FLOOR=f;}; // высота пола п�
 import {prop} from './props.js';import {Dress,wearOk} from './wear.js';
 export const HERO=6,GUY=7,SKIN={6:'hero',7:'guy'};export const body=s=>bodyOf(SKIN[s]||s);
 export const SUITS=['#e8794a','#3fa9a0','#e9b63c','#d9668c','#8f77d1','#d8d2c4'];
+export const FINE={k:1}; // подробность людей вдали: меньше число, раньше упрощаются
 const cache={};
 const geo=(k,f)=>cache[k]||(cache[k]=f());
 const uvScale=(g,s)=>{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*s,u.getY(i)*s);return g;};
@@ -34,7 +35,7 @@ export function friend(X,suit,name){
     const v=(Math.hypot(S.x-ox,S.z-oz)+Math.abs(S.y-oy)*.7)/Math.max(dt,.001);S.sp+=(Math.min(4.5,v)-S.sp)*Math.min(1,dt*10);if(m.sp!==undefined)S.sp+=(m.sp-S.sp)*Math.min(1,dt*14);else if(m.a&&!m.go)S.sp=0;S.ph+=S.sp*dt*3.4;if(S.sp>.25){const q=(m.dir!==undefined?m.dir:Math.atan2(-(S.x-ox),-(S.z-oz)))-S.yaw,a=Math.atan2(Math.sin(q),Math.cos(q)),d=Math.atan2(Math.sin(a-S.mv),Math.cos(a-S.mv));S.mv+=S.sp<.5?d:d*Math.min(1,dt*8);S.mv=Math.atan2(Math.sin(S.mv),Math.cos(S.mv));}m.mv=S.mv;if(m.s&&m.fl===undefined&&FLOOR){if(S.fk!==tx+tz){S.fk=tx+tz;S.fl=FLOOR(tx,tz,ty,m.fy??m.r[0])-ty;}m.fl=S.fl;}S.sit+=((m.s?1:0)-S.sit)*Math.min(1,dt*8);S.wave+=((m.w?1:0)-S.wave)*Math.min(1,dt*8);
     if(m.at){const h=S.y+(m.s?.62:1.5),wx=m.at[0]-S.x,wz=m.at[2]-S.z;let q=Math.atan2(-wx,-wz)-S.yaw;q=Math.atan2(Math.sin(q),Math.cos(q));if(Math.abs(q)>1.9)q=0;const kk=1-Math.exp(-dt*4);lookY+=(q-lookY)*kk;lookP+=(-Math.atan2(m.at[1]-h,Math.hypot(wx,wz))-lookP)*kk;m.look=[lookY,lookP];}
     drinkG(m);
-    if(hero){root.position.set(S.x,S.y,S.z);root.rotation.y=S.yaw+Math.PI;if(cam){const d=cam.distanceTo(root.position);hero.lod(d<(hero.lite?2.2:4.5)?(hero.lite?1:0):d<(hero.lite?5:11)?(hero.lite?2:1):2);}hero.blink(t,S.wave);hero.pose(S,t,m,dt);if(m.o||dr){dr=dr||new Dress(hero);dr.set(m.o,hero.fp);dr.update(t,S.sp);}if(m.fall||S.fell){const e=m.fall||0;S.fell=e>0;root.rotation.order='YXZ';root.rotation.x=-1.52*(e*e*(3-2*e));root.position.y+=.13*e;}shade(m);return;}shade(m);
+    if(hero){root.position.set(S.x,S.y,S.z);root.rotation.y=S.yaw+Math.PI;if(cam){const d=cam.distanceTo(root.position)/FINE.k;hero.lod(d<(hero.lite?2.2:4.5)?(hero.lite?1:0):d<(hero.lite?5:11)?(hero.lite?2:1):2);}hero.blink(t,S.wave);hero.pose(S,t,m,dt);if(m.o||dr){dr=dr||new Dress(hero);dr.set(m.o,hero.fp);dr.update(t,S.sp);}if(m.fall||S.fell){const e=m.fall||0;S.fell=e>0;root.rotation.order='YXZ';root.rotation.x=-1.52*(e*e*(3-2*e));root.position.y+=.13*e;}shade(m);return;}shade(m);
     const A=m.a,li=A&&(A.k==='lie'||A.k==='cud')?1:0,hg=A&&(A.k==='hug'||A.k==='kiss')?1:0;S.lie+=(li-S.lie)*Math.min(1,dt*4);S.hug+=(hg-S.hug)*Math.min(1,dt*8);const ch=A&&A.k==='cheer'?1:0,sip=m.d&&!m.d.off?sipCycle(t+S.seed*7.3,11):0;
     const sw=Math.sin(S.ph)*Math.min(1,S.sp/2)*(1-S.sit),bob=Math.abs(Math.cos(S.ph))*.045*Math.min(1,S.sp/2)+Math.sin(t*1.9)*.008+ch*Math.abs(Math.sin(t*8))*.06;
     root.position.set(S.x,S.y+bob-S.sit*.5+S.lie*.26,S.z);root.rotation.set(0,S.yaw+Math.PI,0);body.position.set(0,0,0);body.rotation.x=S.sp*.03-S.lie*1.45;body.rotation.z=Math.sin(S.ph)*.05*Math.min(1,S.sp/2)-(li?(A.side||1)*.28:0);
