@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 // обычные материалы на краях блестящих шаров дают цвет чуть меньше нуля или слишком яркую точку: обрезаем сразу
 THREE.ShaderChunk.opaque_fragment+='\n{vec3 q=gl_FragColor.rgb;gl_FragColor.rgb=vec3(q.r>0.?min(q.r,64.):0.,q.g>0.?min(q.g,64.):0.,q.b>0.?min(q.b,64.):0.);}\n';
-export const U={uTime:{value:0},uShake:{value:0},uA:{value:1},uB:{value:1},uLMB:{value:null},uAmb:{value:new THREE.Color(.34,.27,.24)},uJ:{value:1},uBeat:{value:0},uFan:{value:0},uFan2:{value:0},uHL:{value:[0,1].map(()=>new THREE.Vector4(0,0,0,0))},uHD:{value:[0,1].map(()=>new THREE.Vector4(0,0,-1,0))}}; // uHL, uHD: лучи двух машин: место и сила, направление и дальний свет
+export const U={uTime:{value:0},uShake:{value:0},uA:{value:1},uB:{value:1},uLMB:{value:null},uAmb:{value:new THREE.Color(.34,.27,.24)},uJ:{value:1},uBeat:{value:0},uClub:{value:0},uFan:{value:0},uFan2:{value:0},uHL:{value:[0,1].map(()=>new THREE.Vector4(0,0,0,0))},uHD:{value:[0,1].map(()=>new THREE.Vector4(0,0,-1,0))}}; // uHL, uHD: лучи двух машин: место и сила, направление и дальний свет
 // Защита от «не чисел»: одного такого пикселя хватает, чтобы свечение залило чёрным пол-экрана.
 // На краях треугольников со сглаживанием величины чуть вылезают за 0..1, и pow от -0.0001 на многих видеокартах даёт NaN.
 export const SAFE=`float pw(float a,float b){return a>0.?pow(a,b):0.;}vec3 pw(vec3 a,vec3 b){return vec3(pw(a.x,b.x),pw(a.y,b.y),pw(a.z,b.z));}
@@ -42,7 +42,7 @@ export function material(kind,X,o={}){
         w4=instanceMatrix*w4;
       #endif
       vW=(modelMatrix*w4).xyz;vM=uv;vNW=normal;`);
-    s.fragmentShader=SAFE+'varying vec3 vW;varying vec2 vM;varying vec3 vNW;uniform sampler2D uMask,uLMB,uInk;uniform vec4 uHL[2],uHD[2];\nvec3 beamL(vec3 n){vec3 o=vec3(0.);for(int i=0;i<2;i++){float k=uHL[i].w;if(k<=0.)continue;vec3 d=vW-uHL[i].xyz;float l=length(d);d/=max(l,.01);vec3 f=uHD[i].xyz,r=nz(cross(f,vec3(0.,1.,0.)));float z=dot(d,f);if(z<.2)continue;float x=dot(d,r)/z,y=(d.y-f.y*z)/z,hi=uHD[i].w;float c=exp(-x*x*(5.-2.*hi))*smoothstep(.05+.35*hi,-.02+.05*hi,y)*smoothstep(-.75,-.12,y)+hi*.9*exp(-(x*x+y*y)*26.);o+=vec3(1.,.86,.62)*k*c*(.25+.75*max(0.,dot(n,-d)))*2600./(95.+l*l);}return o;}\nuniform float uA,uB,uTime,uFan,uFan2;uniform vec3 uAmb;float gLm=1.;float fanS(vec2 c,float an){vec2 d=vW.xz-c;float l=length(d),r=l*.67/(7.72-vW.y),b=smoothstep(-.25,.8,cos(5.*(atan(d.y,d.x+step(l,1e-4))+an)));return 1.-.42*b*smoothstep(1.36,1.1,r)*smoothstep(.1,.24,r)/(1.+l*l*.035);}float gR=.8,gMt=0.;\nvec3 boxFix(vec3 d){if(abs(vW.x)>12.2||abs(vW.z)>8.1||vW.y<-.8)return d;d+=step(abs(d),vec3(1e-4))*2e-4;vec3 a=(vec3(12.,8.,8.)-vW)/d,b=(vec3(-12.,0.,-8.5)-vW)/d,m=max(a,b);return vW+d*min(m.x,min(m.y,m.z))-vec3(0.,3.,0.);}\n'+s.fragmentShader
+    s.fragmentShader=SAFE+'varying vec3 vW;varying vec2 vM;varying vec3 vNW;uniform sampler2D uMask,uLMB,uInk;uniform vec4 uHL[2],uHD[2];\nvec3 beamL(vec3 n){vec3 o=vec3(0.);for(int i=0;i<2;i++){float k=uHL[i].w;if(k<=0.)continue;vec3 d=vW-uHL[i].xyz;float l=length(d);d/=max(l,.01);vec3 f=uHD[i].xyz,r=nz(cross(f,vec3(0.,1.,0.)));float z=dot(d,f);if(z<.2)continue;float x=dot(d,r)/z,y=(d.y-f.y*z)/z,hi=uHD[i].w;float c=exp(-x*x*(5.-2.*hi))*smoothstep(.05+.35*hi,-.02+.05*hi,y)*smoothstep(-.75,-.12,y)+hi*.9*exp(-(x*x+y*y)*26.);o+=vec3(1.,.86,.62)*k*c*(.25+.75*max(0.,dot(n,-d)))*2600./(95.+l*l);}return o;}\nuniform float uA,uB,uTime,uFan,uFan2,uClub;uniform vec3 uAmb;float gLm=1.;float fanS(vec2 c,float an){vec2 d=vW.xz-c;float l=length(d),r=l*.67/(7.72-vW.y),b=smoothstep(-.25,.8,cos(5.*(atan(d.y,d.x+step(l,1e-4))+an)));return 1.-.42*b*smoothstep(1.36,1.1,r)*smoothstep(.1,.24,r)/(1.+l*l*.035);}float gR=.8,gMt=0.;\nvec3 boxFix(vec3 d){if(abs(vW.x)>12.2||abs(vW.z)>8.1||vW.y<-.8)return d;d+=step(abs(d),vec3(1e-4))*2e-4;vec3 a=(vec3(12.,8.,8.)-vW)/d,b=(vec3(-12.,0.,-8.5)-vW)/d,m=max(a,b);return vW+d*min(m.x,min(m.y,m.z))-vec3(0.,3.,0.);}\n'+s.fragmentShader
     .replace('#include <envmap_physical_pars_fragment>',boxProj)
     .replace('#include <color_fragment>','').replace('#include <map_fragment>',`
       #if defined(USE_COLOR_ALPHA)
@@ -87,7 +87,7 @@ export function material(kind,X,o={}){
     .replace('#include <lights_fragment_maps>',`
       #ifdef USE_LIGHTMAP
         float fs=1.;if(vW.y<6.7&&abs(vW.x)<12.2&&abs(vW.z)<8.2)fs=mix(1.,fanS(vec2(-5.2,-1.6),uFan)*fanS(vec2(3.4,-1.6),uFan2),clamp(vNW.y*.6+.4,.1,1.));
-        vec3 lm=texture2D(lightMap,vLightMapUv).rgb*uA*fs+texture2D(uLMB,vLightMapUv).rgb*uB;
+        vec3 lm=texture2D(lightMap,vLightMapUv).rgb*uA*fs+texture2D(uLMB,vLightMapUv).rgb*uB;if(uClub>0.&&vW.z>4.5&&vW.z<19.3&&abs(vW.x)<12.2)lm*=1.+.26*uClub*smoothstep(4.5,8.5,vW.z);
         vec3 toC=nz(vec3(clamp(vW.x,-7.,7.),3.4,clamp(vW.z,-4.,4.))-vW);float bump=dot(normal-nonPerturbedNormal,(viewMatrix*vec4(toC,0.)).xyz);
         lm*=clamp(1.+1.5*bump,.25,2.2);if(vW.x<-12.2&&vW.y>3.55&&vW.z<-2.86&&vW.x>-20.)lm*=1.15/(1.+max(lm.r,max(lm.g,lm.b))*lightMapIntensity*.15);irradiance+=lm*lightMapIntensity;if(vW.z>18.6&&uHL[0].w+uHL[1].w>0.)irradiance+=beamL(nz((vec4(normal,0.)*viewMatrix).xyz));gLm=clamp(dot(lm,vec3(.3,.5,.2))*lightMapIntensity*.5+.05,0.,1.3);
       #else
@@ -118,10 +118,10 @@ export function glow(mode){ // светящиеся детали: a = яркос
       p=instanceMatrix*p;
     #endif
     vP=p.xyz;gl_Position=projectionMatrix*modelViewMatrix*p;}`,
-  fragmentShader:SAFE+`varying vec4 vC;varying vec3 vP;uniform float uTime,uA,uB,uJ,uBeat;float h(float n){return fract(sin(n*91.7)*4375.5);}
+  fragmentShader:SAFE+`varying vec4 vC;varying vec3 vP;uniform float uTime,uA,uB,uJ,uBeat,uClub;float h(float n){return fract(sin(n*91.7)*4375.5);}
     void main(){vec4 q=clamp(vC,0.,1.);vec3 c=pw(q.rgb,vec3(2.2));float k=q.a*q.a*9.; // у края тонкой лампы сглаживание даёт цвет за пределами 0..1: без обрезки там точка в тысячи раз ярче
 
-    ${{A:'k*=vP.z>19.?.02+.98*uA*uA:.35+.65*uA;',B:'k*=uB;',K:'float s=floor(vP.y*.8+vP.x*.5);k*=.08+.92*step(.45,fract(uTime*.8+h(s)*.5));',
+    ${{A:'k*=vP.z>19.?.02+.98*uA*uA:.35+.65*uA;if(uClub>0.&&vP.z>5.&&vP.z<19.3&&abs(vP.x)<12.2)k*=.82+.62*uClub;',B:'k*=uB;',K:'float s=floor(vP.y*.8+vP.x*.5);k*=.08+.92*step(.45,fract(uTime*.8+h(s)*.5));',
       J:'k*=uJ*(.7+.3*sin(uTime*2.2+vP.y*5.))+.05;c=mix(c,c.gbr,.35+.35*sin(uTime*.6));',
       Q:'float i=floor((vP.x+.5)/.0446);float v=.3+.7*h(i+floor(uTime*7.+h(i)*3.));v=mix(v,1.,uBeat*.4);float y=(vP.y-.85)/.3;k*=uJ*step(y,v)+.04;'}[mode]}
     c*=max(k,0.);float hi=max(c.r,max(c.g,c.b));if(hi>1.2)c*=(1.2+1.9*(1.-exp(-(hi-1.2)/1.9)))/hi; // лампа светит своим цветом, а не белым пятном

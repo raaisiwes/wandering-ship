@@ -2,7 +2,7 @@
 import * as THREE from 'three';import {SAFE} from './look.js';import {STAGE,TRI} from './stage-map.js';
 const F='Rubik,"Trebuchet MS",sans-serif';
 export class StageShow{
-  constructor(ctx,K){this.ctx=ctx;const S=K.marks.spots,n=S.length,B=S.map(s=>[...s.p,...s.q]),C=S.map(s=>new THREE.Color(s.c).multiplyScalar(1));this.t={value:0};this.hi={value:1};
+  constructor(ctx,K){this.ctx=ctx;const S=K.marks.spots,n=S.length,B=S.map(s=>[...s.p,...s.q]),C=S.map(s=>new THREE.Color(s.c).multiplyScalar(1));this.t={value:0};this.hi={value:1};this.b={value:0};this.clk=0;
     // лучи: у каждого своя точка, цель и неторопливое качание; всё одним вызовом
     const seg=ctx.low?10:18,g=new THREE.InstancedBufferGeometry(),P=[],I=[];for(let j=0;j<=6;j++)for(let i=0;i<=seg;i++)P.push(i/seg*Math.PI*2,j/6,0);for(let j=0;j<6;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i;I.push(a,a+1,a+seg+2,a,a+seg+2,a+seg+1);}
     const inst=q=>{q.setAttribute('p0',new THREE.InstancedBufferAttribute(new Float32Array(S.flatMap(s=>[...s.p,s.p[0]*3.1])),4));q.setAttribute('p1',new THREE.InstancedBufferAttribute(new Float32Array(S.flatMap(s=>s.q)),3));q.setAttribute('cc',new THREE.InstancedBufferAttribute(new Float32Array(C.flatMap(c=>[c.r,c.g,c.b])),3));q.instanceCount=n;};void B;
@@ -17,12 +17,13 @@ export class StageShow{
     for(const m of[this.beam,this.pool]){m.frustumCulled=false;m.renderOrder=17;m.raycast=()=>{};ctx.world.add(m);}
     // экран: клетчатые светодиоды, волны и имя
     const M=K.marks.stagetv,c=this.c=document.createElement('canvas');c.width=512;c.height=205;this.g=c.getContext('2d');this.tx=new THREE.CanvasTexture(c);this.tx.minFilter=THREE.LinearFilter;this.tx.generateMipmaps=false;
-    this.scr=new THREE.Mesh(new THREE.PlaneGeometry(M.w,M.h).translate(0,0,.004),new THREE.ShaderMaterial({uniforms:{t:this.t,map:{value:this.tx},f:this.f={value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:SAFE+`uniform sampler2D map;uniform float t,f;varying vec2 v;
+    this.scr=new THREE.Mesh(new THREE.PlaneGeometry(M.w,M.h).translate(0,0,.004),new THREE.ShaderMaterial({uniforms:{t:this.t,b:this.b,map:{value:this.tx},f:this.f={value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:SAFE+`uniform sampler2D map;uniform float t,f,b;varying vec2 v;
 void main(){vec2 N=vec2(100.,40.),q=v*N,c=(floor(q)+.5)/N,l=fract(q)-.5;vec2 p=(c-.5)*vec2(2.5,1.);float r=length(p)+1e-3,a=atan(p.y,p.x),w=sin(r*13.-t*2.1+sin(a*3.+t*.4)*1.3),u=sin(p.x*5.+sin(p.y*7.+t*.6)*1.4+t*.9);
-vec3 A=vec3(.42,.03,.30),B=vec3(.03,.09,.55),D=vec3(.75,.16,.30),k=mix(B,A,smoothstep(-.6,.8,w));k=mix(k,D,smoothstep(.55,1.,u*w+.15)*.8);k*=.35+.65*smoothstep(-1.,1.,w+u*.4);
+vec3 A=vec3(.42,.03,.30),B=vec3(.03,.09,.55),D=vec3(.75,.16,.30),k=mix(B,A,smoothstep(-.6,.8,w));k=mix(k,D,smoothstep(.55,1.,u*w+.15)*.8);k*=.35+.65*smoothstep(-1.,1.,w+u*.4);k*=1.+.9*b*smoothstep(.55,.0,abs(r-(1.-b)*1.5));
 float m=texture2D(map,c).r*f;k=mix(k,k*.16,texture2D(map,c+vec2(.006,-.012)).r*f);k+=vec3(1.,.72,.86)*m*(.85+.15*sin(t*6.+c.x*20.));
 float px=fwidth(q.x),dot1=1.-smoothstep(.30,.46,length(l)),z=mix(dot1*1.75,.72,smoothstep(.35,.9,px));gl_FragColor=vec4(k*z*1.15+.004,1.);}`}));
     this.scr.matrixAutoUpdate=false;this.scr.matrix.set(...M.m,0,0,0,1);ctx.world.add(this.scr);this.who='';this.at=0;}
   draw(s){const g=this.g;g.fillStyle='#000';g.fillRect(0,0,512,205);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';let z=132;g.font=`900 ${z}px ${F}`;const w=g.measureText(s).width;if(w>470){z*=470/w;g.font=`900 ${z}px ${F}`;}g.fillText(s,256,110);this.tx.needsUpdate=true;}
-  update(dt,vis,t,crowd){for(const m of[this.beam,this.pool,this.scr])m.visible=vis;if(!vis)return;this.t.value=t%6283;const k=Math.floor(t/7);if(k!==this.k){this.k=k;const L=crowd?crowd.L.filter(l=>l.q&&l.q.pole!==undefined&&!l.go).map(l=>({nova:'НОВА',vega:'ВЕГА',lira:'ЛИРА',kometa:'КОМЕТА',elektra:'ЭЛЕКТРА',adara:'АДАРА',maya:'МАЙЯ'})[l.c.n]).filter(Boolean):[];const s=k%3===2||!L.length?'ОРБИТА':L[k%L.length];if(s!==this.who){this.who=s;this.draw(s);}}const u=t/7-k;this.f.value=Math.min(1,u*5,(1-u)*5);}
+  // cb: [удар бочки 1→0, такт 0..48, темп]: лучи и экран живут в такт, в подъёме затихают, в дропе носятся быстро
+  update(dt,vis,t,crowd,cb){const bar=cb?cb[1]:0,up=cb&&(bar>=8&&bar<12||bar>=28&&bar<32),dr=cb&&!up&&bar>=12,u4=up?(bar%4)/4:0;this.clk=(this.clk+dt*(cb?up?1+3*u4:dr?3.1:1.9:1))%6283;const e=cb?cb[0]:0;this.b.value=e*(dr?1:.6);this.hi.value+=((cb?up?.45+.35*u4+.5*e:.72+(dr?1.05:.7)*e:1)-this.hi.value)*Math.min(1,dt*26);for(const m of[this.beam,this.pool,this.scr])m.visible=vis;if(!vis)return;this.t.value=this.clk;const k=Math.floor(t/7);if(k!==this.k){this.k=k;const L=crowd?crowd.L.filter(l=>l.q&&l.q.pole!==undefined&&!l.go).map(l=>({nova:'НОВА',vega:'ВЕГА',lira:'ЛИРА',kometa:'КОМЕТА',elektra:'ЭЛЕКТРА',adara:'АДАРА',maya:'МАЙЯ'})[l.c.n]).filter(Boolean):[];const s=k%3===2||!L.length?'ОРБИТА':L[k%L.length];if(s!==this.who){this.who=s;this.draw(s);}}const u=t/7-k;this.f.value=Math.min(1,u*5,(1-u)*5);}
 }

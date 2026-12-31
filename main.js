@@ -175,7 +175,7 @@ function games(){
   studio.B.forEach(b=>P2(b,n=>n?'Рисовать вместе':'Рисовать на холсте',{x:b.x,y:b.y,z:b.z,r:1.75,dot:.35}));
   P2(helm,n=>n?'За штурвалом '+(nameOf(at('h')[0].id)||'второй игрок'):'Встать к штурвалу',{x:M.wheel.p[0],y:4.7,z:M.wheel.p[2],r:1.5,dot:.35,f:()=>at('h').length?toast('Штурвал занят. Помогите у стола с голограммой'):enter2(helm)});P2(helm.chart,n=>n?'К голограмме, вдвоём':'К столу штурмана',{x:M.holo.x,y:3.5,z:M.holo.z,r:2.35,dot:.3});pois.push({x:21.55,y:4.7,z:-18.35,r:1.35,dot:.6,l:()=>'Ударить в рынду',f:()=>helm.bell()},{x:24.9,y:3.8,z:-3.1,r:1.5,dot:.45,l:()=>'Карта корабля',f:()=>enter2(smap)},{x:16.1,y:0,z:5.0,r:1.6,dot:.35,l:()=>'Карта корабля',f:()=>enter2(smap)});
   ctx.drive.pois(pois);{const p=M.cabdoor;pois.push({x:p[0],y:p[1],z:p[2],r:1.5,dot:.35,l:()=>doors.by.cab.to?'Закрыть дверь':'Открыть дверь',f:()=>doors.toggle()});}
-  const j=M.juke;pois.push({x:j[0],y:j[1]-1.1,z:j[2],r:1.7,dot:.4,l:()=>juke.on?(juke.k<2?'Другая песня':'Выключить музыку'):'Включить музыку',f:nextSong},{x:-17.64,y:3.8,z:-6.48,r:1.75,dot:.45,l:()=>show.ch<0?'Включить телевизор':'Другой канал',f:()=>show.next()},{x:M.bed.x,y:3.8,z:M.bed.z,d:box(M.bed.x,M.bed.z,.9,1.0),r:.8,dot:.1,l:()=>peersNow.some(m=>m.l)?'Лечь рядом':'Прилечь',f:lieDown});
+  const j=M.juke;pois.push({x:j[0],y:j[1]-1.1,z:j[2],r:1.7,dot:.4,l:()=>juke.on?(juke.k<2?'Другая песня':juke.k<3?'Клубный микс на весь корабль':'Выключить музыку'):'Включить музыку',f:nextSong},{x:-17.64,y:3.8,z:-6.48,r:1.75,dot:.45,l:()=>show.ch<0?'Включить телевизор':'Другой канал',f:()=>show.next()},{x:M.bed.x,y:3.8,z:M.bed.z,d:box(M.bed.x,M.bed.z,.9,1.0),r:.8,dot:.1,l:()=>peersNow.some(m=>m.l)?'Лечь рядом':'Прилечь',f:lieDown});
 }
 const boards=LS.get('boards',{})||{},fxs={warm:0,neb:0,float:0,nova:0,hole:0,beer:0,cocoa:0,flash:0};
 function enter2(m){if(m===cards){const s=[41,42,39].filter(i=>!taken(i)).sort((a,b)=>dSeat(a)-dSeat(b))[0];if(s===undefined){toast('За столом нет места');return;}if(me.sit!==null)stand();sitOn(s);me.w.x=K.seats[s][0];me.w.z=K.seats[s][2];me.game=true;}
@@ -202,7 +202,7 @@ function drinkFx(dt,t){
 const juke={on:true,k:0,n:0};
 const forward=()=>[-Math.sin(me.yaw),-Math.cos(me.yaw)];
 const taken=i=>peersNow.some(p=>p.s===i+1)||crowd&&crowd.taken(i)||guest.f&&guest.f.root.visible&&guest.seat===i;
-function nextSong(){Snd.click();if(!juke.on){juke.on=true;juke.k=0;}else if(juke.k<2)juke.k++;else juke.on=false;juke.n++;Snd.juke(juke.on,juke.k);toast(juke.on?'Играет '+Snd.TITLES[juke.k]:'Музыка выключена');}
+function nextSong(){Snd.click();if(!juke.on){juke.on=true;juke.k=0;}else if(juke.k<3)juke.k++;else juke.on=false;juke.n++;Snd.juke(juke.on,juke.k);toast(juke.on?'Играет '+Snd.TITLES[juke.k]:'Музыка выключена');}
 const getUp=()=>{pair.getup();me.third=false;me.cut=true;me.yaw=.4;me.pitch=0;};
 // что предложить: первое действие и второе
 function find(){
@@ -249,7 +249,7 @@ function sync(now,dt,t){
   const list=[];for(const raw of Net.peers()){if(typeof raw.id!=='string'||raw.id===myId)continue;const s=seenB[raw.id];if(!s||s.b!==raw.b)seenB[raw.id]={b:raw.b,at:now};if(now-seenB[raw.id].at>6000)continue;const m=valid(raw);if(m)list.push(m);}
   peersNow=list.slice(0,8);merge(peersNow);autoSkin(dt);const alive=new Set();
   for(const m of peersNow){alive.add(m.id);let f=friends.get(m.id);if(f&&f.suit!==m.c){world.remove(f.root);f.dispose();friends.delete(m.id);f=null;}if(!f){f=friend(X,m.c,m.n);friends.set(m.id,f);world.add(f.root);if(f.hero)f.hero.lite=low;if(me.on&&!f.old)toast((m.n||'Кто-то')+' на борту');}
-    f.setName(pair.st||m.l?'':m.n);f.root.visible=ZN[zoneOf(...m.p)]!==false&&!(P.mode&&P.mode.kind!=='box'&&Math.hypot(m.p[0]-cam.position.x,m.p[2]-cam.position.z)<.8);f.update(dt,t,body2(m,f,dt,t),cam.position);smokeOf(f,m.d,t);if(m.j&&m.j[2]>juke.n){juke.on=!!m.j[0];juke.k=Math.round(num(m.j[1],0,2));juke.n=num(m.j[2],0,1e9);Snd.juke(juke.on,juke.k);if(me.on)toast((m.n||'Второй игрок')+(juke.on?': играет '+Snd.TITLES[juke.k]:' выключает музыку'));}}
+    f.setName(pair.st||m.l?'':m.n);f.root.visible=ZN[zoneOf(...m.p)]!==false&&!(P.mode&&P.mode.kind!=='box'&&Math.hypot(m.p[0]-cam.position.x,m.p[2]-cam.position.z)<.8);f.update(dt,t,body2(m,f,dt,t),cam.position);smokeOf(f,m.d,t);if(m.j&&m.j[2]>juke.n){juke.on=!!m.j[0];juke.k=Math.round(num(m.j[1],0,3));juke.n=num(m.j[2],0,1e9);Snd.juke(juke.on,juke.k);if(me.on)toast((m.n||'Второй игрок')+(juke.on?': играет '+Snd.TITLES[juke.k]:' выключает музыку'));}}
   for(const[id,f]of friends)if(!alive.has(id)){world.remove(f.root);f.dispose();friends.delete(id);}
 }
 // поза фигуры из сообщения: объятия, карты, стакан, разговор
@@ -296,7 +296,7 @@ function alive(t,dt){
   shakeV=sh;U.uShake.value+=(sh-U.uShake.value)*Math.min(1,dt*(sh>U.uShake.value?6:.6));if(t>clinkAt){clinkAt=t+7+Math.random()*12;Snd.clink(false);}
   const dip=sh>.05?(hash(Math.floor(t*11))>.72?.45:1):1;U.uA.value+=((1-.22*sh)*dip*(ctx&&ctx.drive?ctx.drive.dim:1)-U.uA.value)*Math.min(1,dt*22);
   const q=t%9.4,fl=q<1.5?(hash(Math.floor(t*17))>.45?1:.12):q>5&&q<5.25?.2:1;U.uB.value+=(fl*(1-.5*sh)-U.uB.value)*Math.min(1,dt*30);
-  U.uTime.value=t;U.uJ.value+=((juke.on?1:.12)-U.uJ.value)*Math.min(1,dt*5);U.uBeat.value=juke.on?Snd.beat():0;fall+=sh*dt*1.4;dst.material.uniforms.uFall.value=fall;
+  U.uTime.value=t;U.uJ.value+=((juke.on?1:.12)-U.uJ.value)*Math.min(1,dt*5);U.uBeat.value=juke.on?Snd.beat():0;const cb=Snd.clubBeat();U.uClub.value=cb?Math.max(.001,cb[0]*(cb[1]<8?.75:cb[1]%20>=8&&cb[1]%20<12&&cb[1]<32?.45:1)):0;fall+=sh*dt*1.4;dst.material.uniforms.uFall.value=fall;
   const an=t*.62;U.uFan.value=an;fans.forEach((f,i)=>{f.rotation.y=i?-an*1.0:an;});disco.rotation.y=t*.35;U.uFan2.value=-an;
   const sw=.012+.11*U.uShake.value;K.marks.lamps.forEach((l,i)=>{const a=Math.sin(t*(1.7+hash(i)*.5)+i*1.9)*sw,b=Math.cos(t*(1.5+hash(i+9)*.5)+i)*sw,h=l.top-l.y;E1.set(a,0,b);Q1.setFromEuler(E1);V1.set(l.x,l.top,l.z);
     S1.set(1,h,1);M4.compose(V1,Q1,S1);cords.setMatrixAt(i,M4);V2.set(0,-h,0).applyQuaternion(Q1).add(V1);S1.setScalar(l.s);M4.compose(V2,Q1,S1);for(const m of lamps)m.setMatrixAt(i,M4);S1.set(l.s,1,l.s);M4.compose(V2,Q1,S1);cones.setMatrixAt(i,M4);});for(const m of[...lamps,cords,cones])m.instanceMatrix.needsUpdate=true;
@@ -354,7 +354,7 @@ function inside(){if(!front)return;const done1=front.done;pass.scene=scene;front
 function tick(dt,t){
   if(front)return outside(dt,t);if(me.rise<1){me.rise=Math.min(1,me.rise+dt/.5);fin.uniforms.uFade.value=me.rise;}
   ctx.now=t;FINE.k=[1,.8,.7,.6,.5,.42,.36][lvl];if(me.on)move(dt);if(me.wave>0)me.wave-=dt;squat(dt,t);alive(t,dt);if(me.on)pair.update(dt,t);camera(dt,t);cam.updateMatrixWorld();PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);const Z=dev.full?ALL.reduce((o,k)=>(o[k]=true,o),ZN):seen(cam.position,PV.elements,doorK);{const F=[];if(me.on)F.push([me.w.x,me.w.y,me.w.z]);for(const m of peersNow)F.push(m.p);for(const l of crowd.L)if(l.q)F.push(l.p);doors.update(dt,Z,F);}sync(dev.clock?t*1000:performance.now(),dt,t);guestLife(dt,t);mine(dt,t);drinkFx(dt,t);
-  for(const m of modes)m.update(dt,m.zone?Z[m.zone]!==false&&!!Z[m.zone]:Z.g,t);fount.update(cam,Z.m);casino.update(dt,Z.s,t);bar4.update(dt,Z.h,t);cafe.update(dt,Z.e,t);fang.update(dt,Z.w,t);high.update(dt,Z.h,t);ecl.update(dt,Z.w,t);stg.update(dt,Z.w!==false&&!!Z.w,t,crowd);croup.update(dt,Z.s,t);const dm=[0,0,0];for(const a of arcs)if(Z[a.zone]&&P.mode!==a&&Math.hypot(a.c0[0]-cam.position.x,a.c0[2]-cam.position.z)<9)dm[a.n]=1;if(dm[0]||dm[1]||dm[2])demo(t,dt,dm,low);
+  for(const m of modes)m.update(dt,m.zone?Z[m.zone]!==false&&!!Z[m.zone]:Z.g,t);fount.update(cam,Z.m);casino.update(dt,Z.s,t);bar4.update(dt,Z.h,t);cafe.update(dt,Z.e,t);fang.update(dt,Z.w,t);high.update(dt,Z.h,t);ecl.update(dt,Z.w,t);stg.update(dt,Z.w!==false&&!!Z.w,t,crowd,Snd.clubBeat());croup.update(dt,Z.s,t);const dm=[0,0,0];for(const a of arcs)if(Z[a.zone]&&P.mode!==a&&Math.hypot(a.c0[0]-cam.position.x,a.c0[2]-cam.position.z)<9)dm[a.n]=1;if(dm[0]||dm[1]||dm[2])demo(t,dt,dm,low);
   if(studio)studio.update(dt,t);const mt=show.update(dt,t,Z.h,Z.k,Math.hypot(cam.position.x+11.7,cam.position.z-.9)<8);crowd.update(dt,t,p=>Z[zoneOf(...p)],mt,cam,me.on?me:null);if(cat)cat.update(dt,t,Z[zoneOf(...cat.p)]!==false&&Math.hypot(cat.p[0]-cam.position.x,cat.p[2]-cam.position.z)<(low?16:26));if(me.on&&t-(me.vr||0)>.05){me.vr=t;voice.recv();dub.update(t);}hud(t);
   const R=low?Math.min(4,[4,4,4,4,4,3,2.5][lvl]):[13,9,8,7,6,4,2.5][lvl];for(const m of zones)if(m.visible=!!Z[m.userData.zone])m.userData.d=m.geometry.boundingBox.distanceToPoint(cam.position);for(const m of lod)m.visible=m.visible&&(dev.full||m.userData.d<(m.material.name==='hull'?R:m.material.name==='metal'?R*1.35:R*1.5));
   const R2=low?(lvl>4?-1:1):[7,5,4,3.5,1.5,1,-1][lvl];for(const[m,a,b]of plain)m.geometry=dev.full?a:m.userData.d<R2?a:b;
