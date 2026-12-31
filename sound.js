@@ -135,6 +135,10 @@ FX.wreck=(t,o,v)=>{thud(t,.44*v,360,.7,.20,o);for(let i=0;i<7;i++){const f=1100+
 FX.dent=(t,o,v)=>{const f=1500+Math.random()*900;beep(t,f,f*.9,.07*v,.07,'triangle',o);thud(t,.10*v,2300,1.6,.03,o);};FX.crit=(t,o,v)=>{beep(t,1320,1980,.12*v,.10,'triangle',o);thud(t,.16*v,2600,1.4,.05,o);};FX.block=(t,o,v)=>{beep(t,2400,2200,.07*v,.12,'sine',o);thud(t,.12*v,3200,2,.03,o);};
 FX.ouch=(t,o,v)=>{thud(t,.50*v,230,.7,.16,o);beep(t,210,120,.14*v,.13,'triangle',o);};FX.shdown=(t,o,v)=>{beep(t,980,190,.13*v,.30,'sawtooth',filt('lowpass',1800,1,o));};FX.shup=(t,o,v)=>{beep(t,420,1040,.08*v,.32,'triangle',o);};
 FX.heart=(t,o,v)=>{[659,880,1175].forEach((f,i)=>beep(t+i*.07,f,f,.11*v,.20,'sine',o));};FX.pad=(t,o,v)=>{beep(t,180,760,.18*v,.24,'triangle',o);thud(t,.22*v,500,.8,.10,o);};
+// капсула: сирена, замки, удар, вылет стенок, взлёт
+FX.siren=(t,o,v)=>{for(let i=0;i<2;i++)beep(t+i*.5,430,640,.10*v,.42,'sawtooth',filt('lowpass',1500,1.2,o));};FX.unlock=(t,o,v)=>{thud(t,.7*v,260,.8,.22,o);thud(t+.03,.3*v,1900,2.2,.06,o);beep(t,140,60,.24*v,.5,'sine',o);};
+FX.slam=(t,o,v)=>{thud(t,1.0*v,90,.6,1.1,o);beep(t,70,26,.5*v,.9,'sine',o);for(let i=0;i<9;i++)thud(t+.15+i*.09+Math.random()*.06,.06*v,900+Math.random()*2400,2,.06,o);};FX.blowout=(t,o,v)=>{for(let i=0;i<3;i++){thud(t+i*.045,.5*v,520+i*140,.7,.14,o);thud(t+.36+i*.05,.34*v,240,.9,.18,o);}thud(t,.22*v,3600,.5,.7,o);};
+FX.lift=(t,o,v)=>{thud(t,.5*v,180,.4,2.6,o);thud(t,.2*v,1300,.4,2.2,o);beep(t,60,190,.12*v,2.4,'sawtooth',filt('lowpass',500,1,o));};
 FX.gong=(t,o,v)=>{for(const[f,a,d]of[[196,1,2.6],[294,.6,2.1],[523,.35,1.5],[1240,.12,.8]])beep(t,f,f*.995,.22*a*v,d,'sine',o);thud(t,.36*v,700,.5,.30,o);};
 FX.foe=(t,o,v)=>{for(let i=0;i<4;i++)beep(t+i*.10,[300,420,260,520][i],[340,360,310,300][i],.10*v,.09,'square',filt('lowpass',1300,1.2,o));};
 FX.bossin=(t,o,v)=>{beep(t,64,52,.40*v,1.5,'sawtooth',filt('lowpass',420,1.6,o));beep(t+.1,97,72,.28*v,1.3,'sawtooth',filt('lowpass',520,1.4,o));thud(t,.6*v,150,.6,.9,o);thud(t+.75,.6*v,130,.6,.7,o);};
