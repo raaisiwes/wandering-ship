@@ -7,7 +7,7 @@ const face=(a,b)=>Math.atan2(-(b[0]-a[0]),-(b[2]-a[2]));
 const cyc=(t,p,a,b)=>{const u=((t%p)+p)%p;return u<a?0:u<a+.35?ez((u-a)/.35):u<b?1:u<b+.35?1-ez((u-b)/.35):0;}; // 1 между a и b, с плавными краями
 const flat={n:[0,-1,0],f:[0,0,1]};
 // ── занятия: что делают руки, что в них, куда смотрят. t: личные часы, h: фигура, l: житель
-const DO={
+export const DO={
   tv:d=>()=>({d,at:TV,fan:1}),
   drink:(d,at)=>()=>({d,at,chat:1}),
   cig:at=>()=>({d:{k:'cig',p:9.5},at,chat:1}),
@@ -103,7 +103,10 @@ export class Crowd{
   name(l){return WHO[l.id];}
   nearest(w){let b=null,bd=1.8;for(const l of this.L){if(!l.f||l.q&&l.q.lie&&!l.go)continue;const d=Math.hypot(l.p[0]-w.x,l.p[2]-w.z);if(Math.abs(l.p[1]-w.y)<1.4&&d<bd){bd=d;b=l;}}return b;}
   // где житель сейчас: чистая функция общих часов
-  place(l,T){const c=l.c,x=(T+l.ph)/l.len,n=Math.floor(x),u=(x-n)*l.len;if(l.n!==n){if(!this.nav.ready)return false;l.n=n;l.q=this.pick(l,n);l.q0=this.pick(l,n-1);const e=this.door(l.q),e0=this.door(l.q0);l.path=l.q===l.q0?null:this.nav.path(e0,e);l.lost=!l.path&&l.q!==l.q0;l.out=l.q0.seat!==undefined||l.q0.lie?.9:.3;l.walk=l.path?l.path.len/c.v:0;}
+  place(l,T){const c=l.c,x=(T+l.ph)/l.len,n=Math.floor(x),u=(x-n)*l.len;
+    // капитан нужен за карточным столом: сидит там, пока идёт игра, и уходит, только когда по распорядку сам был бы в этом кресле
+    if(l.id==='stil'&&this.nav.ready){const h=c.home;if(this.ctx.capt&&this.ctx.capt()){if(!l.hold)l.hold=T;}else if(l.hold){const q=this.pick(l,n),q0=this.pick(l,n-1);if(q===h&&(q0===h||u>60)||q0===h&&u<.5)l.hold=0;}
+      if(l.hold&&!this.ctx.sitting(h.seat)){l.n=null;l.q=l.q0=h;l.path=null;l.u=u;l.go=l.stood=l.by=0;l.T=T;l.act_=T-l.hold+1;l.want=h.seat;l.sp=undefined;l.p=h.p.slice();l.yaw=h.yaw;l.s=1;return true;}}if(l.n!==n){if(!this.nav.ready)return false;l.n=n;l.q=this.pick(l,n);l.q0=this.pick(l,n-1);const e=this.door(l.q),e0=this.door(l.q0);l.path=l.q===l.q0?null:this.nav.path(e0,e);l.lost=!l.path&&l.q!==l.q0;l.out=l.q0.seat!==undefined||l.q0.lie?.9:.3;l.walk=l.path?l.path.len/c.v:0;}
     const q=l.q,Q=l.q0,o=l.o;l.u=u;l.go=0;l.T=T;
     if(l.path&&u<l.out+l.walk){l.go=1;l.want=-1;const e0=Q.e;if(u<l.out){const k=ez(u/l.out);for(let i=0;i<3;i++)l.p[i]=Q.p[i]+(e0[i]-Q.p[i])*k;l.p[1]=Q.pole!==undefined?Q.p[1]+(e0[1]-Q.p[1])*k:Q.seat!==undefined||Q.lie?Math.max(e0[1],Q.p[1]-.45*k*2):e0[1];if(Q.pole!==undefined||u>.25)along(l.path,.3,o);l.yaw=o[3];l.s=0;l.sp=.8;}
       else{along(l.path,(u-l.out)*c.v,o);l.p[0]=o[0];l.p[1]=o[1];l.p[2]=o[2];l.yaw=o[3];l.s=0;l.sp=undefined;}l.act_=0;if(q.seat!==undefined&&l.out+l.walk-u<5)l.want=q.seat;return true;}
@@ -117,7 +120,7 @@ export class Crowd{
       const far=Math.hypot(cam.position.x-l.p[0],cam.position.z-l.p[2]);l.f.root.visible=show&&far<(this.ctx.low?17:34)&&!(P.mode&&P.mode.bar&&far<1.35);if(!l.f.root.visible){l.f.S.init=false;continue;}l.skip+=dt;if(far>9&&l.skip<(l.q&&l.q.pole!==undefined?(this.ctx.low?.04:0):this.ctx.low?.1:.045))continue;const d2=l.skip;l.skip=0;this.act(l,d2,t,m,cam,me,far);}
     if(vis(this.K.marks.ash)&&t>(this.as||0)){this.as=t+.55;this.puff(this.K.marks.ash,.03,1,4.6,.12);}if(this.H)for(const h of this.H.values())h.o.visible=t-h.t<.2;this.sm.visible=true;this.sm.material.uniforms.t.value=t;}
   act(l,dt,t,m,cam,me,far){const q=l.q,f=l.f,h=f.hero||{},tt=l.act_;let D={};l.fan=0;const near=me&&!P.mode&&far<2.8&&Math.abs(cam.position.y-1.4-l.p[1])<1.6;
-    if(l.by&&!l.go)D={a:{k:'arms'},at:[q.p[0]-Math.sin(q.yaw)*.62,1.25,q.p[2]-Math.cos(q.yaw)*.62]};else if(!l.go&&!l.stood&&tt>.2){if(q.pole!==undefined)return this.show(l,dt,t,cam,h);D=q.f(tt,h,l)||{};}else if(l.stood)D={a:{k:'arms'},at:q.p};
+    if(l.by&&!l.go)D={a:{k:'arms'},at:[q.p[0]-Math.sin(q.yaw)*.62,1.25,q.p[2]-Math.cos(q.yaw)*.62]};else if(!l.go&&!l.stood&&tt>.2){if(q.pole!==undefined)return this.show(l,dt,t,cam,h);D=q.f(tt,h,l)||{};if(l.hold&&D.a&&D.a.k==='cards')D.a.th=this.ctx.capThr();}else if(l.stood)D={a:{k:'arms'},at:q.p};
     const M={p:l.p,r:[l.yaw,0],s:l.s,d:D.d||null,d2:D.d2||null,a:D.a||null,at:D.at||null,noShade:D.noShade,sp:l.sp};l.fan=D.fan;if(l.sp!==undefined)M.dir=l.yaw;
     // настроение: матч, болтовня, смех
     let a=this.react(l,m);if(a!==l.mood){l.mood=a;l.delay=t+Math.random()*.45;}if(a&&t<l.delay)a=null;const free=D.fan||D.chat||!q.f&&!l.go;

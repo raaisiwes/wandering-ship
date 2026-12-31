@@ -9,7 +9,7 @@ export const SAFE=`float pw(float a,float b){return a>0.?pow(a,b):0.;}vec3 pw(ve
 vec3 nz(vec3 v){return v*inversesqrt(max(dot(v,v),1e-12));}
 float ok(float c){return c>0.?min(c,64.):0.;}vec3 ok(vec3 c){return vec3(ok(c.r),ok(c.g),ok(c.b));}
 `;
-const KIND={hull:1,metal:2,wood:3,leather:4,tread:5,plain:6,cable:7,grate:8,chain:9,decal:10,decal2:10,decal3:10,decal4:10,decal5:10,decal6:10,decal7:10,glass:11,plush:12};
+const KIND={hull:1,metal:2,wood:3,leather:4,tread:5,plain:6,cable:7,grate:8,chain:9,decal:10,decal2:10,decal3:10,decal4:10,decal5:10,decal6:10,decal7:10,decal8:10,glass:11,plush:12,sand:13};
 const boxProj=THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );','reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\nreflectVec = boxFix( reflectVec );');
 // чернильные штрихи: R редкие росчерки, G штриховка, B встречная штриховка. Рисуется один раз при запуске
 export function inkTex(size=512){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),k=size/512;let sd=9;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const lay=(col,f)=>{g.globalCompositeOperation='lighter';g.fillStyle=col;f();};g.fillStyle='#000';g.fillRect(0,0,size,size);
@@ -23,13 +23,14 @@ export function material(kind,X,o={}){
   if(k===1||k===2)Object.assign(p,{map:X.hull_rust,normalMap:X.hull_n});
   if(k===3)Object.assign(p,{map:X.wood,normalMap:X.wood_n});if(k===4||k===12)Object.assign(p,{map:X.leather,normalMap:X.leather_n});
   if(k===5)Object.assign(p,{map:X.tread,normalMap:X.tread_n,roughnessMap:X.tread_r});
+  if(k===13)Object.assign(p,{map:X.hull_mask,normalMap:X.leather_n}); // пыль и камни планеты
   if(k===8||k===9)Object.assign(p,{map:k===8?X.grate:X.chain,side:THREE.DoubleSide});
   if(k===10)Object.assign(p,{map:kind==='decal'?X.decals:kind==='decal6'?X.photos:X['decals'+kind[5]],transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   if(o.lm)Object.assign(p,{lightMap:o.lm});
   const m=new THREE.MeshStandardMaterial(p);if(k===8||k===9){if(o.a2c)m.alphaToCoverage=true;else m.alphaTest=.42;}
-  if(p.normalMap)m.normalScale.setScalar(k===5?1.3:k===4?1.2:1);
+  if(p.normalMap)m.normalScale.setScalar(k===5?1.3:k===4||k===13?1.2:1);
   m.defines={...m.defines,KIND:k};if(o.dyn)m.defines.DYN=1;if(o.dl)m.defines.DLIGHT=1;
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uMask:{value:X.hull_mask},uInk:{value:X.ink}});
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uMask:{value:X.hull_mask},uInk:{value:X.ink}},o.lmb?{uLMB:o.lmb}:{});
     s.vertexShader='varying vec3 vW;varying vec2 vM;varying vec3 vNW;uniform float uTime,uShake;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       #if KIND==7
         float sw=color.a*(.035+.22*uShake);transformed+=vec3(sin(uTime*.9+position.z*.7),0.,cos(uTime*.75+position.x*.8))*sw;
@@ -79,6 +80,8 @@ export function material(kind,X,o={}){
         diffuseColor.rgb=tint*.12;gR=.08;gMt=0.;
       #elif KIND==12
         diffuseColor.rgb=tint;gR=.95;gMt=0.;
+      #elif KIND==13
+        vec3 ms=texture2D(map,vMapUv).rgb,m2=texture2D(map,vMapUv*.137+.31).rgb;float cr=smoothstep(.20,.34,ms.r);diffuseColor.rgb=tint*(.55+.62*ms.b)*(.70+.62*m2.b)*(.72+.28*cr);diffuseColor.rgb+=vec3(.10,.16,.30)*smoothstep(.80,.93,m2.g*.6+ms.g*.5)*.35;gR=.93;gMt=0.;
       #endif`)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>','float metalnessFactor=gMt;')
     .replace('#include <emissivemap_fragment>',`#if KIND==11
@@ -88,17 +91,18 @@ export function material(kind,X,o={}){
       #ifdef USE_LIGHTMAP
         float fs=1.;if(vW.y<6.7&&abs(vW.x)<12.2&&abs(vW.z)<8.2)fs=mix(1.,fanS(vec2(-5.2,-1.6),uFan)*fanS(vec2(3.4,-1.6),uFan2),clamp(vNW.y*.6+.4,.1,1.));
         vec3 lm=texture2D(lightMap,vLightMapUv).rgb*uA*fs+texture2D(uLMB,vLightMapUv).rgb*uB;if(uClub>0.&&vW.z>4.5&&vW.z<19.3&&abs(vW.x)<12.2)lm*=1.+.26*uClub*smoothstep(4.5,8.5,vW.z);
-        vec3 toC=nz(vec3(clamp(vW.x,-7.,7.),3.4,clamp(vW.z,-4.,4.))-vW);float bump=dot(normal-nonPerturbedNormal,(viewMatrix*vec4(toC,0.)).xyz);
+        vec3 toC=vW.x>300.?(abs(vW.x-421.)<8.4&&abs(vW.z)<4.75?nz(vec3(clamp(vW.x,416.,425.),3.3,clamp(vW.z,-2.,2.))-vW):vec3(.547,.526,-.652)):nz(vec3(clamp(vW.x,-7.,7.),3.4,clamp(vW.z,-4.,4.))-vW);float bump=dot(normal-nonPerturbedNormal,(viewMatrix*vec4(toC,0.)).xyz);
         lm*=clamp(1.+1.5*bump,.25,2.2);if(vW.x<-12.2&&vW.y>3.55&&vW.z<-2.86&&vW.x>-20.)lm*=1.15/(1.+max(lm.r,max(lm.g,lm.b))*lightMapIntensity*.15);irradiance+=lm*lightMapIntensity;if(vW.z>18.6&&uHL[0].w+uHL[1].w>0.)irradiance+=beamL(nz((vec4(normal,0.)*viewMatrix).xyz));gLm=clamp(dot(lm,vec3(.3,.5,.2))*lightMapIntensity*.5+.05,0.,1.3);
       #else
-        vec3 wd=nz((vec4(normal,0.)*viewMatrix).xyz);irradiance+=uA*PI*(uAmb*1.35*(.42+.58*wd.y)+vec3(.13,.09,.24)*max(0.,-wd.z)+vec3(.2,.1,.05)*max(0.,wd.x));gLm=.7*uA;if(vW.z>18.6&&uHL[0].w+uHL[1].w>0.)irradiance+=beamL(wd)/1.15;float zb=vW.z>12.9&&vW.x<-12.2&&vW.y<3.5?3.4:vW.x<-12.2&&vW.y<3.5?1.9:vW.x>8.7&&vW.y<2.4?1.9:1.15;irradiance*=zb;gLm=min(1.3,gLm*zb);if(vW.z<-23.){vec3 wn=nz((vec4(normal,0.)*viewMatrix).xyz);irradiance=PI*(vec3(1.9,1.5,1.15)*max(0.,dot(wn,nz(vec3(-.55,.6,.6))))+vec3(.16,.07,.24));}
+        vec3 wd=nz((vec4(normal,0.)*viewMatrix).xyz);irradiance+=uA*PI*(uAmb*1.35*(.42+.58*wd.y)+vec3(.13,.09,.24)*max(0.,-wd.z)+vec3(.2,.1,.05)*max(0.,wd.x));gLm=.7*uA;if(vW.z>18.6&&uHL[0].w+uHL[1].w>0.)irradiance+=beamL(wd)/1.15;float zb=vW.z>12.9&&vW.x<-12.2&&vW.y<3.5?2.5:vW.x<-12.2&&vW.y<3.5?1.45:vW.x>8.7&&vW.y<2.4?1.6:1.15;if(abs(vW.x)<12.2&&vW.z<19.3){zb*=.72;irradiance*=vec3(.86,.82,1.42);}else if(vW.x<-12.2&&vW.y<3.5)irradiance*=vec3(.94,.88,1.22);irradiance*=zb;gLm=min(1.3,gLm*zb);if(vW.z<-23.){vec3 wn=nz((vec4(normal,0.)*viewMatrix).xyz);irradiance=PI*(vec3(1.9,1.5,1.15)*max(0.,dot(wn,nz(vec3(-.55,.6,.6))))+vec3(.16,.07,.24));}
+        if(vW.x>300.){bool in_=vW.x<429.5&&vW.x>412.7&&abs(vW.z)<4.8&&vW.y<4.15;irradiance=PI*(in_?vec3(.30,.20,.24)*(.6+.4*wd.y)+vec3(.20,.10,.05)*max(0.,wd.x)+vec3(.08,.05,.22)*max(0.,-wd.z):vec3(.07,.12,.26)*(.65+.35*wd.y)+vec3(.92,.86,.90)*max(0.,dot(wd,vec3(.547,.526,-.652))));gLm=.6;if(vW.y>30.)irradiance+=vec3(1.5,1.35,1.5)*(.6+.4*wd.y);} // планета, выше тридцати метров корабль на орбите
       #endif
       #ifdef USE_ENVMAP
         radiance+=getIBLRadiance(geometryViewDir,geometryNormal,material.roughness)*gLm;
       #endif`)
     .replace('#include <opaque_fragment>',`
       #if KIND!=11 && KIND!=10 && KIND!=8 && KIND!=9
-        {vec2 iq=vM*${(1/({1:.4,2:.7,3:.66,4:1.3,5:.8}[k]||1)).toFixed(3)};vec3 ik=texture2D(uInk,iq*${k===1||k===5?'.62':'1.15'}).rgb;float zn=texture2D(uMask,iq*.083+.21).b,lu=dot(outgoingLight,vec3(.3,.55,.15));
+        {vec2 iq=vM*${(1/({1:.4,2:.7,3:.66,4:1.3,5:.8,13:.30}[k]||1)).toFixed(3)};vec3 ik=texture2D(uInk,iq*${k===13?'.34':k===1||k===5?'.62':'1.15'}).rgb;float zn=texture2D(uMask,iq*.083+.21).b,lu=dot(outgoingLight,vec3(.3,.55,.15));
         float s=ik.r*smoothstep(.36,.56,zn)*.85+ik.r*.22;s=max(s,ik.g*smoothstep(.30,.10,lu)*smoothstep(.0,.03,lu)*(.45+.4*zn));s=max(s,ik.b*smoothstep(.12,.04,lu)*.5);
         outgoingLight*=1.-clamp(s,0.,1.)*${k===4||k===6||k===12?'.62':'.8'};}
       #endif
@@ -109,7 +113,7 @@ export function material(kind,X,o={}){
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey=()=>'bolt'+k+(o.dyn?'d':'')+(o.lm?'l':'');
-  const sc={1:.4,2:.7,3:.66,4:1.3,5:.8,8:1.6,9:1.6}[k];m.userData.uvScale=sc||1;
+  const sc={1:.4,2:.7,3:.66,4:1.3,5:.8,8:1.6,9:1.6,13:.30}[k];m.userData.uvScale=sc||1;
   return m;
 }
 export function glow(mode){ // светящиеся детали: a = яркость
@@ -154,8 +158,8 @@ export function cone(r0,r1,h,c,k){const g=new THREE.CylinderGeometry(r0,r1,h,28,
   #endif
   vec4 w=m*vec4(position,1.);vN=nz(mat3(m)*normal);vV=nz(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:SAFE+'varying vec2 vU;varying vec3 vN,vV;uniform vec3 uC;uniform float uA;void main(){float f=pw(abs(dot(nz(vN),nz(vV))),2.2);gl_FragColor=vec4(uC*f*pw(vU.y,1.7)*uA,1.);}'})];}
 
-export const FINAL={uniforms:{tDiffuse:{value:null},tDepth:{value:null},uEdge:{value:1},uF:{value:800},uFx:{value:new THREE.Vector4()},uWarm:{value:new THREE.Vector4()},uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uFade:{value:1},uZ:{value:1}},vertexShader:SAFE+'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:SAFE+`uniform sampler2D tDiffuse,tDepth;uniform float uT,uFade,uEdge,uF,uZ;uniform vec4 uFx,uWarm;uniform vec2 uRes;varying vec2 vU;
+export const FINAL={uniforms:{tDiffuse:{value:null},tDepth:{value:null},uEdge:{value:1},uF:{value:800},uFx:{value:new THREE.Vector4()},uWarm:{value:new THREE.Vector4()},uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uFade:{value:1},uZ:{value:1},uFog:{value:new THREE.Vector4(0,0,0,0)}},vertexShader:SAFE+'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:SAFE+`uniform sampler2D tDiffuse,tDepth;uniform float uT,uFade,uEdge,uF,uZ;uniform vec4 uFx,uWarm,uFog;uniform vec2 uRes;varying vec2 vU;
   vec3 aces(vec3 c){mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);c=a*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(b*c,0.,1.);}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   // контуры тушью: на плоскости 1/z линейна по экрану, поэтому вторая разность не ноль только на сгибах и силуэтах
@@ -166,5 +170,6 @@ export const FINAL={uniforms:{tDiffuse:{value:null},tDepth:{value:null},uEdge:{v
   // uFx: x качание, y сдвиг цвета, z сила линзы, w вспышка; uWarm: цвет и сила виньетки
   void main(){vec2 v=vU;float raw=smoothstep(-2.,-6.,texture2D(tDiffuse,vU).a);if(uFx.x>0.)v+=vec2(sin(uT*1.7+v.y*5.),cos(uT*1.3+v.x*4.))*.011*uFx.x;vec2 d=v-.5;float r=dot(d,d);if(uFx.z>0.){v-=d*uFx.z*.35*(1.-smoothstep(0.,.35,r));d=v-.5;}vec2 o=d*(r*.006+uFx.y*.012);vec3 c=ok(vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b));if(c.r+c.g+c.b==0.)c=ok(texture2D(tDiffuse,v+2./uRes).rgb);
     vec3 c0=c;if(uEdge>0.)c*=1.-ink(v)*uEdge*.88*(1.-smoothstep(1.2,3.5,max(c.r,max(c.g,c.b))));
+    if(uFog.w>0.){float q=iz(v);if(q>.0012){float a=1.-exp(-uFog.w/q);c=mix(c,uFog.rgb,a*a);}} // дымка планеты: чем дальше, тем синее; небо её не получает
     if(uFx.y>0.){float a=uFx.y*sin(uT*.8)*1.2;vec3 k=vec3(.57735);c=ok(c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a)));}c+=c*uFx.w;c=mix(c,uWarm.rgb*(dot(c,vec3(.4))+.03),uWarm.a*smoothstep(.04,.42,r));c*=1.-r*.75;{float m=max(c.r,max(c.g,c.b)),l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,mix(.76,1.06,smoothstep(.5,2.,m)));}c=aces(c*1.12);c=c*c*(3.-2.*c)*.16+c*.84;c=pw(c,vec3(1./2.2));c+=(h(vU*uRes+fract(uT)*61.)-.5)*.022;// холст мастерской в режиме рисования идёт на экран своим цветом, без настроения корабля
     if(raw>0.)c=mix(c,pw(clamp(c0,0.,1.),vec3(1./2.2)),raw);gl_FragColor=vec4(c*uFade,1.);}`};

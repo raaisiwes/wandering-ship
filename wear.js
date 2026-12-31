@@ -43,6 +43,7 @@ export const WEAR=[
  ...[['red','Красные','#b02418'],['yel','Жёлтые','#d09a18'],['white','Лунные','#d8d6cc'],['teal','Бирюзовые','#1c7f78'],['pink','Розовые','#cf5a80']].map(([i,n,c],k)=>({id:'b_'+i,s:6,c,n:n+' ботинки',d:['Топают громче','Видно за три отсека','Для прогулок по кратерам','Подошва помнит море','Шагают вприпрыжку'][k],p:45,shop:'shoe'}))];
 export const SLOT=['Голова','Лицо','Шея','Спина','Куртка','Штаны','Обувь'];
 WEAR.forEach((w,i)=>{w.i=i+1;});export const wearOk=o=>Array.isArray(o)&&o.length===7?o.map((v,s)=>{const w=WEAR[(v|0)-1];return w&&w.s===s?w.i:0;}):null;
+export const faceAt=h=>HD[h.name]||DF;
 const HD={hero:{t:.152,r:.114,ey:.040,ez:.106},guy:{t:.190,r:.130,ey:.056,ez:.124}},DF={t:.165,r:.120,ey:.046,ez:.112};
 // одеть фигуру: o — семь чисел, fp — вид из своих глаз (голова и шея прячутся)
 export class Dress{
