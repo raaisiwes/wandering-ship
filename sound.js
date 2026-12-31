@@ -1,5 +1,5 @@
 // Весь звук синтезируется на лету: гул двигателя, пар, звон бутылок, шаги и музыкальный автомат.
-let A=null,out,verb,lis,main;const buf={};
+let A=null,out,verb,lis,main,bed,vol=1;const buf={};
 const now=()=>A.currentTime;
 function noise(name,sec,f){const b=A.createBuffer(1,A.sampleRate*sec,A.sampleRate),d=b.getChannelData(0);let s=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;s=f(w,s,i);d[i]=s;}if(name==='brown'){let m=0;for(const v of d)m=Math.max(m,Math.abs(v));for(let i=0;i<d.length;i++)d[i]/=m;}return buf[name]=b;}
 const pan=(p,ref=2.5,roll=1.2)=>{const n=A.createPanner();n.panningModel='equalpower';n.distanceModel='inverse';n.refDistance=ref;n.rolloffFactor=roll;n.positionX?(n.positionX.value=p[0],n.positionY.value=p[1],n.positionZ.value=p[2]):n.setPosition(...p);n.connect(out);const s=A.createGain();s.gain.value=.35;n.connect(s);s.connect(verb);return n;};
@@ -17,12 +17,13 @@ export const state=()=>A?A.state:'none';
 export async function probe(){if(!A)return'none';wake();await new Promise(r=>setTimeout(r,250));if(A.state!=='running')return A.state;[523,659,784].forEach((f,i)=>{const t=now()+.05+i*.24,g=A.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(1e-3,t+.42);g.connect(A.destination);osc('triangle',f,g,t,t+.45);});return'running';}
 export function start(M){
   if(A){A.resume();return;}talk(false);A=new(window.AudioContext||window.webkitAudioContext)();lis=A.listener;
-  const cmp=A.createDynamicsCompressor();cmp.threshold.value=-16;main=gain(.9,A.destination);cmp.connect(main);out=gain(1,cmp);
+  // динамики ноутбука и телефона не играют ниже ~150 Гц. Поэтому гул корабля идёт своей тихой дорожкой мимо общего ограничителя, чтобы не давить музыку, шаги и голоса, а всё остальное заметно громче
+  main=gain(vol,A.destination);const cmp=A.createDynamicsCompressor();cmp.threshold.value=-15;cmp.knee.value=14;cmp.ratio.value=8;const lim=A.createDynamicsCompressor();lim.threshold.value=-7;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.09;lim.connect(gain(.80,main));cmp.connect(gain(1.5,lim));const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=62;hp.connect(cmp);out=gain(2.6,hp);bed=gain(1,main);
   verb=A.createConvolver();const L=A.sampleRate*1.9,ir=A.createBuffer(2,L,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3.2)*(i<900?i/900:1);}verb.buffer=ir;const vg=gain(.55,cmp);verb.connect(filt('lowpass',2600,.4,vg));
   noise('white',2,w=>w);noise('brown',5,(w,s)=>(s+.02*w)/1.02);
   // двигатель
-  engG=gain(.5,out);loop(buf.brown,filt('lowpass',95,.8,engG));loop(buf.brown,filt('bandpass',210,1.6,gain(.22,engG)),.7);for(const[f,v]of[[37,.1],[55.4,.055],[74.3,.03]]){const g=gain(v,engG);osc('sine',f,g);const l=A.createGain();l.gain.value=v*.5;l.connect(g.gain);osc('sine',.07+f*.0011,l);}
-  shakeG=gain(0,out);loop(buf.brown,filt('lowpass',60,2,shakeG));loop(buf.brown,filt('bandpass',420,5,gain(.25,shakeG)),1.6);
+  engG=gain(.13,bed);loop(buf.brown,filt('lowpass',95,.8,engG));loop(buf.brown,filt('bandpass',230,1.2,gain(.9,engG)),.7);loop(buf.brown,filt('bandpass',520,1.1,gain(.5,engG)),1.1);for(const[f,v]of[[37,.1],[55.4,.055],[74.3,.03]]){const g=gain(v,engG);osc('sine',f,g);const l=A.createGain();l.gain.value=v*.5;l.connect(g.gain);osc('sine',.07+f*.0011,l);}
+  shakeG=gain(0,bed);loop(buf.brown,filt('lowpass',60,2,shakeG));loop(buf.brown,filt('bandpass',420,5,gain(.25,shakeG)),1.6);
   // пар
   steamG=M.steam.map(p=>{const g=gain(0,filt('bandpass',4200+Math.random()*1800,.7,gain(.11*(p.k||1),pan(p.p,1.2,2))));loop(buf.white,g);return g;});
   // вентиляторы и гудящая вывеска
@@ -30,7 +31,7 @@ export function start(M){
   if(M.fount){const f=[M.fount[0],.6,M.fount[2]],p=pan(f,1.6,1.9);loop(buf.white,filt('bandpass',1500,.5,gain(.05,p)),.7);loop(buf.brown,filt('bandpass',520,.7,gain(.34,p)),1.2);} // вода
   {const g=gain(.018,pan([9.8,4.6,-3.4],1.2,2));osc('sawtooth',100,filt('bandpass',900,2,g));osc('sawtooth',100.4,filt('bandpass',2100,3,g));}
   // автомат
-  const jp=pan(M.juke,3,1.15);jukeG=gain(1,jp);const sh=A.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*1.7);}sh.curve=c;sh.connect(jukeG);jukeIn=filt('lowpass',3800,.5,sh);
+  const jp=pan(M.juke,3,1.15);{const mh=filt('highpass',95,.6,gain(1.7,jp)),far=filt('lowpass',3400,.4,gain(.42,out));mh.connect(far);jukeG=gain(1,mh);}const sh=A.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*1.7);}sh.curve=c;sh.connect(jukeG);jukeIn=filt('lowpass',3800,.5,sh);
   nextT=now()+.3;setInterval(tick,90);
 }
 export function listen(x,y,z,yaw,pitch){if(!A)return;const c=Math.cos(pitch),f=[-Math.sin(yaw)*c,Math.sin(pitch),-Math.cos(yaw)*c];if(lis.positionX){const t=now()+.04;lis.positionX.linearRampToValueAtTime(x,t);lis.positionY.linearRampToValueAtTime(y,t);lis.positionZ.linearRampToValueAtTime(z,t);lis.forwardX.linearRampToValueAtTime(f[0],t);lis.forwardY.linearRampToValueAtTime(f[1],t);lis.forwardZ.linearRampToValueAtTime(f[2],t);}else{lis.setPosition(x,y,z);lis.setOrientation(...f,0,1,0);}}
@@ -57,7 +58,10 @@ function tick(){
 }
 export const beat=()=>A?Math.max(0,1-((now()*SONGS[track].bpm/60)%1)*2.5):0;
 export function juke(o,k){if(!A){on=o;track=k;return;}if(k!==track)step=0;on=o;track=k;jukeG.gain.setTargetAtTime(o?1:0,now(),.08);}
-export function mute(m){if(A)main.gain.setTargetAtTime(m?0:.9,now(),.03);}
+let off=false;export function mute(m){off=!!m;if(A)main.gain.setTargetAtTime(m?0:vol,now(),.03);}
+// привет при входе: короткий корабельный колокол, чтобы сразу было понятно, что звук есть
+export async function hello(){wake();for(let i=0;i<20&&A.state!=='running';i++)await new Promise(r=>setTimeout(r,150));if(A.state!=='running'||off)return;const t=now()+.15,o=gain(.5,main);thud(t,.5,900,.4,.7,o);for(const[k,f]of[[.18,523],[.36,659],[.54,988]])for(const[m,a,d]of[[1,.34,1.5],[2.01,.13,.9],[3.02,.05,.5]])beep(t+k,f*m,f*m,a,d,'sine',o);setTimeout(()=>o.disconnect(),3500);}
+export function volume(v){vol=v;mute(off);}
 // ── игры: шары, карты, выстрелы, монеты ──
 function thud(t,v,f,q,d,to){const g=A.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(1e-4,t+d);g.connect(to);const s=A.createBufferSource();s.buffer=buf.white;s.connect(filt('bandpass',f,q,g));s.start(t,Math.random(),d+.05);}
 function beep(t,f0,f1,v,d,ty,to){const g=A.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(1e-4,t+d);g.connect(to);const o=osc(ty,f0,g,t,t+d+.03);o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);}
@@ -79,7 +83,7 @@ const NOP=()=>{},FX={
   roar:(t,o,v)=>{roar(t,o,v*.7,760);for(let i=0;i<3;i++)beep(t+.3+i*.22,392,415,.05*v,.18,'sawtooth',o);},ooh:(t,o,v)=>{const g=A.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16*v,t+.15);g.gain.exponentialRampToValueAtTime(1e-3,t+1.1);g.connect(o);const f=filt('bandpass',620,2.4,g),s=A.createBufferSource();f.frequency.linearRampToValueAtTime(330,t+1);s.buffer=buf.white;s.connect(f);s.start(t,Math.random(),1.2);},
   laugh:(t,o,v)=>{const b=150+Math.random()*130;for(let i=0;i<5;i++){beep(t+i*.15,b*1.5-i*8,b*1.15-i*8,.07*v,.11,'sawtooth',filt('bandpass',900,1.6,o));}},clap:(t,o,v)=>{for(let i=0;i<9;i++)thud(t+i*.13+Math.random()*.04,.10*v,1500+Math.random()*600,1.2,.05,o);},ovation:(t,o,v)=>{ // зал хлопает: каждый в своём темпе, сверху пара возгласов и свист
     for(let p=0;p<7;p++){const w=.17+Math.random()*.09,s=Math.random()*.35,f=1100+Math.random()*1300;for(let i=0;i<14;i++){const u=s+i*w+Math.random()*.03;if(u<2.9)thud(t+u,.055*v*Math.min(1,u/.3+.2)*Math.min(1,(3-u)/.9),f,1.1,.045,o);}}
-    for(const[u,a,b]of[[.35,420,560],[.8,310,470]])beep(t+u,a,b,.035*v,.34,'sawtooth',filt('bandpass',900,1.4,o));beep(t+1.25,1500,2500,.022*v,.18,'sine',o);beep(t+1.46,2500,1700,.022*v,.26,'sine',o);},gulp:(t,o)=>{beep(t,190,330,.10,.09,'sine',o);beep(t+.22,170,300,.10,.09,'sine',o);},clinkG:(t,o,v)=>{for(const[k,a]of[[1,.12],[2.7,.06],[4.2,.03]])beep(t,2100*k,2100*k,a*v,.5,'sine',o);},
+    for(const[u,a,b]of[[.35,420,560],[.8,310,470]])beep(t+u,a,b,.035*v,.34,'sawtooth',filt('bandpass',900,1.4,o));beep(t+1.25,1500,2500,.022*v,.18,'sine',o);beep(t+1.46,2500,1700,.022*v,.26,'sine',o);},puff:(t,o,v)=>{thud(t,.05*v,900,.7,.9,o);thud(t+.15,.045*v,1500,.6,1.1,o);},gulp:(t,o)=>{beep(t,190,330,.10,.09,'sine',o);beep(t+.22,170,300,.10,.09,'sine',o);},clinkG:(t,o,v)=>{for(const[k,a]of[[1,.12],[2.7,.06],[4.2,.03]])beep(t,2100*k,2100*k,a*v,.5,'sine',o);},
   kiss:(t,o)=>{beep(t,900,1500,.05,.05,'sine',o);thud(t+.04,.12,2600,2,.04,o);[659,784,988].forEach((f,i)=>beep(t+.12+i*.1,f,f,.05,.6,'sine',o));},reel:(t,o,v)=>{thud(t,.09*v,1400,3,.03,o);},stop:(t,o,v)=>{thud(t,.22*v,420,1.5,.07,o);beep(t,180,120,.12*v,.07,'triangle',o);},lever:(t,o)=>{for(let i=0;i<5;i++)thud(t+i*.05,.12,900+i*120,3,.03,o);beep(t+.3,140,90,.14,.1,'triangle',o);},
   siren:(t,o)=>{for(let i=0;i<5;i++){beep(t+i*.5,620,1240,.10,.26,'square',filt('lowpass',2200,.6,o));beep(t+i*.5+.25,1240,620,.10,.26,'square',filt('lowpass',2200,.6,o));}},rain:(t,o)=>{for(let i=0;i<42;i++)beep(t+i*.065+Math.random()*.04,1500+Math.random()*1900,1400,.045,.11,'triangle',o);},tick:(t,o,v)=>{beep(t,1900,1500,.07*v,.025,'square',o);},rball:(t,o,v)=>{thud(t,.12*v,2900,2,.035,o);beep(t,1700,1300,.05*v,.04,'sine',o);},robo:(t,o,v)=>{for(let i=0;i<6;i++){const f=260+Math.random()*520;beep(t+i*.075,f,f*(.8+Math.random()*.5),.045*v,.06,'square',filt('lowpass',1800,.8,o));}},servo:(t,o,v)=>{beep(t,320,520,.028*v,.22,'sawtooth',filt('bandpass',1100,2,o));},
   up:(t,o)=>{beep(t,330,660,.07,.12,'square',o);},boost:(t,o)=>{beep(t,160,900,.09,.5,'sawtooth',filt('lowpass',1500,.8,o));},bust:(t,o)=>{thud(t,.4,260,.5,.6,o);beep(t,300,40,.2,.6,'sawtooth',filt('lowpass',900,.6,o));},

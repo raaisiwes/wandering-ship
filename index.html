@@ -51,7 +51,7 @@ input{height:46px;width:100%;min-width:0;border:1px solid var(--line);border-rad
 #tools button{width:44px;height:44px;border-radius:6px;background:rgba(23,17,15,.72);display:grid;place-items:center}
 body:not(.in) #tools button{display:none}.playing #bView,.orbit #dot{display:none}.orbit #hint{top:auto;bottom:calc(16vh + env(safe-area-inset-bottom))}.orbit #ask{bottom:calc(30vh + env(safe-area-inset-bottom))}
 #tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#bMute[aria-pressed=true] .w{display:none}#bMute:not([aria-pressed=true]) .x{display:none}
+#bMute.wait{background:var(--amber);color:#17110f}#bMute[aria-pressed=true] .w{display:none}#bMute:not([aria-pressed=true]) .x{display:none}
 #who.talk i{animation:tk .5s infinite alternate}@keyframes tk{to{box-shadow:0 0 0 5px rgba(89,216,200,.45)}}
 #dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;opacity:.55}
 #hint{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);display:flex;gap:8px;align-items:center;font-size:16px;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap}
@@ -199,7 +199,7 @@ body.hurt::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none
     <dl><dt>Где что</dt><dd>посередине зал с баром и сценой. Справа площадь с магазинами, слева казино, бильярд, карты, тир и ринг, за трюмом большой автодром. На втором этаже капитанский мостик, кафе «Невесомость», мастерская художника, ваша каюта и комнаты жителей. Карта корабля (N или значок вверху) сразу перенесёт куда нужно</dd><dt>Болты</dt><dd>местные деньги, на настоящие не меняются. Кончились: бармен одолжит</dd></dl>
     <p style="margin:0 0 6px;font-size:15px">Картинка</p><div id="gfx" role="group" aria-label="Качество картинки"><button type="button">Авто</button><button type="button">Легче</button><button type="button">Средне</button><button type="button">Красиво</button></div>
     <button id="bSnd" type="button" style="margin-bottom:8px">Проверить звук</button><p id="sndT" role="status" hidden style="margin:0 0 10px;font-size:14px;line-height:1.4"></p>
-    <button id="bDub" type="button" style="margin-bottom:8px">Озвучка жителей</button><button id="bShake" type="button" style="margin-bottom:8px"></button><button id="bFull" type="button" style="margin-bottom:8px">Полный экран</button>
+    <button id="bDub" type="button" style="margin-bottom:8px">Озвучка жителей</button><button id="bVol" type="button" style="margin-bottom:8px"></button><button id="bShake" type="button" style="margin-bottom:8px"></button><button id="bFull" type="button" style="margin-bottom:8px">Полный экран</button>
     <button id="cardX">Закрыть</button></section>
 </div>
 <section id="dub" hidden aria-label="Озвучка жителей"></section>
