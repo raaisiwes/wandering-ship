@@ -26,14 +26,14 @@ export const DECALS5={...Object.fromEntries([0,1,2,3,4,5,6,7,8,9].map(i=>['mS'+i
   ...Object.fromEntries([0,1,2,3,4,5,6,7].map(i=>['mP'+i,[i*256,736,256,384]])),mP8:[0,1120,512,256],mP9:[512,1120,256,256],mMat:[768,1120,512,256],mOpen:[1280,1120,256,128],mPay:[1280,1248,256,128],mMenu:[1536,1120,256,128],mMap:[1536,1248,256,128],...Object.fromEntries([0,1,2,3,4].map(i=>['cG'+i,[i*400,1376,400,224]]))};
 // Шестой лист, tex/photos.webp (1536×1024): снимки пары, сняты самими героями игры (tools/photos.mjs)
 export const DECALS6=Object.fromEntries([0,1,2,3,4,5].map(i=>['ph'+i,[i%3*512,Math.floor(i/3)*512,512,512]]));
-// Седьмой лист, tex/decals7.webp (2048×1280, числа из tools/decals7.html): мостик, мастерская, кафе, автодром
-export const DECALS7={kCafe:[0,0,1024,224],kStudio:[1024,0,1024,224],kHelm:[0,224,1024,160],kCas:[1024,224,512,160],kPool:[1536,224,512,160],kTrk:[0,384,1024,160],kFin:[1024,384,1024,160],kMenu:[0,544,512,512],kPal:[512,544,512,512],kStar:[1024,1056,512,224],kFang:[1536,1056,512,224],
+// Седьмой лист, tex/decals7.webp (2048×1536, числа из tools/decals7.html): мостик, мастерская, кафе, автодром
+export const DECALS7={kCafe:[0,0,1024,224],kStudio:[1024,0,1024,224],kHelm:[0,224,1024,160],kCas:[1024,224,512,160],kPool:[1536,224,512,160],kTrk:[0,384,1024,160],kFin:[1024,384,1024,160],kMenu:[0,544,512,512],kPal:[512,544,512,512],kStar:[1024,1056,512,224],kFang:[0,1280,512,224],kSmoke:[512,1280,512,224],kSoft:[1024,1280,512,224],kUp:[1536,1280,512,224],
   ...Object.fromEntries([0,1,2,3].flatMap(i=>[['kBan'+i,[1024,544+i*128,512,128]],['kA'+i,[1536+(i%2)*256,544+(i>>1)*368,256,368]]])),...Object.fromEntries([0,1,2,3,4,5,6,7].map(i=>['kC'+i,[i%4*256,1056+(i>>2)*112,256,112]]))};
-const SHEETS=[[()=>DECALS,2048,2048],[()=>DECALS2,2048,1280],[()=>DECALS3,2048,1408],[()=>DECALS4,2048,1024],[()=>DECALS5,2048,1600],[()=>DECALS6,1536,1024],[()=>DECALS7,2048,1280]];
+const SHEETS=[[()=>DECALS,2048,2048],[()=>DECALS2,2048,1280],[()=>DECALS3,2048,1408],[()=>DECALS4,2048,1024],[()=>DECALS5,2048,1600],[()=>DECALS6,1536,1024],[()=>DECALS7,2048,1536]];
 const lit=m=>/^(glow|sign|pane)/.test(m);
 export function kit(seed=1){
   const K={batches:{},groups:{},charts:[],lights:[],col:[],ramps:[],seats:[],bottles:[],steam:[],marks:{}};
-  let M=ID,att=null,grp=null,r0=rng(seed);const R=K.R=()=>r0();K.reseed=n=>{r0=rng(n);};
+  let M=ID,att=null,grp=null,r0=rng(seed);const R=K.R=()=>r0();K.reseed=n=>{r0=rng(n);};K.fork=(n,f)=>{const o=r0;r0=rng(n);f();r0=o;};
   // насколько вещи потёрты: 1 как на свалке, меньше = чище
   K.clean=1;const wearOf=m=>/^(hull|metal|leather|wood)/.test(m)?K.clean:1;
   K.pick=a=>a[Math.floor(R()*a.length)];K.rr=(a,b)=>a+(b-a)*R();

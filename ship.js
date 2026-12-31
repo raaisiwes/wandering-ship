@@ -1,6 +1,6 @@
 // Планировка: зал 24 x 16 x 8 м (x −12..12, z −8..8), окно на севере (z=−8), стойка на востоке,
 // коридор на западе, грузовой трюм на юге. Всё собрано из «деталей» kit.js.
-import {kit,chain,T,RX,RY,RZ,DECALS} from './kit.js';import {details} from './details.js';import {cars} from './cars.js';import {homeParts,sellers} from './home-map.js';import {rooms,doorParts} from './rooms.js';import {cabin} from './cabin.js';import {casino,robot} from './casino-map.js';import {wing} from './wing.js';import {quarters,furnish} from './quarters.js';import {arena} from './arena.js';import {hangar} from './hangar.js';import {market} from './market.js';import {cafe} from './cafe-map.js';import {studio} from './studio-map.js';import {bridge,bridgeParts} from './bridge-map.js';
+import {kit,chain,T,RX,RY,RZ,DECALS} from './kit.js';import {details} from './details.js';import {cars} from './cars.js';import {homeParts,sellers} from './home-map.js';import {rooms,doorParts} from './rooms.js';import {cabin} from './cabin.js';import {casino,robot} from './casino-map.js';import {wing} from './wing.js';import {quarters,furnish} from './quarters.js';import {arena} from './arena.js';import {lair,hangar} from './hangar.js';import {market} from './market.js';import {cafe} from './cafe-map.js';import {studio} from './studio-map.js';import {bridge,bridgeParts} from './bridge-map.js';import {decks} from './decks.js';
 const PI=Math.PI,H=PI/2;
 const C={org:'#b4633a',teal:'#47817b',cream:'#beb397',grey:'#6d7378',dark:'#3a3f43',yel:'#c4922a',red:'#96352a',steel:'#8d8b86',brass:'#b98a3e',copper:'#b5653a',black:'#1b1c1e',rub:'#232426'};
 export function build(){
@@ -98,8 +98,8 @@ function rail(ax,az,bx,bz,y,o={}){
 }
 const Y=3.8;
 grateFloor(-12,-10,-7.56,7.56,Y);grateFloor(-10,10,.6,2.2,Y);grateFloor(10,12,-7.56,7.56,Y);
-rail(-10,-7.5,-10,.6,Y);rail(-10,2.2,-10,7.56,Y,{k:1});rail(-10,7.56,-10.4,7.56,Y);rail(-10,.6,10,.6,Y,{k:1});rail(-10,2.2,10,2.2,Y);rail(10,.6,10,-7.5,Y,{k:1});rail(10,2.2,10,6.2,Y);rail(10,7,10,7.5,Y);
-for(const x of[-7.5,-4,4,7.5])for(const z of[.64,2.16]){rod('hull',[x,Y,z],[x,7.95,z],.02,6,{c:C.dark,a:.6});at(T(x,Y+.12,z),()=>cyl('metal',.035,.1,8,{c:C.steel,a:.4,d:.5}));}
+rail(-10,-7.5,-10,.6,Y);rail(-10,2.2,-10,7.56,Y,{k:1});rail(-10,7.56,-10.4,7.56,Y);rail(-10,.6,-5.33,.6,Y,{k:1});rail(-4.17,.6,5.9,.6,Y,{k:1});rail(-10,2.2,8.6,2.2,Y);rail(10,5.6,10,6.2,Y);rail(10,7,10,7.5,Y);
+for(const x of[-7.5,-4,4,7.5])for(const z of[.64,2.16]){if(x>7&&z<1)continue;rod('hull',[x,Y,z],[x,7.95,z],.02,6,{c:C.dark,a:.6});at(T(x,Y+.12,z),()=>cyl('metal',.035,.1,8,{c:C.steel,a:.4,d:.5}));}
 for(const z of[-6.5,-3,0,3,6.4]){for(const s of[-1,1])at(chain(T(s*12,Y-.18,z),RY(s>0?PI:0)),()=>extrude('hull',[[0,0],[1.5,0],[1.4,-.12],[.12,-1.1],[0,-1.1]],.07,{c:C.org,a:.5,d:.7}));}
 // лестница: начало координат внизу, подъём 5.4 м вдоль −x
 function stairs(){const n=19,x0=0,x1=-5.4,z=0,w=1.24;for(let i=0;i<n;i++){const y=Y*(i+1)/n-.02,x=x0+(x1-x0)*(i+.5)/n;if(i<n-1){at(chain(T(x,y,z),RX(-H)),()=>grid('grate',1,1,(s,t)=>({p:[(s-.5)*.3,(t-.5)*w,0],n:[0,0,1],u:s*.3,v:t*w}),.3,w,{c:'#8c8a86',a:.6,d:1.2}));boxAt('hull',x+.15,y-.015,z,[.03,.05,w],{c:C.yel,a:.55,b:.006,d:.8});}}
@@ -124,10 +124,10 @@ K.marks.fans=[[-5.2,6.95,-1.6],[3.4,6.95,-1.6]];
 K.group('fan',()=>{cyl('metal',.17,.2,14,{c:C.steel,a:.5});for(let i=0;i<5;i++)at(chain(RY(i*2*PI/5),T(.68,.1,0),RX(H-.42)),()=>extrude('hull',[[-.55,-.09],[.52,-.2],[.58,.1],[-.55,.09]].map(p=>[p[0],p[1]]),.02,{c:i===2?C.org:C.cream,a:.5}));});
 // висячие кабели
 range(22,i=>{const x=rr(-11,11),z=rr(-6,6),dx=rr(-4,4),dz=rr(-3,3);hang([x,7.85,z],[Math.max(-11.5,Math.min(11.5,x+dx)),7.8,Math.max(-6,Math.min(6,z+dz))],rr(.25,1.15),rr(.012,.03),{sw:.5,c:pick(['#26292b','#26292b','#1c1d1f','#6b2a20','#2b5a57','#7a6322'])});});
-range(9,i=>{const x=-10+i*2.4+rr(-.6,.6),z=pick([-5.6,5.2]);const y=rr(4.9,6.3);const P=[];for(let k=0;k<=8;k++)P.push([x+Math.sin(k*.9+i)*.05,7.8-(7.8-y)*k/8,z]);tube('cable',P,.014,5,{c:'#202224',a:.5,d:.3});});
+range(9,i=>{const x=-10+i*2.4+rr(-.6,.6),z=pick([-5.6,5.2]);const y=Math.max(rr(4.9,6.3),x>5?6.9:0);const P=[];for(let k=0;k<=8;k++)P.push([x+Math.sin(k*.9+i)*.05,7.8-(7.8-y)*k/8,z]);tube('cable',P,.014,5,{c:'#202224',a:.5,d:.3});});
 // гирлянды вдоль моста и над кабинками
 function garland(a,b,sag,n){const P=hang(a,b,sag,.008,{n:n*2,c:'#1c1d1f'});for(let i=1;i<P.length;i+=2){const p=P[i],c=pick(['#ffb45a','#ffb45a','#ff7a4a','#5ff0dc','#ff6f9a']);at(T(p[0],p[1]-.07,p[2]),()=>{lathe('glow',[[0,-.035],[.022,-.02],[.026,0],[.012,.03]],6,{c,a:.5,d:.4});boxAt('plain',0,.045,0,[.02,.035,.02],{c:'#222222',b:0,d:.4});});if(i%6===3)light('point',[p[0],p[1]-.12,p[2]],c,3.2,{r:.03});}}
-garland([-10,4.95,.55],[-2,5.1,.55],.55,11);garland([-2,5.1,.55],[4,5.0,.55],.45,9);garland([4,5.0,.55],[10,4.95,.55],.5,9);garland([-7.6,5.6,-7.4],[-.1,5.7,-7.4],.5,11);garland([.1,5.7,-7.4],[7.6,5.6,-7.4],.5,11);
+garland([-11.9,6.3,.55],[-4,6.4,.64],.5,11);garland([-4,6.4,.64],[4,6.4,.64],.5,9);garland([4,6.4,.64],[11.9,6.3,.55],.5,9);garland([-7.6,5.6,-7.4],[-.1,5.7,-7.4],.5,11);garland([.1,5.7,-7.4],[5.8,6.2,-7.4],.45,11);
 
 // мягкая подсветка без видимого источника: объём потолка и пола
 light('area',[0,7.35,-.5],'#ffd9b0',430,{d:[0,-1,0],sx:19,sy:9});light('area',[0,4.9,-2.5],'#7fc4d6',170,{d:[0,1,0],sx:18,sy:6});light('area',[-11,3.4,0],'#ffcfa0',46,{d:[1,-.2,0],u:[0,0,1],sx:12,sy:.6});light('area',[-17,2.35,4.2],'#ffd9b0',30,{d:[0,-1,0],sx:9,sy:1.2});light('area',[4.8,4.8,13.6],'#ffe0bc',125,{d:[0,-1,0],sx:10,sy:8});
@@ -137,8 +137,8 @@ cage(-11.94,2.55,-7,H,'#ffb268',22,{b:1});cage(-11.9,5.6,-3.6,H,'#ff8a42',34);ca
 cage(-.6,4.2,7.92,PI,'#ffb268',26);cage(8.2,2.6,7.92,PI,'#ffb268',26);cage(11.94,2.7,4.4,-H,'#ffb268',30);
 // подвесные лампы (сами лампы качаются, их свет запечён)
 K.marks.lamps=[];K.marks.maps=[];K.marks.screens=[];const lamp=(x,y,z,top,c,w,s=1)=>{K.marks.lamps.push({x,y,z,top,c,s});light('spot',[x,y-.05,z],c,w,{d:[0,-1,0],an:1.5,r:.07});light('point',[x,y-.12,z],c,w*.05,{r:.05});};
-lamp(-5.2,2.55,-2.0,6.6,'#ffb562',92);lamp(-.6,2.5,-2.7,7.7,'#ffb562',86);lamp(3.6,2.55,-1.2,6.6,'#ffb562',80);
-for(const z of[-4.9,-3.1,-1.3,.5])lamp(8.1,2.35,z,z>.4?3.62:7.7,'#ffa04e',58,.8);
+lamp(-5.2,2.55,-2.0,4.2,'#ffb562',92);lamp(-.6,2.5,-2.7,7.7,'#ffb562',86);lamp(3.6,2.55,-1.2,6.6,'#ffb562',80);
+for(const z of[-4.9,-3.1,-1.3,.5])lamp(8.1,2.35,z,3.6,'#ffa04e',58,.8);
 for(const x of[-6,-2,2])lamp(x,2.15,-6.65,5.6,x===-2?'#ff7f9e':'#ffb562',46,.75);
 K.group('lamp',()=>{lathe('hull',[[.05,.2],[.07,.12],[.26,-.02],[.27,-.05],[.255,-.05],[.06,.1]],20,{c:C.teal,a:.4});cyl('metal',.05,.1,10,{c:C.brass});at(T(0,.18,0),()=>cyl('metal',.045,.09,10,{c:C.brass,a:.4}));at(T(0,-.05,0),()=>lathe('glow',[[0,-.06],[.045,-.04],[.055,0],[.03,.06]],10,{c:'#ffd9a0',a:1}));});
 
@@ -178,8 +178,8 @@ at(T(11.93,0,-2.4),()=>{const L=7.2;
   solid(-.85,.1,0,2.8,-L/2,L/2);
   for(const[z,c]of[[-2.6,'#5ff0dc'],[1.2,'#ffb347'],[2.9,'#ff6f9a']])mug(-.5,.92,z,c);range(3,i=>at(T(-.45,.92,-1.6+i*.32),()=>{lathe('metal',[[0,0],[.12,0],[.13,.02],[.13,.26],[.1,.3],[.04,.31]],16,{c:pick([C.copper,C.steel]),a:.45});}));
 });
-// вывеска висит на ограждении восточных мостков
-at(chain(T(9.86,4.62,-3.4),RY(-H)),()=>{boxAt('hull',0,0,-.02,[6.6,.98,.05],{c:C.black,a:.35,b:.01});for(const x of[-2.9,-1,1,2.9])for(const y of[-.55,.55])boxAt('metal',x,y*.7,-.06,[.05,.3,.08],{c:C.steel});at(T(0,0,.02),()=>decal('sign',6.4,.72,{mat:'sign'}));light('area',[0,-.02,.18],'#ff3f7d',58,{d:[0,-.25,1],sx:5.4,sy:.4});light('point',[-2.95,0,.25],'#2fe6d5',6,{r:.1});light('point',[2.95,0,.25],'#2fe6d5',6,{r:.1});});
+// вывеска висит на кромке островка над стойкой
+at(chain(T(5.76,3.52,-3.4),RY(-H)),()=>{boxAt('hull',0,0,-.02,[6.6,.98,.05],{c:C.black,a:.35,b:.01});for(const x of[-2.9,-1,1,2.9])for(const y of[-.55,.55])boxAt('metal',x,y*.7,-.06,[.05,.3,.08],{c:C.steel});at(T(0,0,.02),()=>decal('sign',6.4,.72,{mat:'sign'}));light('area',[0,-.02,.18],'#ff3f7d',58,{d:[0,-.25,1],sx:5.4,sy:.4});light('point',[-2.95,0,.25],'#2fe6d5',6,{r:.1});light('point',[2.95,0,.25],'#2fe6d5',6,{r:.1});});
 
 // ═════════ мебель ═════════
 function bench(w,c){ // диван из машины, лицом к +x
@@ -245,7 +245,7 @@ at(wall.W(-11.92,1.62,-2.2),()=>{const F=boxAt('hull',0,0,.03,[2.3,1.5,.06],{c:C
 at(wall.W(-11.84,3.28,4.2),()=>decal('bar',1.6,.75));
 at(wall.S(6.05,4.75,7.85),()=>decal('cargo',1.7,.8));
 at(wall.S(9.9,1.75,7.84),()=>decal('wanted',.62,.83));at(wall.S(10.75,1.7,7.84),()=>at(RZ(.06),()=>decal('band',.62,.83)));at(wall.E(11.84,3.3,4.4),()=>decal('debt',2.1,.7));
-at(wall.W(-11.84,5.0,-6.15),()=>decal('pipes',2.1,.53));at(wall.W(-11.84,5.74,4.9),()=>decal('shake',1.64,.41));at(wall.E(11.84,5.2,-1.6),()=>decal('zyuzya',1.5,.56));at(wall.E(11.84,5.1,1.9),()=>decal('heart',.7,.7));at(wall.W(-11.84,4.9,5.9),()=>decal('cat',.8,.8));at(wall.N(-10.2,1.5,-7.84),()=>decal('tally',.7,.7));at(wall.N(10.2,1.9,-7.84),()=>decal('emblem',1.1,1.1));
+at(wall.W(-11.84,5.0,-6.15),()=>decal('pipes',2.1,.53));at(wall.W(-11.84,5.74,4.9),()=>decal('shake',1.64,.41));at(wall.E(11.84,4.72,3.3),()=>decal('zyuzya',1.5,.56));at(wall.E(11.84,5.1,1.9),()=>decal('heart',.7,.7));at(wall.W(-11.84,4.9,5.9),()=>decal('cat',.8,.8));at(wall.N(-10.2,1.5,-7.84),()=>decal('tally',.7,.7));at(wall.N(10.2,1.9,-7.84),()=>decal('emblem',1.1,1.1));
 at(wall.S(9.95,3.0,7.85),()=>{});at(chain(T(9.4,.004,6.6),RX(-H)),()=>decal('arrow',.35,1.0));at(chain(T(-3.25,.004,8.25),RX(-H),RZ(PI)),()=>decal('arrow',.35,1.0));at(chain(T(4,.004,6.9),RX(-H)),()=>decal('stripe',5.8,.34));
 // щитки, баллоны, огнетушитель
 function fuse(x,y,ry,z){at(chain(T(x,y,z),RY(ry)),()=>{const F=boxAt('hull',0,0,.08,[.6,.8,.16],{c:C.grey,a:.4});on(F.Z,0,.12,0,()=>decal('dash',.46,.24));range(6,i=>on(F.Z,-.2+i*.08,-.12,0,()=>boxAt(i%2?'glowK':'glow',0,0,.006,[.022,.022,.012],{c:pick(['#ff4a3a','#55ff8a','#ffb347']),a:.5,b:0})));on(F.Z,.0,-.27,0,()=>{boxAt('hull',0,0,.02,[.12,.12,.03],{c:C.red});boxAt('metal',0,.05,.05,[.03,.12,.03],{c:C.steel});});range(5,i=>hang([-.2+i*.1,.4,.08],[-.5+i*.3,1.4+R()*.5,.04],-.12,.013,{c:pick(['#26292b','#6b2a20','#7a6322'])}));});}
@@ -340,7 +340,7 @@ K.group('ship',()=>{boxAt('hull',0,0,0,[7,1.5,2],{c:C.grey,a:.4});boxAt('hull',2
 
 // ─── стены для столкновений ───
 solid(-12.4,-12,0,3.5,-8,1.05);solid(-12.4,-12,0,3.5,2.25,2.8);solid(-12.4,-12,2.25,3.5,1.05,2.25);solid(-12.4,-12,3.5,8,-8,-4.75);solid(-12.4,-12,3.5,8,-3.65,-1.75);solid(-12.4,-12,3.5,8,2.1,2.8);solid(-12.4,-12,3.5,3.8,-1.75,2.1);solid(-12.4,-12,6.3,8,-1.75,2.1);solid(-12.4,-12,5.9,8,-4.75,-3.65);solid(-12.4,-12,0,8,5.6,8);solid(-12.4,-12,2.8,8,2.8,5.6);solid(12,12.4,0,8,-8,-4.9);solid(12,12.4,0,8,-3.3,5);solid(12,12.4,0,3.8,-4.9,-3.3);solid(12,12.4,6,8,-4.9,-3.3);solid(12,12.4,0,8,6.9,8);solid(12,12.4,2.6,8,5,6.9);solid(-12,12,0,8,-8.4,-7.75);solid(-12.05,-11.55,0,8,7.85,8.3);solid(-11.55,-2.6,5.9,8,7.85,8.3);solid(-2.6,1,0,8,7.85,8.3);solid(7,12,0,8,7.85,8.3);solid(1,7,3.6,8,7.85,8.3);
-const Q={C,panels,wall,cage,mug,crate,lamp,floor,drum};details(K,Q);K.clean=.42;rooms(K,Q);cabin(K,Q);doorParts(K,Q);casino(K,Q);Object.assign(Q,{grateFloor,rail,stairs,garland});const late=wing(K,Q);furnish(K,Q);quarters(K,Q);K.at(chain(T(-10.45,0,10.15),RY(PI)),()=>arena(K,Q));hangar(K,Q);market(K,Q);homeParts(K,Q);sellers(K,robot);cars(K,Q);cafe(K,Q);studio(K,Q);bridge(K,Q);bridgeParts(K,Q);robot(K,'rk_',{a:'#3f7f78',b:'#c8684a',trim:'#c9983e',eye:'#ffd27a'});robot(K,'rf_',{a:'#8a2c40',b:'#2c6f6a',trim:'#c9983e',eye:'#ff6a86'});K.seats.push(...late); // места, добавленные позже: в конце, чтобы номера остальных не сдвинулись
+const Q={C,panels,wall,cage,mug,crate,lamp,floor,drum};details(K,Q);K.clean=.42;rooms(K,Q);cabin(K,Q);doorParts(K,Q);casino(K,Q);Object.assign(Q,{grateFloor,rail,stairs,garland});const late=wing(K,Q);furnish(K,Q);quarters(K,Q);K.at(chain(T(-10.45,0,10.15),RY(PI)),()=>arena(K,Q));hangar(K,Q);market(K,Q);homeParts(K,Q);sellers(K,robot);cars(K,Q);cafe(K,Q);studio(K,Q);bridge(K,Q);bridgeParts(K,Q);robot(K,'rk_',{a:'#3f7f78',b:'#c8684a',trim:'#c9983e',eye:'#ffd27a'});robot(K,'rf_',{a:'#8a2c40',b:'#2c6f6a',trim:'#c9983e',eye:'#ff6a86'});K.seats.push(...late);robot(K,'rt_',{a:'#c07a2a',b:'#3f706a',trim:'#b9b2a4',eye:'#ffb45a'});decks(K,Q);lair(K,Q); // места, добавленные позже: в конце, чтобы номера остальных не сдвинулись
 // запас за наружными стенами каюты: в угол у окна не протиснуться
 solid(-20,-18.7,3.6,7,-8.4,-2.98);solid(-20,-12.3,3.6,7,-8.6,-7.65);solid(-18.75,-12.4,3.6,7,-2.98,-2.72);
 K.marks.spawn=[[-19.6,0,4.35,H],[-19.6,0,3.9,H]];

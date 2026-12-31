@@ -1,6 +1,10 @@
 // Следы шин, дым и пыль, конусы, лучи фар: всё, что остаётся после машины.
 import * as THREE from 'three';import {SAFE,U,cone} from './look.js';import {CONES,ground} from './hangar.js';
 const V=new THREE.Vector3(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(1,1,1),A=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),Q2=new THREE.Quaternion();
+// пламя форсажа: прозрачный язык из сопла вдоль +z, у сопла белое с узлами ударных волн, к концу рыжее; b сила, t время
+const FV='varying float v;varying vec3 n,e;uniform float t,b;void main(){v=uv.y;vec3 p=position;float w=v*v*(.35+.65*b);p.x+=sin(t*31.+p.z*5.)*.05*w;p.y+=cos(t*27.+p.z*6.)*.05*w;vec4 q=modelViewMatrix*vec4(p,1.);n=normalMatrix*normal;e=-q.xyz;gl_Position=projectionMatrix*q;}';
+const FF=SAFE+'varying float v;varying vec3 n,e;uniform float t,b,core;void main(){float f=abs(dot(normalize(n),normalize(e))),d=.5+.5*cos(v*34.-t*3.),k=pow(clamp(f,0.,1.),mix(1.7,.7,core))*pow(clamp(1.-v,0.,1.),mix(1.15,1.6,core))*smoothstep(0.,.05,v);k*=.82+.18*sin(v*46.-t*70.);vec3 c=mix(mix(vec3(1.,.42,.10),vec3(.85,.10,.03),v),mix(vec3(.75,.86,1.),vec3(1.,.62,.22),smoothstep(.05,.7,v)),core);c*=1.+core*d*.8*(1.-v);gl_FragColor=vec4(c*k*b*mix(1.5,2.2,core),1.);}';
+export function flame(){const g=new THREE.Group(),u={t:{value:0},b:{value:0}};for(const[r,l,core]of[[.27,3.0,0],[.17,1.9,1],[.10,1.1,1]]){const P=[];for(let i=0;i<=14;i++){const a=i/14;P.push(new THREE.Vector2(Math.max(.002,r*(.72+.55*Math.sin(Math.min(1,a*2.6)*Math.PI*.5)*.6)*Math.pow(1-a,.75)),a*l));}const m=new THREE.Mesh(new THREE.LatheGeometry(P,18).rotateX(Math.PI/2),new THREE.ShaderMaterial({vertexShader:FV,fragmentShader:FF,uniforms:{...u,core:{value:core}},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));m.renderOrder=21;m.frustumCulled=false;g.add(m);}g.userData.u=u;return g;}
 export class DriveFx{
   constructor(ctx){this.ctx=ctx;const w=ctx.world,n=this.n=ctx.low?220:520;
     // следы: лента из четырёхугольников по кругу

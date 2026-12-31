@@ -3,6 +3,8 @@
 import {chain,T,RX,RY,RZ} from './kit.js';import {HG,ROAD,HW,SH,FALL,LX,LEN,STEP,N,PX,PZ,TX,TZ,KV,BK,PY,at as spot,roadY,roadH,near} from './track.js';const PI=Math.PI,H=PI/2;
 export {HG};
 export const BAYS=[[13.5,24.6],[19.5,24.6],[25.5,24.6],[31.5,24.6]];
+// место «Дракона»: пятая машина стоит отдельно, под красным неоном
+export const LAIR=[36.9,24.8];export const SPOTS=[...BAYS,LAIR];
 export const CONES=[];export const SNAKE=5;for(let i=0;i<SNAKE;i++)CONES.push([19.6+i*7,46]);for(const[a,b]of[[56,55.4],[58.2,55.4],[60.4,55.4],[56,51.0],[60.4,51.0],[20.5,54],[20.5,57],[27.5,54],[27.5,57],[24,57.6]])CONES.push([a,b]);
 // трамплины и волны: [x,z,полудлина,полуширина,высота начала,высота конца] подъём вдоль +x
 export const WEDGE=[[33.4,53,3.2,2.3,0,1.15],[43.6,53,3.6,2.6,1.15,0]];
@@ -123,3 +125,15 @@ for(const x of[1.2,8.8])for(const z of[21.2,23.6])at(T(x,0,z),()=>{lathe('hull',
 line(3.2,20,3.2,28,.12,'#cfc8b8');line(7.0,20,7.0,28,.12,'#cfc8b8');
 solid(x0-.4,x0,0,h,z0,z1);solid(x1,x1+.4,0,h,z0,z1);solid(x0,x1,0,h,z1,z1+.4);solid(x0,2.3,0,h,z0-.4,z0);solid(7.5,x1,0,h,z0-.4,z0);solid(2.3,7.5,4.5,h,z0-.4,z0);
 }
+// ─── место «Дракона»: чёрный пол, огненная кайма, неон на стене ───
+export function lair(K,{C}){const{at,boxAt,quad,decal,light,rivets,rod}=K,[x,z]=LAIR,z0=HG.z0,w=4.5,l=5.7;K.clean=.55;K.gnd=ground;
+ at(chain(T(x,.010,z),RX(-H)),()=>quad('plain',w,l,{c:'#17120f',a:.55,d:.12}));
+ for(const s of[-1,1]){at(chain(T(x+s*(w/2-.09),.014,z),RX(-H)),()=>quad('plain',.18,l,{c:'#c4401c',a:.4,d:.14}));at(chain(T(x,.014,z+s*(l/2-.09)),RX(-H)),()=>quad('plain',w,.18,{c:'#c4401c',a:.4,d:.14}));}
+ // языки пламени к выезду
+ for(let i=0;i<7;i++){const u=(i-3)*.60,h=[.62,1.0,.74,1.35,.80,1.05,.6][i];K.grid('plain',1,4,(s,t)=>({p:[x+u+(s-.5)*.52*(1-t)**.8+Math.sin(t*3)*.07,.013,z+l/2-.2-t*h],n:[0,1,0],u:s*.5,v:t*h}),.5,h,{c:i%2?'#e08a2a':'#c4401c',a:.4,d:.16});}
+ // стена: щит, три неоновые трубки, лампы
+ at(T(x,0,z0+.06),()=>{const F=boxAt('hull',0,2.95,.08,[3.7,1.0,.16],{c:C.dark,a:.45,b:.02,d:.3});rivets(F.Z,.07,.4,.02);
+  // коготь: четыре рваные царапины светятся
+  for(let i=0;i<4;i++)at(chain(T(-.69+i*.46,2.95,.18),RZ(-.36)),()=>K.grid('glow',1,8,(s,t)=>{const q=Math.sin(Math.PI*Math.min(1,t*1.02))**.7*(.075-.008*i);return{p:[(s-.5)*2*q+Math.sin(t*9+i)*.014,(t-.5)*(.86-i*.05),.01],n:[0,0,1],u:s,v:t};},.15,.86,{c:'#ff5a22',a:.8}));
+  for(const s of[-1,1]){boxAt('hull',s*1.66,1.45,.08,[.16,2.0,.14],{c:C.dark,a:.4,b:.02,d:.3});boxAt('glow',s*1.66,1.45,.17,[.05,1.84,.04],{c:'#ff4a1c',a:.7,b:.01});light('area',[s*1.6,1.45,.30],'#ff6a30',26,{d:[-s*.3,-.2,1],u:[0,1,0],sx:1.6,sy:.1});}
+  light('area',[0,2.6,.42],'#ff8a4a',70,{d:[0,-.75,1],sx:2.8,sy:.3});boxAt('hull',0,2.36,.16,[2.9,.08,.22],{c:C.dark,a:.4,b:.02,d:.3});boxAt('glow',0,2.32,.18,[2.7,.02,.10],{c:'#ffd2a0',a:.6,b:0});});}

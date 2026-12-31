@@ -1,7 +1,7 @@
 // Комиксовые персонажи со скелетом в 53 кости. Модели и рисунки собирает tools/hero, походки и жесты берёт tools/moves.py
 // из открытых записей живых движений (CMU Mocap). Здесь: свет на фигуре, смешивание движений, посадка, руки, пальцы и предметы в них.
 import * as THREE from 'three';
-import {SAFE} from './look.js';import {zoneOf} from './zones.js';
+import {SMOKE} from './props.js';import {SAFE} from './look.js';import {zoneOf} from './zones.js';
 const PI=Math.PI,MODELS={};
 export const heroReady=(n='hero')=>!!MODELS[n];
 const TA={i2:Int16Array,u2:Uint16Array,i1:Int8Array,u1:Uint8Array},b64=s=>{const r=atob(s),q=new Uint8Array(r.length);for(let i=0;i<q.length;i++)q[i]=r.charCodeAt(i);return q.buffer;};
@@ -10,11 +10,11 @@ let MV=null;
 export async function loadMoves(load){if(MV)return;const j=await load();for(const c of Object.values(j.clips)){c.q=Float32Array.from(new Int16Array(b64(c.q)),v=>v/32767);c.r=Float32Array.from(new Int16Array(b64(c.r)),v=>v/8192);c.len=c.n/c.fps;c.D=c.sp*c.len;}MV=j;}
 // кто как ходит, стоит и сидит
 const MAN={walk:'walk',run:'run',idle:['idle1','idle2'],sit:[1,3,0]},WOM={walk:'walkf',run:'runf',idle:['idle3','idle1'],sit:[2,0,4]};
-export const PERS={hero:{...WOM,sit:[2,4,0]},guy:{...MAN,sit:[1,3,0]},beard:{...MAN,walk:'heavy',idle:['idle2','idle4'],sit:[1,5]},smoke:{...MAN,walk:'slow',idle:['idle4','idle1'],sit:[1,4]},gek:{...MAN,sit:[5,1]},stil:{...MAN,walk:'slow',sit:[0,1]},mira:{...WOM,sit:[0,2]},rita:{...WOM,sit:[2,4]},nova:WOM,vega:WOM,lira:WOM,kometa:WOM,bosun:{...WOM,walk:'heavy',sit:[4,2]},punk:{...MAN,sit:[5,1,3]},doc:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[0,1]},alien:{...MAN,sit:[1,0]},pilot:{...WOM,sit:[2,0]}};
+export const PERS={hero:{...WOM,sit:[2,4,0]},guy:{...MAN,sit:[1,3,0]},beard:{...MAN,walk:'heavy',idle:['idle2','idle4'],sit:[1,5]},smoke:{...MAN,walk:'slow',idle:['idle4','idle1'],sit:[1,4]},gek:{...MAN,sit:[5,1]},stil:{...MAN,walk:'slow',sit:[0,1]},mira:{...WOM,sit:[0,2]},rita:{...WOM,sit:[2,4]},nova:WOM,vega:WOM,lira:WOM,kometa:WOM,cherry:{...WOM,sit:[2,4]},vera:{...WOM,sit:[4,2]},gus:{...MAN,sit:[5,3]},baron:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[1,0]},bosun:{...WOM,walk:'heavy',sit:[4,2]},punk:{...MAN,sit:[5,1,3]},doc:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[0,1]},alien:{...MAN,sit:[1,0]},pilot:{...WOM,sit:[2,0]}};
 // ───────────── свет корабля для фигур ─────────────
-let LT=[];export const setLights=L=>{LT=L.map(l=>({p:l.p,c:l.c,w:l.w*Math.max(.02,Math.max(...l.c)),z:zoneOf(...l.p)}));};
+let LT=[];export const setLights=L=>{LT=L.map(l=>({p:l.p,c:l.c,w:l.w*Math.max(.02,Math.max(...l.c)),z:zoneOf(...l.p),d:l.d&&(l.t==='area'||l.t==='spot')?l.d:null}));};
 export const NIGHT={v:1};
-export function lit(o,x,y,z){const Z=zoneOf(x,y,z);let sx=0,sy=0,sz=0,r=0,g=0,b=0,W=0,best=null,bw=0;for(const l of LT){if(l.z!==Z)continue;const dx=l.p[0]-x,dy=l.p[1]-y,dz=l.p[2]-z,d2=dx*dx+dy*dy+dz*dz;if(d2>120)continue;const w=l.w/(.6+d2),d=Math.sqrt(d2)+.01,m=Math.max(...l.c,.001);sx+=dx/d*w;sy+=dy/d*w;sz+=dz/d*w;r+=l.c[0]/m*w;g+=l.c[1]/m*w;b+=l.c[2]/m*w;W+=w;const s=(m-Math.min(...l.c))/m*w;if(s>bw){bw=s;best=[dx/d,dy/d,dz/d,l.c[0]/m,l.c[1]/m,l.c[2]/m];}}
+export function lit(o,x,y,z){const Z=zoneOf(x,y,z);let sx=0,sy=0,sz=0,r=0,g=0,b=0,W=0,best=null,bw=0;for(const l of LT){if(l.z!==Z)continue;const dx=l.p[0]-x,dy=l.p[1]-y,dz=l.p[2]-z,d2=dx*dx+dy*dy+dz*dz;if(d2>120)continue;const d=Math.sqrt(d2)+.01,q=l.d;let w=l.w/(.6+d2);if(q)w*=.12+.88*Math.max(0,Math.min(1,.25-1.1*(q[0]*dx+q[1]*dy+q[2]*dz)/d));/* светильник светит в свою сторону, а не сквозь пол */const m=Math.max(...l.c,.001);sx+=dx/d*w;sy+=dy/d*w;sz+=dz/d*w;r+=l.c[0]/m*w;g+=l.c[1]/m*w;b+=l.c[2]/m*w;W+=w;const s=(m-Math.min(...l.c))/m*w;if(s>bw){bw=s;best=[dx/d,dy/d,dz/d,l.c[0]/m,l.c[1]/m,l.c[2]/m];}}
   if(!W){o.on=0;return;}const n=Math.hypot(sx,sy,sz)+1e-4,lum=(r*.3+g*.55+b*.15)/W+.001;o.on=1;o.d.set(sx/n,Math.max(.25,sy/n),sz/n).normalize();o.c.setRGB(r/W/lum,g/W/lum,b/W/lum);o.a=Math.max(.62,Math.min(1.12,.72+.10*Math.log2(W+.25)))*(Z==='d'?.16+.84*NIGHT.v:1);if(best){o.rd.set(best[0],best[1]*.6,best[2]).normalize();o.rc.setRGB(best[3],best[4],best[5]);}}
 export async function loadHero(load,tex,name='hero'){
   if(MODELS[name])return;const h=await load(),g=new THREE.BufferGeometry(),LO={};
@@ -149,7 +149,7 @@ export function heroParts(root,name='hero'){
     {HT+=(mv*w*.72-HT)*(first?1:1-Math.exp(-dt*10));const y=HT+(m.hl||0)*(1-w)*st;if(Math.abs(y)>.01){hs.quaternion.premultiply(q1.setFromAxisAngle(YA,y));B.spine.quaternion.premultiply(q1.setFromAxisAngle(YA,-y));}}
     // ── что в руках
     const mt=m.mo?ov.L.set(m.mo[0],m.mo[1],m.mo[2]):mouth;
-    if(D){const cig=D.k==='cig',corn=D.k==='corn',e=D.up!==undefined?D.up:sipCycle(tt,D.p||11,cig?.75:.9,cig?1.5:1.5)*(D.off?0:1),hd=props[D.h||'R'];
+    if(D){const cig=SMOKE(D.k),corn=D.k==='corn',e=D.up!==undefined?D.up:sipCycle(tt,D.p||11,cig?.75:.9,cig?1.5:1.5)*(D.off?0:1),hd=props[D.h||'R'];
       if(corn){spec.L={p:[.07,s>.5?.20:hy-.62,.31],t:[0,1,0],f:[-.9,0,.45],tool:L.hold};const u=sipCycle(tt,D.p||5,.55,.35)*(D.off?0:1);rs=[{p:[.055,(s>.5?.20:hy-.62)+.135,.30],n:[0,-1,-.1],f:[.4,-.5,.8],nf:1,tool:'tip'},{p:mt.clone().add(a4.set(0,-.004,.022)).toArray(),n:[.25,.2,-1],tool:'tip'},u];R.grip='pinch';if(u>.8)tk=.35;}
       else if(D.k==='fan'){}
       else if(hd){const K=D.h||'R',h=H[K],sg=h.s;if(cig){inHand(B['f22'+K],hd.position,a4);const mid=a4.clone(),fil=mid.clone().addScaledVector(h.N,.020);const sitR=m.hr||(s>.5?{p:[-.23*sg,.235,.40],n:[.5*sg,-.75,-.2]}:{p:[-.23*sg,hy-.33,.25],n:[.75*sg,-.1,-.65]});rs=[{...sitR,tool:mid},{p:mt.clone().add(a4.set(.004*-sg,-.001,.004)).toArray(),n:[.30*sg,-.05,-1],tool:fil},e];if(e>.4)h.pole.set(-.62*sg,-.85,.05);G.hp+=.05*e;G.hy+=-.05*e*sg;}
@@ -164,7 +164,7 @@ export function heroParts(root,name='hero'){
       else if(style===4){a('R',[-.10,.225,.14],[.35,-.1,-1],[1,-.15,.1]);a('L',[.08,.25,.15],[-.35,-.1,-1],[-1,-.15,.1]);}
       else{a('R',on('R',.66),[0,-1,.05]);a('L',on('L',.66),[0,-1,.05]);}}
     if(A)switch(act){
-      case'cheer':{const j=Math.sin(tt*11)*.05;if(!D||D.k==='cig'){spec.R={p:[-.34,hy+.36+j,.12],n:[.6,0,.8],tool:'palm'};R.grip=D?R.grip:'fist';R.pole.set(-1,-.2,.1);}else{spec.R={p:[-.30,hy+.22+j*.6,.24],t:[.1,1,0],tool:R.hold};R.pole.set(-1,-.3,.1);}if(!D||D.k!=='corn'){spec.L={p:[.34,hy+.38-j,.12],n:[-.6,0,.8]};L.grip='fist';L.pole.set(1,-.2,.1);}G.hp=-.16;G.dy=Math.abs(Math.sin(tt*7))*.04*(s>.5?.4:1);tk=.75;break;}
+      case'cheer':{const j=Math.sin(tt*11)*.05;if(!D||SMOKE(D.k)){spec.R={p:[-.34,hy+.36+j,.12],n:[.6,0,.8],tool:'palm'};R.grip=D?R.grip:'fist';R.pole.set(-1,-.2,.1);}else{spec.R={p:[-.30,hy+.22+j*.6,.24],t:[.1,1,0],tool:R.hold};R.pole.set(-1,-.3,.1);}if(!D||D.k!=='corn'){spec.L={p:[.34,hy+.38-j,.12],n:[-.6,0,.8]};L.grip='fist';L.pole.set(1,-.2,.1);}G.hp=-.16;G.dy=Math.abs(Math.sin(tt*7))*.04*(s>.5?.4:1);tk=.75;break;}
       case'sad':{spec.L={p:[.035,hy+.105,.125],n:[-.1,.1,-1],f:[-.75,.55,.1]};L.grip='claw';L.pole.set(1,-.5,.2);G.hp=.30;G.lean+=.12;break;}
       case'talk':{tk=-1;G.hp=.03*Math.sin(tt*2.6);if(D&&D.k!=='corn')spec.L=null;break;}
       case'laugh':{G.hp=-.24+.04*Math.sin(tt*13);G.lean+=-.06+.02*Math.sin(tt*13);tk=.7+.25*Math.sin(tt*13);if(!spec.L)spec.L={p:[.03,hy-.42,.17],n:[-.2,0,-1],f:[-1,.1,.1]};break;}

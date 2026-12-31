@@ -19,7 +19,6 @@ const{at,box,boxAt,quad,soft,lathe,cyl,tube,pipe,rod,hang,ring,extrude,on,rivet,
 const range=(n,f)=>{for(let i=0;i<n;i++)f(i);};K.reseed(4100);
 const bolt=(x,y,z,r=.022)=>at(chain(T(x,y,z),RX(H)),()=>cyl('metal',r,r*.9,6,{c:C.steel,a:.5,b:0,d:.3}));
 const cushion=(c,s=.4)=>soft('leather',[s,s*.32,s],s*.14,{c,a:.5});
-const cone=(x,y,z,c,w)=>{};
 
 // ═════════ ИГРОВАЯ ПАЛУБА ═════════
 const X0=-21.9,X1=-12.5,Z0=5.95,Z1=18.4,Hh=3.7;
@@ -38,16 +37,19 @@ for(const z of[8.86,12.9,16.2])at(T((X0+X1)/2,0,z),()=>{const w=(X1-X0)/2;extrud
 pipe('hull',[[X0+.1,3.3,Z0+.3],[X1-.1,3.3,Z0+.3]],.12,{c:C.org,a:.45,fl:2.1});pipe('hull',[[X1-.25,3.35,Z0+.3],[X1-.25,3.35,Z1-.2]],.09,{c:C.teal,a:.45,fl:2.4});pipe('metal',[[X1-.12,3.1,Z0+.2],[X1-.12,3.1,Z1-.2]],.035,{c:C.copper,a:.4,seg:7,fl:1.8});
 range(5,i=>hang([X0+.3,3.4,6.6+i*.12],[X1-.3,3.42,6.9+i*.2],rr(.1,.35),.018,{n:14,c:pick(['#26292b','#6b2a20','#2b5a57'])}));puff(-13,3.2,11.6,[-1,-.4,0],{k:.6});
 
-// ─── круглое окно ───
-at(wall.W(X0,1.9,9.4),()=>{const r=1.24,k=1.5;
-  grid('hull',64,2,(s,t)=>{const a=-s*2*PI,c=Math.cos(a),q=Math.sin(a),R1=k/Math.max(Math.abs(c),Math.abs(q)),z=r+(R1-r)*t;return{p:[c*z,q*z,.14],n:[0,0,1],u:c*z,v:q*z};},3,3,{c:C.org,a:.42});
-  for(const[x,y,w,h]of[[0,k,3,.04],[0,-k,3,.04],[k,0,.04,3],[-k,0,.04,3]])boxAt('hull',x,y,.07,[w,h,.14],{c:C.dark,a:.5,b:0,d:.4});
-  grid('hull',56,1,(s,t)=>{const a=s*2*PI,c=Math.cos(a),q=Math.sin(a);return{p:[c*r,q*r,.15-.6*t],n:[-c,-q,0],u:a*r,v:t*.6};},7.8,.6,{c:C.grey,a:.5,d:.8});
-  at(T(0,0,.15),()=>ring('metal',r+.05,.05,64,8,{c:C.brass,a:.35}));at(T(0,0,-.1),()=>ring('metal',r-.015,.035,64,6,{c:C.steel,a:.4}));range(24,i=>{const a=i*PI/12+.1;bolt(Math.cos(a)*(r+.16),Math.sin(a)*(r+.16),.145,.03);});
-  boxAt('hull',0,0,-.1,[.06,2*r-.04,.09],{c:C.dark,a:.4});boxAt('hull',0,0,-.1,[2*r-.04,.06,.09],{c:C.dark,a:.4});
-  grid('paneO',48,1,(s,t)=>{const a=-s*2*PI,q=r*(.01+.99*t);return{p:[Math.cos(a)*q,Math.sin(a)*q,-.06],n:[0,0,1],u:s,v:t};},1,1,{});
-  light('area',[0,0,-.4],'#a98cff',150,{d:[0,-.1,1],sx:2.1,sy:2.1});});
-// скамья под окном
+// ─── глухая стена над скамьёй: клёпаные листы, счёт, плакаты, вывеска. За ней боксёрский зал, поэтому окна здесь нет ───
+at(wall.W(X0,1.9,9.4),()=>{const k=1.5;
+  boxAt('hull',0,0,.05,[2*k,2*k,.10],{c:C.dark,a:.5,b:0,d:.6});
+  for(const[x,w,c]of[[-.95,1.02,C.org],[.12,1.02,C.org],[1.11,.80,C.teal]]){const F=boxAt('hull',x,0,.12,[w,2*k-.08,.06],{c,a:.45,b:.014,d:.8});rivets(F.Z,.06,.25,.017);}
+  for(const y of[-k,k])boxAt('hull',0,y,.10,[2*k+.06,.07,.20],{c:C.dark,a:.5,b:.012,d:.4});for(const x of[-k,k])boxAt('hull',x,0,.10,[.07,2*k,.20],{c:C.dark,a:.5,b:.012,d:.4});
+  at(T(-.95,.02,.152),()=>decal('pool',.74,1.036,{s3:1}));at(chain(T(1.11,.0,.152),RZ(-.03)),()=>decal('race',.66,.924,{s2:1}));
+  // счёт на грифельной доске
+  at(T(.12,-.02,.19),()=>{boxAt('wood',0,0,-.015,[.80,1.04,.05],{c:[.62,.40,.28],b:.012,d:1.2});at(T(0,0,.012),()=>decal('score',.72,.96));boxAt('wood',0,-.56,.05,[.70,.03,.10],{c:[.62,.40,.28],b:.008});boxAt('plain',-.12,-.538,.06,[.07,.014,.016],{c:C.cream,b:.004});boxAt('plain',.10,-.532,.05,[.10,.026,.045],{c:'#7a2f26',b:.006});});
+  // вывеска и лампа над листами
+  at(T(-.42,1.10,.20),()=>{boxAt('hull',0,0,-.03,[1.78,.58,.06],{c:C.dark,a:.35,b:.012});at(T(0,0,.004),()=>decal('kPool',1.70,.531,{mat:'glowW'}));for(const q of[-1,1])pipe('metal',[[q*.7,-.27,-.03],[q*.7,-.40,-.04],[q*.7,-.40,-.08]],.012,{c:C.steel,seg:6,bend:.04});});
+  light('area',[-.42,1.02,.34],'#8fe8a0',16,{d:[0,-.45,1],sx:1.5,sy:.3});
+  pipe('metal',[[-1.2,k+.02,.16],[-1.2,k+.10,.46],[1.2,k+.10,.46],[1.2,k+.02,.16]],.018,{c:C.brass,a:.35,seg:8,bend:.06});boxAt('hull',0,k+.10,.48,[2.2,.05,.10],{c:C.brass,a:.35,b:.012});boxAt('glow',0,k+.07,.48,[2.1,.016,.05],{c:'#ffe2b8',a:.8,b:0});light('area',[0,k+.05,.48],'#ffd9a8',60,{d:[0,-1,-.42],sx:2.1,sy:.12});});
+// скамья у стены
 at(T(-21.52,0,9.4),()=>{boxAt('wood',0,.2,0,[.6,.36,2.3],{c:[.8,.62,.46]});at(T(0,.45,0),()=>soft('leather',[.62,.14,2.3],.06,{c:'#5a3a6a',a:.5}));at(chain(T(-.12,.62,-.85),RZ(-.9)),()=>cushion('#d9a24a',.36));at(chain(T(-.12,.62,.9),RZ(-.8)),()=>cushion('#2f7f78',.36));solid(-.35,.32,0,.5,-1.15,1.15);seat(0,.55,-.45,H);seat(0,.55,.45,H);});
 at(T(-21.45,0,7.35),()=>{plant(.2,.36,C.teal,{n:22,l:1.0,w:.14,up:1.05,dr:1.1});solid(-.2,.2,0,.7,-.2,.2);});
 
