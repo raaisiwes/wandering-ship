@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 // обычные материалы на краях блестящих шаров дают цвет чуть меньше нуля или слишком яркую точку: обрезаем сразу
 THREE.ShaderChunk.opaque_fragment+='\n{vec3 q=gl_FragColor.rgb;gl_FragColor.rgb=vec3(q.r>0.?min(q.r,64.):0.,q.g>0.?min(q.g,64.):0.,q.b>0.?min(q.b,64.):0.);}\n';
-export const U={uArA:{value:new THREE.Color(.30,.30,.36)},uArS:{value:new THREE.Color(1.1,1,.88)},uArD:{value:new THREE.Vector3(-.46,.60,.65).normalize()},uArT:{value:new THREE.Color(1,1,1)},uArG:{value:new THREE.Color(1,1,1)},uTime:{value:0},uShake:{value:0},uHs:{value:new THREE.Vector2(1,0)},uA:{value:1},uB:{value:1},uLMB:{value:null},uAmb:{value:new THREE.Color(.34,.27,.24)},uJ:{value:1},uBeat:{value:0},uClub:{value:0},uFan:{value:0},uFan2:{value:0},uHL:{value:[0,1].map(()=>new THREE.Vector4(0,0,0,0))},uHD:{value:[0,1].map(()=>new THREE.Vector4(0,0,-1,0))}}; // uAr*: арена (рассеянный свет, солнце, откуда оно, оттенок света, цвет песка). uHL, uHD: лучи двух машин: место и сила, направление и дальний свет
+export const U={uArA:{value:new THREE.Color(.30,.30,.36)},uArS:{value:new THREE.Color(1.1,1,.88)},uArD:{value:new THREE.Vector3(-.46,.60,.65).normalize()},uArT:{value:new THREE.Color(1,1,1)},uArG:{value:new THREE.Color(1,1,1)},uTime:{value:0},uShake:{value:0},uHs:{value:new THREE.Vector2(1,0)},uSun:{value:new THREE.Vector3(-.5,.42,.76).normalize()},uA:{value:1},uB:{value:1},uLMB:{value:null},uAmb:{value:new THREE.Color(.34,.27,.24)},uJ:{value:1},uBeat:{value:0},uClub:{value:0},uFan:{value:0},uFan2:{value:0},uHL:{value:[0,1].map(()=>new THREE.Vector4(0,0,0,0))},uHD:{value:[0,1].map(()=>new THREE.Vector4(0,0,-1,0))}}; // uAr*: арена (рассеянный свет, солнце, откуда оно, оттенок света, цвет песка). uHL, uHD: лучи двух машин: место и сила, направление и дальний свет
 // Защита от «не чисел»: одного такого пикселя хватает, чтобы свечение залило чёрным пол-экрана.
 // На краях треугольников со сглаживанием величины чуть вылезают за 0..1, и pow от -0.0001 на многих видеокартах даёт NaN.
 export const SAFE=`float pw(float a,float b){return a>0.?pow(a,b):0.;}vec3 pw(vec3 a,vec3 b){return vec3(pw(a.x,b.x),pw(a.y,b.y),pw(a.z,b.z));}
 vec3 nz(vec3 v){return v*inversesqrt(max(dot(v,v),1e-12));}
 float ok(float c){return c>0.?min(c,64.):0.;}vec3 ok(vec3 c){return vec3(ok(c.r),ok(c.g),ok(c.b));}
 `;
-const KIND={hull:1,metal:2,wood:3,leather:4,tread:5,plain:6,cable:7,grate:8,chain:9,decal:10,decal2:10,decal3:10,decal4:10,decal5:10,decal6:10,decal7:10,decal8:10,glass:11,plush:12,sand:13};
+const KIND={hull:1,metal:2,wood:3,leather:4,tread:5,plain:6,cable:7,grate:8,chain:9,decal:10,decal2:10,decal3:10,decal4:10,decal5:10,decal6:10,decal7:10,decal8:10,glass:11,plush:12,sand:13,paint:14};
 const boxProj=THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );','reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\nreflectVec = boxFix( reflectVec );');
 // чернильные штрихи: R редкие росчерки, G штриховка, B встречная штриховка. Рисуется один раз при запуске
 export function inkTex(size=512){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),k=size/512;let sd=9;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const lay=(col,f)=>{g.globalCompositeOperation='lighter';g.fillStyle=col;f();};g.fillStyle='#000';g.fillRect(0,0,size,size);
@@ -20,7 +20,7 @@ export function inkTex(size=512){const c=document.createElement('canvas');c.widt
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;}
 export function material(kind,X,o={}){
   const k=KIND[kind],p={vertexColors:kind!=='plush',envMapIntensity:1,roughness:1,metalness:1};
-  if(k===1||k===2)Object.assign(p,{map:X.hull_rust,normalMap:X.hull_n});
+  if(k===1||k===2)Object.assign(p,{map:X.hull_rust,normalMap:X.hull_n});if(k===14)p.map=X.hull_rust;
   if(k===3)Object.assign(p,{map:X.wood,normalMap:X.wood_n});if(k===4||k===12)Object.assign(p,{map:X.leather,normalMap:X.leather_n});
   if(k===5)Object.assign(p,{map:X.tread,normalMap:X.tread_n,roughnessMap:X.tread_r});
   if(k===13)Object.assign(p,{map:X.hull_mask,normalMap:X.leather_n}); // пыль и камни планеты
@@ -43,7 +43,7 @@ export function material(kind,X,o={}){
         w4=instanceMatrix*w4;
       #endif
       vW=(modelMatrix*w4).xyz;vM=uv;vNW=normal;`);
-    s.fragmentShader=SAFE+'varying vec3 vW;varying vec2 vM;varying vec3 vNW;uniform sampler2D uMask,uLMB,uInk;uniform vec2 uHs;uniform vec4 uHL[2],uHD[2];\nvec3 beamL(vec3 n){vec3 o=vec3(0.);for(int i=0;i<2;i++){float k=uHL[i].w;if(k<=0.)continue;vec3 d=vW-uHL[i].xyz;float l=length(d);d/=max(l,.01);vec3 f=uHD[i].xyz,r=nz(cross(f,vec3(0.,1.,0.)));float z=dot(d,f);if(z<.2)continue;float x=dot(d,r)/z,y=(d.y-f.y*z)/z,hi=uHD[i].w;float c=exp(-x*x*(5.-2.*hi))*smoothstep(.05+.35*hi,-.02+.05*hi,y)*smoothstep(-.75,-.12,y)+hi*.9*exp(-(x*x+y*y)*26.);o+=vec3(1.,.86,.62)*k*c*(.25+.75*max(0.,dot(n,-d)))*2600./(95.+l*l);}return o;}\nuniform float uA,uB,uTime,uFan,uFan2,uClub;uniform vec3 uAmb,uArA,uArS,uArD,uArT,uArG;float gLm=1.;float fanS(vec2 c,float an){vec2 d=vW.xz-c;float l=length(d),r=l*.67/(7.72-vW.y),b=smoothstep(-.25,.8,cos(5.*(atan(d.y,d.x+step(l,1e-4))+an)));return 1.-.42*b*smoothstep(1.36,1.1,r)*smoothstep(.1,.24,r)/(1.+l*l*.035);}float gR=.8,gMt=0.;\nvec3 boxFix(vec3 d){if(abs(vW.x)>12.2||abs(vW.z)>8.1||vW.y<-.8)return d;d+=step(abs(d),vec3(1e-4))*2e-4;vec3 a=(vec3(12.,8.,8.)-vW)/d,b=(vec3(-12.,0.,-8.5)-vW)/d,m=max(a,b);return vW+d*min(m.x,min(m.y,m.z))-vec3(0.,3.,0.);}\n'+s.fragmentShader
+    s.fragmentShader=SAFE+'varying vec3 vW;varying vec2 vM;varying vec3 vNW;uniform sampler2D uMask,uLMB,uInk;uniform vec2 uHs;uniform vec4 uHL[2],uHD[2];\nvec3 beamL(vec3 n){vec3 o=vec3(0.);for(int i=0;i<2;i++){float k=uHL[i].w;if(k<=0.)continue;vec3 d=vW-uHL[i].xyz;float l=length(d);d/=max(l,.01);vec3 f=uHD[i].xyz,r=nz(cross(f,vec3(0.,1.,0.)));float z=dot(d,f);if(z<.2)continue;float x=dot(d,r)/z,y=(d.y-f.y*z)/z,hi=uHD[i].w;float c=exp(-x*x*(5.-2.*hi))*smoothstep(.05+.35*hi,-.02+.05*hi,y)*smoothstep(-.75,-.12,y)+hi*.9*exp(-(x*x+y*y)*26.);o+=vec3(1.,.86,.62)*k*c*(.25+.75*max(0.,dot(n,-d)))*2600./(95.+l*l);}return o;}\nuniform float uA,uB,uTime,uFan,uFan2,uClub;uniform vec3 uAmb,uArA,uArS,uArD,uArT,uArG;float gLm=1.;float fanS(vec2 c,float an){vec2 d=vW.xz-c;float l=length(d),r=l*.67/(7.72-vW.y),b=smoothstep(-.25,.8,cos(5.*(atan(d.y,d.x+step(l,1e-4))+an)));return 1.-.42*b*smoothstep(1.36,1.1,r)*smoothstep(.1,.24,r)/(1.+l*l*.035);}uniform vec3 uSun;float gR=.8,gMt=0.,gPk=1.;\nvec3 boxFix(vec3 d){if(abs(vW.x)>12.2||abs(vW.z)>8.1||vW.y<-.8)return d;d+=step(abs(d),vec3(1e-4))*2e-4;vec3 a=(vec3(12.,8.,8.)-vW)/d,b=(vec3(-12.,0.,-8.5)-vW)/d,m=max(a,b);return vW+d*min(m.x,min(m.y,m.z))-vec3(0.,3.,0.);}\n'+s.fragmentShader
     .replace('#include <envmap_physical_pars_fragment>',boxProj).replace('#include <alphatest_fragment>',(k===8||k===9?'if(uHs.x>.5&&diffuseColor.a<.04+.92*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uHs.y*.618034))discard;\n':'')+'#include <alphatest_fragment>') // сетка без сглаживания: прозрачность набирается за несколько кадров
     .replace('#include <color_fragment>','').replace('#include <map_fragment>',`
       #if defined(USE_COLOR_ALPHA)
@@ -76,6 +76,8 @@ export function material(kind,X,o={}){
         diffuseColor.a=a;gR=.5;gMt=.6;
       #elif KIND==10
         vec4 tx=texture2D(map,vMapUv);float wn=texture2D(uMask,vMapUv*3.1).r;diffuseColor.rgb=tx.rgb*.82;diffuseColor.a=tx.a*(.25+.75*smoothstep(.0,.08,wn));gR=.7;gMt=0.;
+      #elif KIND==14 // краска машин: яркая, гладкая, с редкими сколами
+        vec3 ms=texture2D(uMask,vMapUv).rgb;float pk=smoothstep(-.02,.02,ms.r-ca*.235);tint=max(mix(vec3(dot(tint,vec3(.3,.59,.11))),tint,1.22),0.);diffuseColor.rgb=mix(vec3(.17,.15,.15)*(.6+.6*ms.b),tint*(.94+.14*ms.b),pk);gR=mix(.62,.30,pk);gMt=0.;gPk=pk;
       #elif KIND==11
         diffuseColor.rgb=tint*.12;gR=.08;gMt=0.;
       #elif KIND==12
@@ -86,6 +88,12 @@ export function material(kind,X,o={}){
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;').replace('#include <metalnessmap_fragment>','float metalnessFactor=gMt;')
     .replace('#include <emissivemap_fragment>',`#if KIND==11
         float fr=1.-abs(dot(nz(vNormal),nz(vViewPosition)));float lq=smoothstep(.02,.0,vM.y-.62);totalEmissiveRadiance=tint*(.22+1.5*pw(fr,1.6)+.5*lq)*(.55+.45*uA);
+      #endif
+      #if KIND==14 // лак: в нём отражаются лампы потолка, светлая полоса стен и тёмный пол; под открытым небом небо и солнце
+        {vec3 v0=nz(vViewPosition),n0=nz(normal),R=nz((vec4(reflect(-v0,n0),0.)*viewMatrix).xyz);float f=1.-clamp(dot(n0,v0),0.,1.),fr=.055+.75*f*f*f*f,sky=smoothstep(-.06,.14,R.y);vec3 rf;
+        if(vW.x>300.){float sn=dot(R,uSun);rf=mix(vec3(.16,.08,.05),mix(vec3(1.5,.82,.50),vec3(.42,.34,.72),smoothstep(.02,.55,R.y)),sky)+vec3(16.,12.,8.)*smoothstep(.985,.997,sn)+vec3(1.1,.7,.4)*smoothstep(.75,1.,sn);}
+        else{vec2 h=vW.xz+R.xz*(11.2-vW.y)/max(R.y,.06),g=abs(fract(h/vec2(9.,6.5))-.5)*vec2(9.,6.5);float lp=smoothstep(.55,.15,g.y)*smoothstep(2.1,1.5,g.x)*smoothstep(.10,.30,R.y);rf=mix(vec3(.05,.045,.05),mix(vec3(.55,.50,.52),vec3(.16,.14,.22),smoothstep(.05,.4,R.y)),sky)+vec3(8.,8.6,9.6)*lp;rf*=.35+.65*uA;}
+        totalEmissiveRadiance+=rf*fr*gPk+tint*gPk*(.065+.10*f*f)*(.4+.6*uA);}
       #endif`)
     .replace('#include <lights_fragment_maps>',`
       #ifdef USE_LIGHTMAP
@@ -94,7 +102,7 @@ export function material(kind,X,o={}){
         vec3 toC=vW.x>300.?vW.z>75.?nz(vec3(500.,11.,120.)-vW):(abs(vW.x-421.)<8.4&&abs(vW.z)<4.75?nz(vec3(clamp(vW.x,416.,425.),3.3,clamp(vW.z,-2.,2.))-vW):vec3(.547,.526,-.652)):nz(vec3(clamp(vW.x,-7.,7.),3.4,clamp(vW.z,-4.,4.))-vW);float bump=dot(normal-nonPerturbedNormal,(viewMatrix*vec4(toC,0.)).xyz);
         lm*=clamp(1.+1.5*bump,.25,2.2);if(vW.x>300.&&vW.z>75.)lm*=uArT;if(vW.x<-12.2&&vW.y>3.55&&vW.z<-2.86&&vW.x>-20.)lm*=1.15/(1.+max(lm.r,max(lm.g,lm.b))*lightMapIntensity*.15);irradiance+=lm*lightMapIntensity;if(vW.z>18.6&&uHL[0].w+uHL[1].w>0.)irradiance+=beamL(nz((vec4(normal,0.)*viewMatrix).xyz));gLm=clamp(dot(lm,vec3(.3,.5,.2))*lightMapIntensity*.5+.05,0.,1.3);
       #else
-        vec3 wd=nz((vec4(normal,0.)*viewMatrix).xyz);irradiance+=uA*PI*(uAmb*1.35*(.42+.58*wd.y)+vec3(.13,.09,.24)*max(0.,-wd.z)+vec3(.2,.1,.05)*max(0.,wd.x));gLm=.7*uA;if(vW.z>18.6&&uHL[0].w+uHL[1].w>0.)irradiance+=beamL(wd)/1.15;float zb=vW.z>12.9&&vW.x<-12.2&&vW.y<3.5?2.5:vW.x<-12.2&&vW.y<3.5?1.45:vW.x>8.7&&vW.y<2.4?1.6:1.15;if(abs(vW.x)<12.2&&vW.z<19.3){zb*=.72;irradiance*=vec3(.86,.82,1.42);}else if(vW.x<-12.2&&vW.y<3.5)irradiance*=vec3(.94,.88,1.22);irradiance*=zb;gLm=min(1.3,gLm*zb);if(vW.z<-23.){vec3 wn=nz((vec4(normal,0.)*viewMatrix).xyz);irradiance=PI*(vec3(1.9,1.5,1.15)*max(0.,dot(wn,nz(vec3(-.55,.6,.6))))+vec3(.16,.07,.24));}
+        vec3 wd=nz((vec4(normal,0.)*viewMatrix).xyz);irradiance+=uA*PI*(uAmb*1.35*(.42+.58*wd.y)+vec3(.13,.09,.24)*max(0.,-wd.z)+vec3(.2,.1,.05)*max(0.,wd.x));gLm=.7*uA;if(vW.z>18.6&&uHL[0].w+uHL[1].w>0.)irradiance+=beamL(wd)/1.15;float zb=vW.z>12.9&&vW.x<-12.2&&vW.y<3.5?2.5:vW.x<-12.2&&vW.y<3.5?1.45:vW.x>8.7&&vW.y<2.4?1.6:1.15;if(abs(vW.x)<12.2&&vW.z<19.3){zb*=.72;irradiance*=vec3(.86,.82,1.42);}else if(vW.x<-12.2&&vW.y<3.5)irradiance*=vec3(.94,.88,1.22);if(vW.z>19.6)zb*=1.55;irradiance*=zb;gLm=min(1.3,gLm*zb);if(vW.z<-23.){vec3 wn=nz((vec4(normal,0.)*viewMatrix).xyz);irradiance=PI*(vec3(1.9,1.5,1.15)*max(0.,dot(wn,nz(vec3(-.55,.6,.6))))+vec3(.16,.07,.24));}
         if(vW.x>300.&&vW.z>75.){irradiance=PI*(uArA*(.65+.35*wd.y)+uArS*max(0.,dot(wd,uArD)));gLm=.6;}else if(vW.x>300.){bool in_=vW.x<429.5&&vW.x>412.7&&abs(vW.z)<4.8&&vW.y<4.15;irradiance=PI*(in_?vec3(.30,.20,.24)*(.6+.4*wd.y)+vec3(.20,.10,.05)*max(0.,wd.x)+vec3(.08,.05,.22)*max(0.,-wd.z):vec3(.07,.12,.26)*(.65+.35*wd.y)+vec3(.92,.86,.90)*max(0.,dot(wd,vec3(.547,.526,-.652))));gLm=.6;if(vW.y>30.)irradiance+=vec3(1.5,1.35,1.5)*(.6+.4*wd.y);} // планета, выше тридцати метров корабль на орбите
       #endif
       #ifdef USE_ENVMAP
@@ -102,9 +110,9 @@ export function material(kind,X,o={}){
       #endif`)
     .replace('#include <opaque_fragment>',`
       #if KIND!=11 && KIND!=10 && KIND!=8 && KIND!=9
-        {vec2 iq=vM*${(1/({1:.4,2:.7,3:.66,4:1.3,5:.8,13:.30}[k]||1)).toFixed(3)};vec3 ik=texture2D(uInk,iq*${k===13?'.34':k===1||k===5?'.62':'1.15'}).rgb;float zn=texture2D(uMask,iq*.083+.21).b,lu=dot(outgoingLight,vec3(.3,.55,.15));
+        {vec2 iq=vM*${(1/({1:.4,14:.4,2:.7,3:.66,4:1.3,5:.8,13:.30}[k]||1)).toFixed(3)};vec3 ik=texture2D(uInk,iq*${k===13?'.34':k===1||k===5?'.62':'1.15'}).rgb;float zn=texture2D(uMask,iq*.083+.21).b,lu=dot(outgoingLight,vec3(.3,.55,.15));
         float s=ik.r*smoothstep(.36,.56,zn)*.85+ik.r*.22;s=max(s,ik.g*smoothstep(.30,.10,lu)*smoothstep(.0,.03,lu)*(.45+.4*zn));s=max(s,ik.b*smoothstep(.12,.04,lu)*.5);
-        outgoingLight*=1.-clamp(s,0.,1.)*${k===4||k===6||k===12?'.62':'.8'};}
+        outgoingLight*=1.-clamp(s,0.,1.)*${k===14?'.30':k===4||k===6||k===12?'.62':'.8'};}
       #endif
       #if KIND!=11
         // мягкий потолок яркости: светлые стены под лампами не выгорают в белое, блики на металле остаются
@@ -113,7 +121,7 @@ export function material(kind,X,o={}){
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey=()=>'bolt'+k+(o.dyn?'d':'')+(o.lm?'l':'');
-  const sc={1:.4,2:.7,3:.66,4:1.3,5:.8,8:1.6,9:1.6,13:.30}[k];m.userData.uvScale=sc||1;
+  const sc={1:.4,14:.4,2:.7,3:.66,4:1.3,5:.8,8:1.6,9:1.6,13:.30}[k];m.userData.uvScale=sc||1;
   return m;
 }
 export function glow(mode){ // светящиеся детали: a = яркость
