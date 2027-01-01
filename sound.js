@@ -15,9 +15,9 @@ const loop=(b,to,rate=1)=>{const s=A.createBufferSource();s.buffer=b;s.loop=true
 // «пила» и «квадрат» на маленьких динамиках жужжат: вместо них волна из нескольких тихих гармоник
 const WV={};const soft=t=>WV[t]||(WV[t]=(h=>{const im=new Float32Array(h);return A.createPeriodicWave(new Float32Array(h.length),im);})(t==='square'?[0,1,0,.16,0,.05]:[0,1,.30,.12,.05,.02]));
 const osc=(t,f,to,a,b)=>{const o=A.createOscillator();if(t==='sawtooth'||t==='square')o.setPeriodicWave(soft(t));else o.type=t;o.frequency.value=f;o.connect(to);o.start(a??0);if(b)o.stop(b);return o;};
-let shakeG,jukeG,track=0,on=true;
+let shakeG,jukeG,track=3,on=true;
 // телефон глушит звук, когда игру сворачивают: будим по возвращении и по касанию
-export const wake=()=>{if(A&&A.state!=='running'&&A.state!=='closed')A.resume().catch(()=>{});};
+export const wake=()=>{if(own&&own.want&&own.el.paused)own.el.play().catch(()=>{});if(A&&A.state!=='running'&&A.state!=='closed')A.resume().catch(()=>{});};
 // на айфоне переключатель «без звука» глушит игры в браузере: просим считать нас музыкой, а с микрофоном разговором
 export const talk=m=>{try{if(navigator.audioSession)navigator.audioSession.type=m?'play-and-record':'playback';}catch(e){}};
 export const state=()=>A?A.state:'none';
@@ -30,7 +30,7 @@ function chain(raw){if(tail)try{out.disconnect(tail);}catch(e){}if(raw){out.conn
 let ir=null;function echo(){if(!ir){const L=Math.floor(A.sampleRate*1.0);ir=A.createBuffer(2,L,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let s=0;for(let i=0;i<L;i++){s+=((Math.random()*2-1)-s)*.35;d[i]=s*Math.exp(-i/L*5.2)*Math.min(1,i/700)*Math.min(1,(L-i)/2000);}}}const v=A.createConvolver();v.buffer=ir;v.connect(gain(.22,out));if(!verb)verb=A.createGain();else verb.disconnect();verb.connect(v);}
 // ── музыка: готовая запись по кругу. У автомата слышно ближе и шире, в комнатах тихо, из динамиков ──
 const SONG=[[92,32],[112,32],[70,24]].map(([b,n])=>({bpm:b,len:n*240/b})),EDGE=.25; // удары в минуту и длина петли; по краям записи запас, чтобы стык не щёлкал
-export const TITLES=['«Пыль и гамма»: Последняя смена','«Пыль и гамма»: Пинта до Сатурна','«Пыль и гамма»: Лунный блюз','клубный микс «Орбита» на весь корабль'];
+export const TITLES=['«Пыль и гамма»: Последняя смена','«Пыль и гамма»: Пинта до Сатурна','«Пыль и гамма»: Лунный блюз','клубный микс «Орбита» на весь корабль','ваша музыка на весь корабль'];
 let J=null,cur=null,load=null,songB=null,bad=0,again=0;const FAR={h:.8,w:.85,b:.75,s:.75,c:.75,g:.75,a:.65,m:.75,d:.5,n:.65,e:.8,u:.65,k:.42,q:.5,y:.75,x:0};
 function music(){const jp=pan(J,3.2,.9,true,out);farG=gain((FAR[place[0]]||.6)*.56,out);lastJ=-1;jukeG=gain(0,gain(.62,jp));jukeG.connect(farG);cur=null;}
 async function song(){const k=track;if(!A||!on||k>2||cur&&cur.k===k||load===k||now()<again)return;load=k;try{
@@ -43,20 +43,32 @@ function hush(){const c=cur;cur=null;if(!c)return;to(c.g.gain,0,.12);try{c.s.sto
 const D=new Float32Array(2048),rms=a=>{a.getFloatTimeDomainData(D);let e=0;for(const v of D)e+=v*v;return Math.sqrt(e/D.length);};let dead=0,fixes=0,clock=-1,stuck=0;
 export const level=()=>A&&A.state==='running'?20*Math.log10(rms(tapOut)+1e-9):-180;
 export const health=()=>({state:state(),level:level(),fixes,off,on,place});
-// ── клуб: свои записи (tools/club.py) идут по кругу, по часам, у обоих игроков одно и то же место. У сцены громко, к главному бару стихает, сквозь стены слышен только низ ──
-const CLUB=[128,132,138].map(b=>({bpm:b,len:48*240/b})),SET=CLUB.reduce((a,c)=>a+c.len*2,0),THRU={g:.13,c:.09,m:.12,s:.06,e:.05,q:.05};let clG=null,clF,cc=null,clL=-1,clT=0,near=0,clV=0,lastF=0,lastJ=-1,cBad=0,cAgain=0,duckK=1,clB=null,spk=0;
+// ── клуб: свои записи (tools/techno.py) идут по кругу, по часам, у обоих игроков одно и то же место. У сцены громко, к главному бару стихает, сквозь стены слышен только низ ──
+const CLUB=[126,128,131].map(b=>({bpm:b,len:48*240/b})),SET=CLUB.reduce((a,c)=>a+c.len*2,0),THRU={g:.13,c:.09,m:.12,s:.06,e:.05,q:.05};let clG=null,clF,cc=null,clL=-1,clT=0,near=0,clV=0,lastF=0,lastJ=-1,cBad=0,cAgain=0,duckK=1,clB=null,spk=0;
+// ── «Своя музыка»: файл с устройства игрока. Никуда не отправляется, лежит в памяти браузера и играет вместо клубного микса ──
+let own=null,ownF=null;export const hasOwn=()=>!!ownF;export const ownPlays=()=>!!(own&&own.want);
+export function setOwn(f){dropOwn();ownF=f||null;if(A&&clG)club();} // f: файл или null
+function dropOwn(){if(!own)return;const o=own;own=null;try{o.el.pause();o.src.disconnect();o.g.disconnect();o.el.removeAttribute('src');o.el.load();}catch(e){}URL.revokeObjectURL(o.url);}
+function mkOwn(){const el=new Audio(),url=URL.createObjectURL(ownF),g=gain(0,clF),src=A.createMediaElementSource(el),an=A.createAnalyser();an.fftSize=1024;an.smoothingTimeConstant=0;el.loop=true;el.preload='auto';el.setAttribute('playsinline','');src.connect(g);g.connect(an);own={el,url,g,src,an,d:new Uint8Array(512),want:false,b:0,hi:60,lo:0,at:-1,bad:false};
+  el.onloadedmetadata=()=>align(true);el.onerror=()=>{if(!own||own.el!==el)return;own.bad=true;own.want=false;console.warn('свой файл не играет',el.error&&el.error.code);if(onBad)onBad();};el.src=url;}
+let onBad=null;export const ownBad=f=>{onBad=f;};
+// один и тот же файл у обоих играет с одного места: считаем по часам
+function align(f){const e=own&&own.el;if(!e||!isFinite(e.duration)||e.duration<1)return;const w=(Date.now()/1000)%e.duration,d=Math.abs(e.currentTime-w);if(f||Math.min(d,e.duration-d)>.6)try{e.currentTime=w;}catch(x){}}
+function ownRun(go){if(go&&!own)mkOwn();if(!own||own.want===go)return;own.want=go;to(own.g.gain,go?.85:0,.2);const e=own.el;if(go){align(true);e.play().catch(()=>{});}else setTimeout(()=>{if(own&&own.el===e&&!own.want)e.pause();},900);}
+function ownBeat(){const o=own,n=now();if(n===o.at)return o.b;o.at=n;o.an.getByteFrequencyData(o.d);const v=(o.d[1]+o.d[2]+o.d[3])/3;o.hi=Math.max(v,o.hi-(o.hi-o.lo)*.004-.01);o.lo=Math.min(v,o.lo+(o.hi-o.lo)*.01+.01);return o.b=Math.max(0,Math.min(1,(v-o.lo)/Math.max(18,o.hi-o.lo)*1.5-.5));}
 const spin=()=>{let u=(Date.now()/1000)%SET;for(let k=0;k<3;k++){const l=CLUB[k].len*2;if(u<l)return{k,at:u%CLUB[k].len};u-=l;}return{k:0,at:0};};
 async function deck(k){if(clL>=0||now()<cAgain)return;clL=k;try{if(!clB||clB.k!==k){clB=null;const n=`tex/club${k}.mp3`,v=(window.TEXV||{})[n],r=await fetch(v?n+'?v='+v:n);if(!r.ok)throw Error(r.status);const d=await r.arrayBuffer();clB={k,b:await new Promise((ok,no)=>{const q=A.decodeAudioData(d,ok,no);if(q&&q.catch)q.catch(no);})};}
     clL=-1;const P=spin();if(P.k!==k||clT<.004){return;}eject();const s=A.createBufferSource(),g=A.createGain(),t=now()+.03,C=CLUB[k];s.buffer=clB.b;s.loop=true;s.loopStart=EDGE;s.loopEnd=EDGE+C.len;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.5);s.connect(g);g.connect(clF);s.start(t,EDGE+P.at);cc={k,s,g,t0:t-P.at};cBad=0;
   }catch(e){clL=-1;cAgain=now()+Math.min(30,3*++cBad);console.warn('клубная музыка не загрузилась',e);}}
 function eject(){const c=cc;cc=null;if(!c)return;to(c.g.gain,0,.15);try{c.s.stop(now()+1);}catch(e){}}
 // z: помещение, x y z камеры: насколько мы в клубе (0..1) и как громко его слышно
-function club(){const p=place[0]==='r'?'w':place[0],u=p==='w'?1:p==='h'?Math.max(0,Math.min(1,(P0[2]-1.6)/5.6)):0;near=u*u*(3-2*u);const all=track===3,lv=!on?0:all?Math.max(near,(FAR[p]||.6)*.62):p==='w'||p==='h'?Math.max(near,p==='h'?.05:0):THRU[p]||0,open=all||p==='w'?1:p==='h'?near:0,q=duckK*(now()<spk?.45:1),cv=lv*q*.80*Math.min(1,1.05/vol); // говорит второй игрок: музыка тише
+function club(){const p=place[0]==='r'?'w':place[0],u=p==='w'?1:p==='h'?Math.max(0,Math.min(1,(P0[2]-1.6)/5.6)):0;near=u*u*(3-2*u);const all=track>=3,lv=!on?0:all?Math.max(near,(FAR[p]||.6)*.62):p==='w'||p==='h'?Math.max(near,p==='h'?.05:0):THRU[p]||0,open=all||p==='w'?1:p==='h'?near:0,q=duckK*(now()<spk?.45:1),cv=lv*q*.80*Math.min(1,1.05/vol); // говорит второй игрок: музыка тише
   clT=lv;if(Math.abs(cv-clV)>.004||clV&&!cv){clV=cv;to(clG.gain,cv,.22);}const f=open>.98?18000:240*Math.pow(75,open),j=on&&!all?(1-near)*q:0;if(Math.abs(f/lastF-1)>.02||!lastF){lastF=f;to(clF.frequency,f,.2);}if(Math.abs(j-lastJ)>.004||j!==lastJ&&(!j||j===1)){lastJ=j;to(jukeG.gain,j,.25);} // пишем, только когда изменилось: иначе слышен треск
   
+  if(track===4&&ownF&&!(own&&own.bad)){if(cc)eject();ownRun(lv>.004);return;}if(own&&own.want)ownRun(false);
   if(lv>.004){const k=spin().k;if(!cc||cc.k!==k)deck(k);}else if(cc&&p!=='w'&&p!=='h')eject();}
 export const inClub=()=>on?near:0;
-function guard(){if(document.hidden)return;if(A.state!=='running'){wake();return;}const n=now();if(n===clock){if(++stuck>1){stuck=0;A.suspend().then(()=>A.resume()).catch(()=>{});}}else stuck=0;clock=n;if(on&&!cur)song();
+function guard(){if(document.hidden)return;if(A.state!=='running'){wake();return;}const n=now();if(n===clock){if(++stuck>1){stuck=0;A.suspend().then(()=>A.resume()).catch(()=>{});}}else stuck=0;clock=n;if(own&&own.want){if(own.el.paused)own.el.play().catch(()=>{});else align(false);}if(on&&!cur)song();
   const a=rms(tapIn),b=rms(tapOut),bad=!isFinite(a)||!isFinite(b);if(bad||a>1e-3&&b<1e-6){if(bad||++dead>1){dead=0;fixes++;if(bad){echo();try{jukeG.disconnect();}catch(e){}hush();music();song();}chain(fixes>3);}}else dead=0;}
 export function start(M){
   if(A){A.resume();return;}talk(false);const AC=window.AudioContext||window.webkitAudioContext;
@@ -80,9 +92,9 @@ export function stepSound(grate,v=1){if(!A)return;const t=now();thud(t,.075*v,gr
 export function click(){if(!A)return;beep(now(),660,620,.05,.09,'sine',sfx);}
 
 // удар: 1 в долю, дальше спадает. В клубе по клубной бочке, иначе по автомату
-export const beat=()=>{if(!A||!on)return 0;const c=cc&&(near>.5||track===3)?cc:cur;return c?Math.max(0,1-(((now()-c.t0)*(c===cc?CLUB:SONG)[c.k].bpm/60)%1)*2.5):0;};
-export const clubBeat=()=>A&&on&&cc?[Math.max(0,1-(((now()-cc.t0)*CLUB[cc.k].bpm/60)%1)*2.2),(now()-cc.t0)/(240/CLUB[cc.k].bpm)%48,CLUB[cc.k].bpm]:null;
-export function juke(o,k){const was=on,wk=track;on=o;track=k;if(!A)return;if(clG)club();if(!o||k===3){hush();if(!o)eject();return;}if(!was||wk!==k){again=0;song();}}
+export const beat=()=>{if(!A||!on)return 0;if(ownPlays())return ownBeat();const c=cc&&(near>.5||track>=3)?cc:cur;return c?Math.max(0,1-(((now()-c.t0)*(c===cc?CLUB:SONG)[c.k].bpm/60)%1)*2.5):0;};
+export const clubBeat=()=>A&&on&&ownPlays()?[ownBeat(),20,126]:A&&on&&cc?[Math.max(0,1-(((now()-cc.t0)*CLUB[cc.k].bpm/60)%1)*2.2),(now()-cc.t0)/(240/CLUB[cc.k].bpm)%48,CLUB[cc.k].bpm]:null;
+export function juke(o,k){const was=on,wk=track;on=o;track=k;if(!A)return;if(clG)club();if(!o||k>=3){hush();if(!o)eject();return;}if(!was||wk!==k){again=0;song();}}
 let off=false;export function mute(m){off=!!m;if(A)main.gain.setTargetAtTime(m?0:vol,now(),.03);}
 // привет при входе: короткий корабельный колокол, чтобы сразу было понятно, что звук есть
 export async function hello(){wake();for(let i=0;i<20&&A.state!=='running';i++)await new Promise(r=>setTimeout(r,150));if(A.state!=='running'||off)return;const t=now()+.15,o=gain(.5,main);thud(t,.5,900,.4,.7,o);for(const[k,f]of[[.18,523],[.36,659],[.54,988]])for(const[m,a,d]of[[1,.34,1.5],[2.01,.13,.9],[3.02,.05,.5]])beep(t+k,f*m,f*m,a,d,'sine',o);setTimeout(()=>o.disconnect(),3500);}
