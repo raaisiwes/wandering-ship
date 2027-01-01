@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 // обычные материалы на краях блестящих шаров дают цвет чуть меньше нуля или слишком яркую точку: обрезаем сразу
 THREE.ShaderChunk.opaque_fragment+='\n{vec3 q=gl_FragColor.rgb;gl_FragColor.rgb=vec3(q.r>0.?min(q.r,64.):0.,q.g>0.?min(q.g,64.):0.,q.b>0.?min(q.b,64.):0.);}\n';
-export const U={uArA:{value:new THREE.Color(.30,.30,.36)},uArS:{value:new THREE.Color(1.1,1,.88)},uArD:{value:new THREE.Vector3(-.46,.60,.65).normalize()},uArT:{value:new THREE.Color(1,1,1)},uArG:{value:new THREE.Color(1,1,1)},uTime:{value:0},uShake:{value:0},uA:{value:1},uB:{value:1},uLMB:{value:null},uAmb:{value:new THREE.Color(.34,.27,.24)},uJ:{value:1},uBeat:{value:0},uClub:{value:0},uFan:{value:0},uFan2:{value:0},uHL:{value:[0,1].map(()=>new THREE.Vector4(0,0,0,0))},uHD:{value:[0,1].map(()=>new THREE.Vector4(0,0,-1,0))}}; // uAr*: арена (рассеянный свет, солнце, откуда оно, оттенок света, цвет песка). uHL, uHD: лучи двух машин: место и сила, направление и дальний свет
+export const U={uArA:{value:new THREE.Color(.30,.30,.36)},uArS:{value:new THREE.Color(1.1,1,.88)},uArD:{value:new THREE.Vector3(-.46,.60,.65).normalize()},uArT:{value:new THREE.Color(1,1,1)},uArG:{value:new THREE.Color(1,1,1)},uTime:{value:0},uShake:{value:0},uHs:{value:new THREE.Vector2(1,0)},uA:{value:1},uB:{value:1},uLMB:{value:null},uAmb:{value:new THREE.Color(.34,.27,.24)},uJ:{value:1},uBeat:{value:0},uClub:{value:0},uFan:{value:0},uFan2:{value:0},uHL:{value:[0,1].map(()=>new THREE.Vector4(0,0,0,0))},uHD:{value:[0,1].map(()=>new THREE.Vector4(0,0,-1,0))}}; // uAr*: арена (рассеянный свет, солнце, откуда оно, оттенок света, цвет песка). uHL, uHD: лучи двух машин: место и сила, направление и дальний свет
 // Защита от «не чисел»: одного такого пикселя хватает, чтобы свечение залило чёрным пол-экрана.
 // На краях треугольников со сглаживанием величины чуть вылезают за 0..1, и pow от -0.0001 на многих видеокартах даёт NaN.
 export const SAFE=`float pw(float a,float b){return a>0.?pow(a,b):0.;}vec3 pw(vec3 a,vec3 b){return vec3(pw(a.x,b.x),pw(a.y,b.y),pw(a.z,b.z));}
@@ -27,7 +27,7 @@ export function material(kind,X,o={}){
   if(k===8||k===9)Object.assign(p,{map:k===8?X.grate:X.chain,side:THREE.DoubleSide});
   if(k===10)Object.assign(p,{map:kind==='decal'?X.decals:kind==='decal6'?X.photos:X['decals'+kind[5]],transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   if(o.lm)Object.assign(p,{lightMap:o.lm});
-  const m=new THREE.MeshStandardMaterial(p);if(k===8||k===9){if(o.a2c)m.alphaToCoverage=true;else m.alphaTest=.42;}
+  const m=new THREE.MeshStandardMaterial(p);if(k===8||k===9){m.alphaToCoverage=true;}
   if(p.normalMap)m.normalScale.setScalar(k===5?1.3:k===4||k===13?1.2:1);
   m.defines={...m.defines,KIND:k};if(o.dyn)m.defines.DYN=1;if(o.dl)m.defines.DLIGHT=1;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{uMask:{value:X.hull_mask},uInk:{value:X.ink}},o.lmb?{uLMB:o.lmb}:{});
@@ -43,8 +43,8 @@ export function material(kind,X,o={}){
         w4=instanceMatrix*w4;
       #endif
       vW=(modelMatrix*w4).xyz;vM=uv;vNW=normal;`);
-    s.fragmentShader=SAFE+'varying vec3 vW;varying vec2 vM;varying vec3 vNW;uniform sampler2D uMask,uLMB,uInk;uniform vec4 uHL[2],uHD[2];\nvec3 beamL(vec3 n){vec3 o=vec3(0.);for(int i=0;i<2;i++){float k=uHL[i].w;if(k<=0.)continue;vec3 d=vW-uHL[i].xyz;float l=length(d);d/=max(l,.01);vec3 f=uHD[i].xyz,r=nz(cross(f,vec3(0.,1.,0.)));float z=dot(d,f);if(z<.2)continue;float x=dot(d,r)/z,y=(d.y-f.y*z)/z,hi=uHD[i].w;float c=exp(-x*x*(5.-2.*hi))*smoothstep(.05+.35*hi,-.02+.05*hi,y)*smoothstep(-.75,-.12,y)+hi*.9*exp(-(x*x+y*y)*26.);o+=vec3(1.,.86,.62)*k*c*(.25+.75*max(0.,dot(n,-d)))*2600./(95.+l*l);}return o;}\nuniform float uA,uB,uTime,uFan,uFan2,uClub;uniform vec3 uAmb,uArA,uArS,uArD,uArT,uArG;float gLm=1.;float fanS(vec2 c,float an){vec2 d=vW.xz-c;float l=length(d),r=l*.67/(7.72-vW.y),b=smoothstep(-.25,.8,cos(5.*(atan(d.y,d.x+step(l,1e-4))+an)));return 1.-.42*b*smoothstep(1.36,1.1,r)*smoothstep(.1,.24,r)/(1.+l*l*.035);}float gR=.8,gMt=0.;\nvec3 boxFix(vec3 d){if(abs(vW.x)>12.2||abs(vW.z)>8.1||vW.y<-.8)return d;d+=step(abs(d),vec3(1e-4))*2e-4;vec3 a=(vec3(12.,8.,8.)-vW)/d,b=(vec3(-12.,0.,-8.5)-vW)/d,m=max(a,b);return vW+d*min(m.x,min(m.y,m.z))-vec3(0.,3.,0.);}\n'+s.fragmentShader
-    .replace('#include <envmap_physical_pars_fragment>',boxProj)
+    s.fragmentShader=SAFE+'varying vec3 vW;varying vec2 vM;varying vec3 vNW;uniform sampler2D uMask,uLMB,uInk;uniform vec2 uHs;uniform vec4 uHL[2],uHD[2];\nvec3 beamL(vec3 n){vec3 o=vec3(0.);for(int i=0;i<2;i++){float k=uHL[i].w;if(k<=0.)continue;vec3 d=vW-uHL[i].xyz;float l=length(d);d/=max(l,.01);vec3 f=uHD[i].xyz,r=nz(cross(f,vec3(0.,1.,0.)));float z=dot(d,f);if(z<.2)continue;float x=dot(d,r)/z,y=(d.y-f.y*z)/z,hi=uHD[i].w;float c=exp(-x*x*(5.-2.*hi))*smoothstep(.05+.35*hi,-.02+.05*hi,y)*smoothstep(-.75,-.12,y)+hi*.9*exp(-(x*x+y*y)*26.);o+=vec3(1.,.86,.62)*k*c*(.25+.75*max(0.,dot(n,-d)))*2600./(95.+l*l);}return o;}\nuniform float uA,uB,uTime,uFan,uFan2,uClub;uniform vec3 uAmb,uArA,uArS,uArD,uArT,uArG;float gLm=1.;float fanS(vec2 c,float an){vec2 d=vW.xz-c;float l=length(d),r=l*.67/(7.72-vW.y),b=smoothstep(-.25,.8,cos(5.*(atan(d.y,d.x+step(l,1e-4))+an)));return 1.-.42*b*smoothstep(1.36,1.1,r)*smoothstep(.1,.24,r)/(1.+l*l*.035);}float gR=.8,gMt=0.;\nvec3 boxFix(vec3 d){if(abs(vW.x)>12.2||abs(vW.z)>8.1||vW.y<-.8)return d;d+=step(abs(d),vec3(1e-4))*2e-4;vec3 a=(vec3(12.,8.,8.)-vW)/d,b=(vec3(-12.,0.,-8.5)-vW)/d,m=max(a,b);return vW+d*min(m.x,min(m.y,m.z))-vec3(0.,3.,0.);}\n'+s.fragmentShader
+    .replace('#include <envmap_physical_pars_fragment>',boxProj).replace('#include <alphatest_fragment>',(k===8||k===9?'if(uHs.x>.5&&diffuseColor.a<.04+.92*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uHs.y*.618034))discard;\n':'')+'#include <alphatest_fragment>') // сетка без сглаживания: прозрачность набирается за несколько кадров
     .replace('#include <color_fragment>','').replace('#include <map_fragment>',`
       #if defined(USE_COLOR_ALPHA)
         vec3 tint=pw(vColor.rgb,vec3(2.2));float ca=vColor.a;
@@ -132,7 +132,7 @@ export function glow(mode){ // светящиеся детали: a = яркос
     gl_FragColor=vec4(c,1.);}`});
 }
 // экраны: картинка со второго листа светится сама, по ней бегут строки
-export function screenMat(map,lines=true){return new THREE.ShaderMaterial({uniforms:{...U,map:{value:map}},vertexShader:SAFE+'varying vec2 vU;varying vec3 vP;void main(){vU=uv;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:SAFE+`uniform sampler2D map;uniform float uA,uTime;varying vec2 vU;varying vec3 vP;void main(){vec2 u=vU;vec4 t=texture2D(map,u);${lines?'float l=.82+.18*sin(vP.y*900.);float r=smoothstep(.06,.0,abs(fract(vP.y*1.3+uTime*.22)-.5));':'float l=.8,r=0.;if(t.a<.1)discard;'}gl_FragColor=vec4(pw(t.rgb,vec3(1.15))*(1.5*l+.5*r)*uA+.01,1.);}`});}
+export function screenMat(map,lines=true){return new THREE.ShaderMaterial({uniforms:{...U,map:{value:map}},vertexShader:SAFE+'varying vec2 vU;varying vec3 vP;void main(){vU=uv;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:SAFE+`uniform sampler2D map;uniform float uA,uTime;varying vec2 vU;varying vec3 vP;void main(){vec2 u=vU;vec4 t=texture2D(map,u);${lines?'float l=.82+.18*sin(vP.y*900.)*(1.-smoothstep(.9,2.6,fwidth(vP.y*900.)));float r=smoothstep(.06,.0,abs(fract(vP.y*1.3+uTime*.22)-.5));':'float l=.8,r=0.;if(t.a<.1)discard;'}gl_FragColor=vec4(pw(t.rgb,vec3(1.15))*(1.5*l+.5*r)*uA+.01,1.);}`});}
 // «Только космос», три прохода по одному стеклу. markMat: помечает точки, где стекло ничем не заслонено. voidMat: в помеченных точках стирает
 // всё, что нарисовано за окном (глубина на бесконечность), небо рисуется следом. shutMat: глубина возвращается на стекло
 export const markMat=()=>new THREE.ShaderMaterial({colorWrite:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp,vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.);}'});
@@ -158,24 +158,45 @@ export function cone(r0,r1,h,c,k){const g=new THREE.CylinderGeometry(r0,r1,h,28,
   #endif
   vec4 w=m*vec4(position,1.);vN=nz(mat3(m)*normal);vV=nz(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:SAFE+'varying vec2 vU;varying vec3 vN,vV;uniform vec3 uC;uniform float uA;void main(){float f=pw(abs(dot(nz(vN),nz(vV))),2.2);gl_FragColor=vec4(uC*f*pw(vU.y,1.7)*uA,1.);}'})];}
 
-export const FINAL={uniforms:{uDim:{value:1},tDiffuse:{value:null},tDepth:{value:null},uEdge:{value:1},uF:{value:800},uFx:{value:new THREE.Vector4()},uWarm:{value:new THREE.Vector4()},uTip:{value:new THREE.Vector4()},uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uFade:{value:1},uZ:{value:1},uFog:{value:new THREE.Vector4(0,0,0,0)}},vertexShader:SAFE+'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:SAFE+`uniform sampler2D tDiffuse,tDepth;uniform float uDim,uT,uFade,uEdge,uF,uZ;uniform vec4 uFx,uWarm,uFog,uTip;uniform vec2 uRes;varying vec2 vU;
+// Цвет кадра: контуры тушью, тени в углах, свечение, настроение корабля. Итог уже в цветах экрана, в прозрачности лежит 1/расстояние
+export const GRADE={uniforms:{uDim:{value:1},tDiffuse:{value:null},tDepth:{value:null},tB:{value:null},uBl:{value:.2},uAO:{value:0},uGl:{value:0},uSt:{value:0},uUp:{value:new THREE.Vector3(0,1,0)},uN:{value:0},uJ:{value:new THREE.Vector2()},uP:{value:new THREE.Vector2(1,1)},uEdge:{value:1},uF:{value:800},uFx:{value:new THREE.Vector4()},uWarm:{value:new THREE.Vector4()},uTip:{value:new THREE.Vector4()},uT:{value:0},uRes:{value:new THREE.Vector2(1,1)},uFade:{value:1},uZ:{value:1},uFog:{value:new THREE.Vector4(0,0,0,0)}},
+  fragmentShader:`uniform sampler2D tDiffuse,tDepth,tB;uniform float uDim,uEdge,uF,uZ,uBl,uAO,uN,uT,uGl,uSt;uniform vec3 uUp;uniform vec4 uFx,uWarm,uFog,uTip;uniform vec2 uRes,uP;varying vec2 vU;
   vec3 aces(vec3 c){mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);c=a*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(b*c,0.,1.);}
-  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-  // контуры тушью: на плоскости 1/z линейна по экрану, поэтому вторая разность не ноль только на сгибах и силуэтах
   float iz(vec2 u){return (1.0000545-texture2D(tDepth,u).r)*16.6667;}
-  float ink(vec2 u){float w=max(1.,uRes.y/820.);vec2 p=w/uRes;float c=iz(u),l=iz(u-vec2(p.x,0.)),r=iz(u+vec2(p.x,0.)),t=iz(u+vec2(0.,p.y)),b=iz(u-vec2(0.,p.y));float m=max(c,max(max(l,r),max(t,b)));if(m<.012*uZ)return 0.;
-    float e=(abs(l+r-2.*c)+abs(t+b-2.*c))/m*uF/w,z=uZ/m;float n=.62+.38*sin(u.x*uRes.x*.021+sin(u.y*uRes.y*.017)*2.);
-    return max(smoothstep(.55,1.9,e)*smoothstep(13.,3.5,z)*n*.75,smoothstep(14.,60.,e)*smoothstep(44.,12.,z)*(.55+.45*n));}
-  // uFx: x качание, y сдвиг цвета, z сила линзы, w вспышка; uWarm: цвет и сила виньетки
-  void main(){vec2 v=vU;float raw=smoothstep(-2.,-6.,texture2D(tDiffuse,vU).a);if(uFx.x>0.)v+=vec2(sin(uT*1.7+v.y*5.),cos(uT*1.3+v.x*4.))*.011*uFx.x;float dk=uTip.x,hk=uTip.y,tt=uTip.z; // хмель и дым: картинка плывёт и дышит
-    if(dk+hk>.004){v+=vec2(sin(tt*.9+v.y*4.2)+.5*sin(tt*1.7+v.y*9.),cos(tt*.7+v.x*3.6)+.5*sin(tt*1.3+v.x*8.))*(.0062*dk+.0045*hk);vec2 q=v-.5;v=.5+q*(1.-.030*dk-.035*hk*(1.+.6*sin(tt*.5)));}
-    vec2 d=v-.5;float r=dot(d,d);if(uFx.z>0.){v-=d*uFx.z*.35*(1.-smoothstep(0.,.35,r));d=v-.5;}vec2 o=d*(r*.006+uFx.y*.012);vec3 c=ok(vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b));if(c.r+c.g+c.b==0.)c=ok(texture2D(tDiffuse,v+2./uRes).rgb);
-    vec3 c0=c;if(uEdge>0.)c*=1.-ink(v)*uEdge*.88*(1.-smoothstep(1.2,3.5,max(c.r,max(c.g,c.b))));
-    if(uFog.w>0.){float q=iz(v);if(q>.0012){float a=1.-exp(-uFog.w/q);c=mix(c,uFog.rgb,a*a);}} // дымка планеты: чем дальше, тем синее; небо её не получает
-    if(uFx.y>0.){float a=uFx.y*sin(uT*.8)*1.2;vec3 k=vec3(.57735);c=ok(c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a)));}if(dk>.004){vec2 o2=vec2(cos(tt*.6),.45*sin(tt*.9))*(.004+.020*dk)*(.6+.4*sin(tt*.43));vec3 b=ok(texture2D(tDiffuse,v+o2).rgb),e=ok(texture2D(tDiffuse,v-o2*.6).rgb);c=mix(c,b*.62+e*.38,min(.62,.25+.45*dk)*min(1.,dk*4.));} // в глазах двоится
-    if(hk>.004){vec3 s=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785+tt*.15;s+=ok(texture2D(tDiffuse,v+vec2(cos(a),sin(a)*1.6)*(.006+.012*hk)*(1.+float(i-(i/2)*2)*1.4)).rgb);}s*=.125;c=mix(c,s,.34*hk)+min(s,vec3(1.6))*.38*hk;float a=.42*hk*sin(tt*.37)+.5*hk*(r*1.6)*sin(tt*.6+r*14.);vec3 k=vec3(.57735);c=ok(c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a)));float l=dot(c,vec3(.3,.59,.11));c=max(vec3(0.),mix(vec3(l),c,1.+.35*hk));
-      float w=sin(v.x*5.+tt*.3+sin(v.y*6.-tt*.25)*1.6)*.5+.5;c+=vec3(.075,.060,.110)*hk*w*smoothstep(.02,.30,r);} // мягкий ореол, переливы, дымка по краям
+  vec3 at(vec2 u,float q){return vec3((u*2.-1.)*uP,-1.)/max(q,1e-4);}
+  void main(){vec2 v=vU;vec4 t0=texture2D(tDiffuse,v);float raw=smoothstep(-2.,-6.,t0.a),dk=uTip.x,hk=uTip.y,tt=uTip.z;vec2 d=v-.5;float r=dot(d,d);vec3 c=ok(t0.rgb);if(c.r+c.g+c.b==0.)c=ok(texture2D(tDiffuse,v+2./uRes).rgb);
+    vec3 c0=c;
+    // контуры: на плоскости 1/z линейна по экрану, поэтому вторая разность не ноль только на сгибах и силуэтах
+    float w=max(1.,uRes.y/820.);vec2 p=w/uRes;float q=iz(v),ql=iz(v-vec2(p.x,0.)),qr=iz(v+vec2(p.x,0.)),qt=iz(v+vec2(0.,p.y)),qb=iz(v-vec2(0.,p.y)),m=max(q,max(max(ql,qr),max(qt,qb)));
+    float hi=max(c.r,max(c.g,c.b));
+    float fr=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uN,vec2(.06711056,.00583715))));vec3 P=at(v,q),X=abs(qr-q)<abs(ql-q)?at(v+vec2(p.x,0.),qr)-P:P-at(v-vec2(p.x,0.),ql),Y=abs(qt-q)<abs(qb-q)?at(v+vec2(0.,p.y),qt)-P:P-at(v-vec2(0.,p.y),qb),n=nz(cross(X,Y));
+    if(uAO>.5&&q>.06&&hi<1.5){ // тени в углах и под ногами: пробы вокруг точки, каждый кадр повёрнуты иначе
+      float R=.42*uZ,px=min(R*uF*q,uRes.y*.16),f=fr,o=0.;
+      if(px>2.){for(float i=0.;i<12.;i++){if(i>=uAO)break;float k=(i+f)/uAO,a=6.2832*(i*.618034*1.+f+k*2.);vec2 u=v+vec2(cos(a),sin(a))*px*(.08+.92*k)/uRes;vec3 e=at(u,iz(u))-P;float l=dot(e,e);o+=max(0.,dot(e,n)-.012-.004/q)/(l+.004)*smoothstep(R*R,0.,l);}
+        o=min(1.,o*R*2.1/uAO);c*=1.-o*.62*smoothstep(.06,.12,q)*(1.-smoothstep(.7,1.5,hi))*(1.-raw);}}
+    if(uGl>0.&&q>.045&&q<2.5){float fl=smoothstep(.955,.985,dot(n,uUp))*(1.-raw); // натёртый пол: в нём видно неон, людей и мебель
+      if(fl>0.){vec3 V0=normalize(P);float cs=max(0.,-dot(V0,uUp));float a=6.2832*fract(fr*7.31+.37),e=fr*fr*.030;vec3 N=normalize(uUp+vec3(cos(a),0.,sin(a))*e),R=reflect(V0,N),s=vec3(0.);float L=mix(3.,11.,smoothstep(.8,.1,cs)),hit=0.,t0r=0.;
+        for(float i=0.;i<24.;i++){if(i>=uSt)break;float t=.05+L*pow((i+fr)/uSt,1.7);vec3 Q=P+R*t;if(Q.z>-.05)break;vec2 u=Q.xy/(-Q.z*uP)*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;float zs=1./max(iz(u),1e-4),dz=-Q.z-zs;
+          if(dz>0.&&dz<.10+(t-t0r)*1.15){float lo=t0r,hh=t;for(int j=0;j<4;j++){float mm=(lo+hh)*.5;vec3 W=P+R*mm;vec2 y=W.xy/(-W.z*uP)*.5+.5;if(-W.z>1./max(iz(y),1e-4))hh=mm;else lo=mm;}Q=P+R*hh;u=Q.xy/(-Q.z*uP)*.5+.5;vec2 g=smoothstep(vec2(0.),vec2(.10),u)*smoothstep(vec2(0.),vec2(.10),1.-u);s=min(ok(texture2D(tDiffuse,u).rgb),vec3(6.));hit=g.x*g.y*smoothstep(L*1.05,L*.55,t);break;}t0r=t;}
+        float F=.07+.62*pow(1.-cs,3.);c=c*(1.-F*.45*fl*uGl*hit)+s*hit*F*fl*uGl;}}
+    c+=ok(texture2D(tB,v).rgb)*uBl;
+    if(uEdge>0.&&m>=.012*uZ){float e=(abs(ql+qr-2.*q)+abs(qt+qb-2.*q))/m*uF/w,z=uZ/m,n=.82+.18*sin(v.x*17.+sin(v.y*13.)*2.);
+      c*=1.-max(smoothstep(.55,1.9,e)*smoothstep(13.,3.5,z)*n*.72,smoothstep(14.,60.,e)*smoothstep(44.,12.,z)*(.55+.45*n))*uEdge*.88*(1.-smoothstep(1.2,3.5,max(c.r,max(c.g,c.b))));}
+    if(uFog.w>0.&&q>.0012){float a=1.-exp(-uFog.w/q);c=mix(c,uFog.rgb,a*a);} // дымка планеты: чем дальше, тем синее; небо её не получает
+    if(uFx.y>0.){float a=uFx.y*sin(uT*.8)*1.2;vec3 k=vec3(.57735);c=ok(c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a)));}
+    if(hk>.004){float a=.42*hk*sin(tt*.37)+.5*hk*(r*1.6)*sin(tt*.6+r*14.);vec3 k=vec3(.57735);c=ok(c*cos(a)+cross(k,c)*sin(a)+k*dot(k,c)*(1.-cos(a)));float l=dot(c,vec3(.3,.59,.11));c=max(vec3(0.),mix(vec3(l),c,1.+.35*hk));
+      float y=sin(v.x*5.+tt*.3+sin(v.y*6.-tt*.25)*1.6)*.5+.5;c+=vec3(.075,.060,.110)*hk*y*smoothstep(.02,.30,r);} // накурено: переливы и дымка по краям
     c+=c*uFx.w;if(dk>.004)c*=1.-.55*dk*smoothstep(.10,.50,r);c=mix(c,uWarm.rgb*(dot(c,vec3(.4))+.03),uWarm.a*smoothstep(.04,.42,r));c*=1.-r*.75;{float m=max(c.r,max(c.g,c.b)),l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,mix(.76,1.06,smoothstep(.5,2.,m))*mix(.84,1.,uDim));}{float m=max(c.r,max(c.g,c.b));c*=mix(.80-.24*smoothstep(.05,.45,m)*(1.-.7*smoothstep(1.1,2.4,m)),1.,uDim);}c=aces(c*1.12); // на борту полумрак: светлые стены и мебель гаснут сильнее, неон почти не трогаем
-    c=c*c*(3.-2.*c)*.16+c*.84;c=pw(c,vec3(1./2.2));c+=(h(vU*uRes+fract(uT)*61.)-.5)*.022;// холст мастерской в режиме рисования идёт на экран своим цветом, без настроения корабля
-    if(raw>0.)c=mix(c,pw(clamp(c0,0.,1.),vec3(1./2.2)),raw);gl_FragColor=vec4(c*uFade,1.);}`};
+    c=c*c*(3.-2.*c)*.16+c*.84;c=pw(c,vec3(1./2.2));// холст мастерской в режиме рисования идёт на экран своим цветом, без настроения корабля
+    if(raw>0.)c=mix(c,pw(clamp(c0,0.,1.),vec3(1./2.2)),raw);gl_FragColor=vec4(c,m);}`};
+// Последний шаг, уже в точках экрана: резкость, хмель и дым (всё, что двигает картинку), едва заметное зерно, затемнение.
+// uFx: x качание, y сдвиг цвета, z сила линзы, w вспышка; uTip: хмель, дым, время
+export const SCREEN={fragmentShader:`uniform sampler2D tH;uniform vec2 uO;uniform float uSh,uT,uFade;uniform vec4 uFx,uTip;varying vec2 vU;
+  float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+  void main(){vec2 v=vU;float dk=uTip.x,hk=uTip.y,tt=uTip.z;if(uFx.x>0.)v+=vec2(sin(uT*1.7+v.y*5.),cos(uT*1.3+v.x*4.))*.011*uFx.x;
+    if(dk+hk>.004){v+=vec2(sin(tt*.9+v.y*4.2)+.5*sin(tt*1.7+v.y*9.),cos(tt*.7+v.x*3.6)+.5*sin(tt*1.3+v.x*8.))*(.0062*dk+.0045*hk);vec2 q=v-.5;v=.5+q*(1.-.030*dk-.035*hk*(1.+.6*sin(tt*.5)));}
+    vec2 d=v-.5,p=1./uO;float r=dot(d,d);if(uFx.z>0.){v-=d*uFx.z*.35*(1.-smoothstep(0.,.35,r));d=v-.5;}vec2 o=d*(r*.0035+uFx.y*.012);vec3 c=texture2D(tH,v).rgb;c.r=texture2D(tH,v+o).r;c.b=texture2D(tH,v-o).b;
+    vec3 a=texture2D(tH,v+vec2(p.x,0.)).rgb,b=texture2D(tH,v-vec2(p.x,0.)).rgb,e=texture2D(tH,v+vec2(0.,p.y)).rgb,f=texture2D(tH,v-vec2(0.,p.y)).rgb,lo=min(c,min(min(a,b),min(e,f))),hi=max(c,max(max(a,b),max(e,f)));c=clamp(c+(c*4.-a-b-e-f)*uSh*.5,lo,hi);
+    if(dk>.004){vec2 o2=vec2(cos(tt*.6),.45*sin(tt*.9))*(.004+.020*dk)*(.6+.4*sin(tt*.43));c=mix(c,texture2D(tH,v+o2).rgb*.62+texture2D(tH,v-o2*.6).rgb*.38,min(.62,.25+.45*dk)*min(1.,dk*4.));} // в глазах двоится
+    if(hk>.004){vec3 s=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785+tt*.15;s+=texture2D(tH,v+vec2(cos(a),sin(a)*1.6)*(.006+.012*hk)*(1.+float(i-(i/2)*2)*1.4)).rgb;}s*=.125;c=mix(c,s,.34*hk)+s*s*.30*hk;} // мягкий ореол
+    c+=(h(gl_FragCoord.xy+fract(uT)*617.)-.5)*.009;gl_FragColor=vec4(c*uFade,1.);}`};

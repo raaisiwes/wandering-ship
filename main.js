@@ -1,12 +1,8 @@
-import {Tipsy} from './tipsy.js';import * as THREE from 'three';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {Tipsy} from './tipsy.js';import {Post} from './post.js';import * as THREE from 'three';
 import {build} from './ship.js';
 import LAY from './layout.js';
 import {Studio} from './atelier.js';
-import {U,inkTex,material,glow,signMat,screenMat,steam,dust,cone,FINAL,SAFE,voidMat,markMat,shutMat} from './look.js';
+import {U,inkTex,material,glow,signMat,screenMat,steam,dust,cone,SAFE,voidMat,markMat,shutMat} from './look.js';
 import {space,paneMat,FLY} from './space.js';import {Helm} from './helm.js';import {Jobs} from './jobs.js';import {ShipMap} from './travel.js';import {Cafe} from './cafe.js';import {Fang,FANGSEAT} from './fang.js';import {Top,HOOKAH} from './top.js';import {Eclipse,ECLSEAT} from './eclipse.js';import {StageShow} from './stageshow.js';import {Walker,EYE} from './walk.js';
 import {Combat} from './combat.js';
 import {friend,FINE,SUITS,HERO,GUY,body,setFloor} from './friend.js';import {loadHero,heroReady,loadMoves,setLights} from './hero.js';import {Feel} from './feel.js';import {prop,SMOKE} from './props.js';
@@ -111,21 +107,20 @@ function reflections(W,lm,pos,sky){
 }
 
 // ───────────── кадр ─────────────
-let comp,bloom,fin,pass,front=null,PR=1,frames=0,slow=0,tq=0,tried=null;
-// качество: [сколько пикселей считать, млн; свечение; сглаживание]. Начинаем со среднего и подстраиваемся под видеокарту вниз и вверх
-const LEVELS=[[3.6,1,4],[2.2,1,4],[1.6,1,4],[1.15,1,4],[.85,0,4],[.6,0,2],[.42,0,0]];const LV0=()=>Q.has('lv')?+Q.get('lv'):gfx?[0,4,2,0][gfx]:Math.max(low?2:1,Math.min(5,LS.get('lv',0)|0));let lvl=LV0(),hold=0,calmT=0,upAt=12;
-function pipeline(){
-  const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,stencilBuffer:true});rt.depthTexture=new THREE.DepthTexture(4,4,THREE.UnsignedInt248Type);rt.depthTexture.format=THREE.DepthStencilFormat;comp=new EffectComposer(renderer,rt);comp.addPass(pass=new RenderPass(scene,cam));bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.62,.95);const hp=bloom.materialHighPassFilter,q='vec4 texel = texture2D( tDiffuse, vUv );';if(!hp.fragmentShader.includes(q))console.error('bloom: нет заслона');hp.fragmentShader=SAFE+hp.fragmentShader.replace(q,q+'texel.rgb=ok(texel.rgb);');comp.addPass(bloom);fin=new ShaderPass(FINAL);comp.addPass(fin);{const r0=fin.render;fin.render=function(re,wb,rb,...a){fin.uniforms.tDepth.value=rb.depthTexture;r0.call(fin,re,wb,rb,...a);};}size();}
-function size(){const w=innerWidth,h=innerHeight;PR=Math.min(devicePixelRatio||1,Math.sqrt(LEVELS[lvl][0]*1e6/Math.max(1,w*h)));bloom.enabled=!!LEVELS[lvl][1];for(const r of[comp.renderTarget1,comp.renderTarget2])if(r.samples!==LEVELS[lvl][2]){r.samples=LEVELS[lvl][2];r.dispose();}renderer.setPixelRatio(PR);renderer.setSize(w,h,false);comp.setPixelRatio(PR);comp.setSize(w,h);fin.uniforms.uRes.value.set(w*PR,h*PR);cam.aspect=w/h;const v=w>h?68:Math.min(88,2*Math.atan(Math.tan(33*Math.PI/180)/Math.min(1,cam.aspect*1.15))*180/Math.PI);baseFov=v;cam.fov=0;lens(v);}
+let comp,fin,front=null,PR=1,frames=0,slow=0,tq=0,tried=null;
+// качество: [точек сцены, млн; сглаживание; точек на экране, млн; проб для теней в углах; начало свечения; шагов для отражений в полу]. Начинаем со среднего и подстраиваемся под видеокарту
+const LEVELS=[[3.6,4,6,12,2,22],[2.3,4,5,10,2,18],[1.7,4,4.1,8,2,14],[1.35,4,3.4,7,4,11],[1.1,0,2.8,6,4,8],[.78,0,2.1,0,4,0],[.5,0,1.4,0,4,0]];const LV0=()=>Q.has('lv')?+Q.get('lv'):gfx?[0,4,2,0][gfx]:Math.max(low?3:1,Math.min(4,LS.get('lvl',0)|0));let lvl=LV0(),hold=0,calmT=0,upAt=12;
+function pipeline(){comp=new Post(renderer,scene,cam);fin=comp;size();}
+function size(){const w=innerWidth,h=innerHeight,L=LEVELS[lvl],dp=devicePixelRatio||1,fit=mp=>Math.min(dp,Math.sqrt(mp*1e6/Math.max(1,w*h)));PR=fit(L[0]);const po=Math.max(PR,fit(low?Math.min(L[2],2.4):L[2])),sw=Math.round(w*PR),sh=Math.round(h*PR);renderer.setPixelRatio(po);renderer.setSize(w,h,false);comp.size(sw,sh,canvas.width,canvas.height,{ms:low&&lvl>2?0:L[1],ao:low&&lvl>2?0:L[3],st:low?0:L[5],bd:L[4]});cam.aspect=w/h;const v=w>h?68:Math.min(88,2*Math.atan(Math.tan(33*Math.PI/180)/Math.min(1,cam.aspect*1.15))*180/Math.PI);baseFov=v;cam.fov=0;lens(v);}
 let baseFov=68;const lens=v=>{if(Math.abs(cam.fov-v)<.02)return;cam.fov=v;cam.updateProjectionMatrix();fin.uniforms.uF.value=innerHeight*PR*.5*cam.projectionMatrix.elements[5];};
 // раз в 0,7 с смотрим обычную длину кадра (середину, а не среднее: одиночная заминка не в счёт)
 const FT=[];let fps=60,rest=40;
-function pace(dt){if(document.hidden||dt>.5){FT.length=0;return;}FT.push(dt);tq+=dt;if(tq<.7||FT.length<6)return;FT.sort((a,b)=>a-b);const f=FT[FT.length>>1];FT.length=0;tq=0;fps=1/f;if(DEV&&!dev.auto||gfx)return;if(hold>0){hold--;return;}
-  const set=n=>{lvl=n;size();hold=1;calmT=0;if(!TOUCH||n>1)LS.set('lv',n);};
-  if(tried){const t=tried;tried=null;if(t.up){if(f>1/50){upAt*=3;set(t.from);return;}} // выше не тянет: назад и пробуем нескоро
+function pace(dt){if(document.hidden||dt>.5){FT.length=0;return;}FT.push(dt);tq+=dt;if(tq<.7||FT.length<6)return;FT.sort((a,b)=>a-b);const f=FT[FT.length>>1],lim=1/(lvl>2?42:50);FT.length=0;tq=0;fps=1/f;if(DEV&&!dev.auto||gfx)return;if(hold>0){hold--;return;}
+  const set=n=>{lvl=n;size();hold=1;calmT=0;if(!TOUCH||n>1)LS.set('lvl',n);};
+  if(tried){const t=tried;tried=null;if(t.up){if(f>lim){upAt*=3;set(t.from);return;}} // выше не тянет: назад и пробуем нескоро
     else if(f>t.f*.94&&++t.miss>1){set(t.from);hold=rest;rest=Math.min(2000,rest*5);return;} // меньше пикселей, а не быстрее: дело не в картинке
-    else if(f>1/50&&lvl<LEVELS.length-1){tried={from:f>t.f*.94?t.from:lvl,f,miss:f>t.f*.94?t.miss:0};set(lvl+1);return;}}
-  if(f>1/50){calmT=0;if(++slow>1&&lvl<LEVELS.length-1){slow=0;tried={from:lvl,f,miss:0};set(lvl+1);}return;}slow=0;
+    else if(f>lim&&lvl<LEVELS.length-1){tried={from:f>t.f*.94?t.from:lvl,f,miss:f>t.f*.94?t.miss:0};set(lvl+1);return;}}
+  if(f>lim){calmT=0;if(++slow>1&&lvl<LEVELS.length-1){slow=0;tried={from:lvl,f,miss:0};set(lvl+1);}return;}slow=0;
   if(f<1/57&&lvl>(low?2:0)&&++calmT*.7>upAt){tried={from:lvl,f,up:1};set(lvl-1);}}
 
 // ───────────── управление ─────────────
@@ -378,7 +373,7 @@ const PV=new THREE.Matrix4(),doorK=d=>d==='lock'?(planet?planet.lock:0):doors.op
 // заставка: корабль снаружи. После кнопки «Войти» камера летит к окнам зала, потом заставка убирается
 const FLYIN=1.25;
 function outside(dt,t){ctx.now=t;sync(dev.clock?t*1000:performance.now(),dt,t);if(me.on)front.go+=dt/(calm?.35:FLYIN);const v=front.update(dt,t,cam,front.go);lens(v);cam.updateMatrixWorld();sky.position.set(0,0,0);hud(t);renderer.info.reset();sky.userData.update(renderer,t);const f=fin.uniforms;f.uT.value=t%100;f.uFade.value=me.on?Math.max(0,1-Math.max(0,front.go-.62)/.38):1;if(!dev.fast)comp.render(dt);if(front.go>=1)inside();}
-function inside(){if(!front)return;const done1=front.done;pass.scene=scene;front.dispose();scene.add(sky);front=null;fin.uniforms.uZ.value=1;me.cut=true;me.rise=0;lens(baseFov);if(done1)done1();}
+function inside(){if(!front)return;const done1=front.done;comp.scene=scene;front.dispose();scene.add(sky);front=null;fin.uniforms.uZ.value=1;me.cut=true;me.rise=0;lens(baseFov);if(done1)done1();}
 function tick(dt,t){
   if(front)return outside(dt,t);if(me.rise<1){me.rise=Math.min(1,me.rise+dt/.5);fin.uniforms.uFade.value=me.rise;}
   ctx.now=t;FINE.k=[1,.8,.7,.6,.5,.42,.36][lvl];if(me.on){move(dt);combat.pre(dt,t);}if(me.wave>0)me.wave-=dt;squat(dt,t);alive(t,dt);if(me.on)pair.update(dt,t);camera(dt,t);cam.updateMatrixWorld();PV.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);const Z=dev.full?ALL.reduce((o,k)=>(o[k]=true,o),ZN):seen(cam.position,PV.elements,doorK);{const F=[];if(me.on)F.push([me.w.x,me.w.y,me.w.z]);for(const m of peersNow)F.push(m.p);for(const l of crowd.L)if(l.q)F.push(l.p);doors.update(dt,Z,F);}sync(dev.clock?t*1000:performance.now(),dt,t);guestLife(dt,t);mine(dt,t);drinkFx(dt,t);
@@ -387,7 +382,7 @@ function tick(dt,t){
   const R=low?Math.min(4,[4,4,4,4,4,3,2.5][lvl]):[13,9,8,7,6,4,2.5][lvl];for(const m of zones)if(m.visible=!!Z[m.userData.zone])m.userData.d=m.geometry.boundingBox.distanceToPoint(cam.position);for(const m of lod)m.visible=m.visible&&(dev.full||m.userData.d<(m.material.name==='hull'?R:m.material.name==='metal'?R*1.35:R*1.5)*(m.userData.zone==='x'?3.4:1)); // под открытым небом мелочи видно дальше
   const R2=low?(lvl>4?-1:1):[7,5,4,3.5,1.5,1,-1][lvl];for(const[m,a,b]of plain)m.geometry=dev.full?a:m.userData.d<R2?a:b;
   if(me.on){Snd.listen(cam.position.x,cam.position.y,cam.position.z,me.yaw,me.pitch);Snd.frame(t,shakeV,zoneOf(cam.position.x,cam.position.y,cam.position.z),!!P.mode);}
-  renderer.info.reset();if(!away)sky.userData.update(renderer,t);fin.uniforms.uT.value=t%100;fin.uniforms.uDim.value=away?1:dev.dim??0;if(!dev.fast)comp.render(dt);
+  renderer.info.reset();if(!away)sky.userData.update(renderer,t);fin.uniforms.uT.value=t%100;fin.uniforms.uDim.value=away?1:dev.dim??0;comp.gloss=away?0:1;if(!dev.fast)comp.render(dt);
 }
 
 // ───────────── экран входа ─────────────
@@ -409,7 +404,7 @@ const closeCard=()=>{$('card').hidden=true;};$('bHelp').onclick=()=>{const c=$('
 const save=()=>{prof.name=$('name').value.trim().slice(0,14);LS.set('name',prof.name);};const pick=i=>{prof.suit=i;prof.auto=false;LS.set('skin',i);mark();};
 [[GUY,'guy','Парень в тёмной куртке'],[HERO,'hero','Девушка с чёрными волосами'],...SUITS.map((c,i)=>[i,'','Плюшевый скафандр '+(i+1),c])].forEach(([i,k,n,c])=>{const b=document.createElement('button');b.type='button';if(c)b.style.setProperty('--c',c);else b.className=k==='guy'?'hero guy':k;b.title=n;b.setAttribute('aria-label',n);b.dataset.i=i;b.onclick=()=>pick(i);$('suits').append(b);});
 function mark(){[...$('suits').children].forEach(q=>q.setAttribute('aria-pressed',+q.dataset.i===prof.suit));}mark();
-[...$('gfx').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===gfx);b.onclick=()=>{const was=low;gfx=i;LS.set('gfx',i);[...$('gfx').children].forEach((q,k)=>q.setAttribute('aria-pressed',k===i));tried=null;slow=0;LS.set('lv',0);lvl=LV0();size();const need=gfx===1||gfx===0&&TOUCH;toast(need!==was?'Готово. После обновления страницы станет ещё '+(need?'легче':'подробнее'):'Готово');};});
+[...$('gfx').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===gfx);b.onclick=()=>{const was=low;gfx=i;LS.set('gfx',i);[...$('gfx').children].forEach((q,k)=>q.setAttribute('aria-pressed',k===i));tried=null;slow=0;LS.set('lvl',0);lvl=LV0();size();const need=gfx===1||gfx===0&&TOUCH;toast(need!==was?'Готово. После обновления страницы станет ещё '+(need?'легче':'подробнее'):'Готово');};});
 $('name').value=prof.name;$('name').onchange=save;$('enterForm').onsubmit=e=>{e.preventDefault();enter();};
 const goCode=c=>{history.replaceState(null,'',location.search+'#'+c);LS.set('code',c);netWeb(c,myId);};
 $('copy').onclick=async()=>{const u=location.href.split('#')[0]+'#'+Net.code,b=$('copy');try{await navigator.clipboard.writeText(u);b.textContent='Скопировано';}catch(e){b.textContent=u;}setTimeout(()=>{b.textContent='Скопировать ссылку';},3000);};
@@ -430,7 +425,7 @@ async function boot(){window.boltUp=true;
   else{const h=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'');goCode(h.length>=4?h:LS.get('code','')||newCode());}
   await textures();await nap();K=dev.K=build();done++;bar();await nap();K.marks.audio={steam:K.steam,fans:K.marks.fans,juke:K.marks.juke,fount:K.marks.fount};U.uLMB.value=X.light_b;make(K);done++;bar();await nap();dress();games();K.batches=K.groups=null;pipeline();sky.userData.update(renderer,0,true);[scene.environment,REF.value]=reflections(world,X.light,[0,3,0],sky);done++;bar();await nap();
   try{await renderer.compileAsync(scene,cam);}catch(e){}
-  if(!Q.has('nofront')){tick(.016,0);front=new Vessel(X,sky,low,calm);pass.scene=front.scene;fin.uniforms.uZ.value=.5;front.dev=dev;dev.front=front;try{await renderer.compileAsync(front.scene,cam);}catch(e){}}done++;bar();
+  if(!Q.has('nofront')){tick(.016,0);front=new Vessel(X,sky,low,calm);comp.scene=front.scene;fin.uniforms.uZ.value=.5;front.dev=dev;dev.front=front;try{await renderer.compileAsync(front.scene,cam);}catch(e){}}done++;bar();
   addEventListener('resize',()=>size());status();requestAnimationFrame(frame);setTimeout(()=>{document.body.classList.add('ready');$('enter').disabled=false;$('enter').textContent='Войти в корабль';dev.ready=true;npcs().then(()=>{dev.npc=true;});},60);
 }
 // экран не гаснет, пока играем; звук возвращается после сворачивания
