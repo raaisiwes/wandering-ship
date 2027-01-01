@@ -11,7 +11,7 @@ export class Walker{
   // голый пол без ступеней и крылец: в клубе он на метр ниже
   base(x,z){return inClub(x,z)?LOW.y:0;}
   // пол вместе со ступенями между залом и клубом: ниже него камере нельзя
-  ground(x,z){let g=this.base(x,z);for(const r of this.ramps)if(r.well){const h=this.rampY(r,x,z);if(h!==null&&h>g)g=h;}return g;}
+  groundY(x,z){let g=this.base(x,z);for(const r of this.ramps)if(r.well){const h=this.rampY(r,x,z);if(h!==null&&h>g)g=h;}return g;}
   floor(x,z,y){let g=this.all?this.gnd(x,z):this.base(x,z);if(!this.all&&y<g-.45)g=-9; // под открытым небом (K.open) земля неровная везде
     for(const b of this.C){if(b.y1>y+STEP||b.y1<=g)continue;const[u,v]=this.local(b,x,z);if(Math.abs(u)<b.hx+.1&&Math.abs(v)<b.hz+.1)g=b.y1;}
     for(const r of this.ramps){const h=this.rampY(r,x,z,.05);if(h!==null&&h<=y+STEP+.1&&h>g)g=h;}if(z>19.6&&this.gnd&&!this.all){const h=this.gnd(x,z);if(h>g&&h<=y+STEP+.1)g=h;}return g;}
@@ -27,7 +27,7 @@ export class Walker{
   // mx, mz: желаемое направление в мире (длина до 1)
   step(dt,mx,mz,run,jump){const n=Math.max(1,Math.ceil(dt/.016));dt/=n;this.landed=0;for(let i=0;i<n;i++)this.sub(dt,mx,mz,run,jump&&i===0);}
   sub(dt,mx,mz,run,jump){
-    const L=this.lad,sp=(run?4.4:2.35)*(this.fast||1);
+    const L=this.lad,sp=(run?4.4:2.1)*(this.fast||1);
     if(L){const near=Math.abs(this.z-L.z)<.42&&this.y>-.3&&this.x>L.x-.62&&this.x<L.x+(this.climb?.34:.02)&&this.y<L.y+.1;
       if(near&&(this.climb||(mx>.35&&this.y<L.y-.1)||(this.y>.3&&mx<-.1))){
         if(this.y>=L.y-.03&&mx>.1){this.climb=true;this.y=L.y;this.vy=0;this.x+=mx*sp*dt;this.push();return;}

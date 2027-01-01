@@ -44,7 +44,7 @@ export const WEAR=[
 export const SLOT=['Голова','Лицо','Шея','Спина','Куртка','Штаны','Обувь'];
 WEAR.forEach((w,i)=>{w.i=i+1;});export const wearOk=o=>Array.isArray(o)&&o.length===7?o.map((v,s)=>{const w=WEAR[(v|0)-1];return w&&w.s===s?w.i:0;}):null;
 export const faceAt=h=>HD[h.name]||DF;
-const HD={hero:{t:.152,r:.114,ey:.040,ez:.106},guy:{t:.1805,r:.1235,ey:.053,ez:.118,fr:.042,bk:.024}},DF={t:.165,r:.120,ey:.046,ez:.112};
+const HD={hero:{t:.152,r:.114,ey:.040,ez:.106},guy:{t:.190,r:.130,ey:.056,ez:.124,fr:.012}},DF={t:.165,r:.120,ey:.046,ez:.112};
 // одеть фигуру: o — семь чисел, fp — вид из своих глаз (голова и шея прячутся)
 export class Dress{
   constructor(h){this.h=h;this.k='';this.g=[];this.d=HD[h.name]||DF;}

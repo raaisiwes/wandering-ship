@@ -10,7 +10,7 @@ let MV=null;
 export const moves=()=>MV;
 export async function loadMoves(load){if(MV)return;const j=await load();for(const c of Object.values(j.clips)){c.q=Float32Array.from(new Int16Array(b64(c.q)),v=>v/32767);c.r=Float32Array.from(new Int16Array(b64(c.r)),v=>v/8192);c.len=c.n/c.fps;c.D=c.sp*c.len;}MV=j;}
 // кто как ходит, стоит и сидит
-const MAN={walk:'walk',run:'run',idle:['idle1','idle2'],sit:[1,3,0]},WOM={walk:'walkf',run:'runf',idle:['idle3','idle1'],sit:[2,0,4]};
+const MAN={walk:'walk',fast:'walk2',run:'run',idle:['idle1','idle2'],sit:[1,3,0]},WOM={walk:'walkf',fast:'walkf2',run:'runf',idle:['idle3','idle1'],sit:[2,0,4]};
 export const PERS={hero:{...WOM,sit:[2,4,0]},guy:{...MAN,sit:[1,3,0]},beard:{...MAN,walk:'heavy',idle:['idle2','idle4'],sit:[1,5]},smoke:{...MAN,walk:'slow',idle:['idle4','idle1'],sit:[1,4]},gek:{...MAN,sit:[5,1]},stil:{...MAN,walk:'slow',sit:[0,1]},mira:{...WOM,sit:[0,2]},rita:{...WOM,sit:[2,4]},nova:WOM,vega:WOM,lira:WOM,kometa:WOM,elektra:WOM,adara:WOM,maya:WOM,cherry:{...WOM,sit:[2,4]},vera:{...WOM,sit:[4,2]},gus:{...MAN,sit:[5,3]},baron:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[1,0]},bosun:{...WOM,walk:'heavy',sit:[4,2]},punk:{...MAN,sit:[5,1,3]},doc:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[0,1]},alien:{...MAN,sit:[1,0]},pilot:{...WOM,sit:[2,0]},mech1:{...MAN,walk:'heavy',sit:[5,1]},mech2:{...WOM,walk:'heavy',sit:[5,0]}};
 // ───────────── свет корабля для фигур ─────────────
 let LT=[];export const setLights=L=>{LT=L.map(l=>l.inf?l:({p:l.p,c:l.c,w:l.w*Math.max(.02,Math.max(...l.c)),z:zoneOf(...l.p),d:l.d&&(l.t==='area'||l.t==='spot')?l.d:null}));};
@@ -102,7 +102,7 @@ gl_FragColor=vec4(max(c,vec3(0.)),al);
   const M=MODELS[name]={U,inst:(out,extra,slim)=>new THREE.ShaderMaterial({uniforms:{map:U.map,uSc:U.uSc,uMo:U.uMo,uLid:U.uLid,uBox:U.uBox,uOff:U.uOff,uFP:{value:0},uM:{value:0},uSw:{value:new THREE.Vector4()},...extra},vertexShader:SAFE+VS,fragmentShader:SAFE+FS,defines:{OUT:out,KEY:'1.55',INST:1,SLIM:slim?1:0},side:out?THREE.BackSide:THREE.DoubleSide,alphaToCoverage:!out}),g,bones:h.bones,tips:h.tips||{},mouth:mo,mats:[mk(0),mk(1)]};for(const n of[1,2])if(LO['lod'+n]){const q=M['g'+n]=new THREE.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(new THREE.BufferAttribute(LO['lod'+n],1));q.boundingSphere=g.boundingSphere;}
 }
 const V=THREE.Vector3,Q=THREE.Quaternion,v3=(x=0,y=0,z=0)=>new V(x,y,z),ar=a=>new V(a[0],a[1],a[2]),MA=new THREE.Matrix4(),EU=new THREE.Euler(),q1=new Q(),q2=new Q(),q3=new Q(),q4=new Q(),a1=v3(),a2=v3(),a3=v3(),a4=v3(),a5=v3(),a6=v3(),b1=v3(),b2=v3(),b3=v3(),XA=v3(1,0,0),YA=v3(0,1,0),ZA=v3(0,0,1),ID=new Q();
-export const bodyOf=n=>{const m=MODELS[n];if(!m)return{neck:.98,waist:.74,chest:.86,deep:.27,eye:1.24,arm:.36,plush:true};const at=k=>m.bones.find(b=>b[0]===k)[2];return{neck:at('neck')[1],waist:at('spine')[1]+.06,chest:at('chest')[1]+.12,deep:n==='guy'?.147:.13,eye:at('head')[1]+.075,arm:.6,plush:false};};
+export const bodyOf=n=>{const m=MODELS[n];if(!m)return{neck:.98,waist:.74,chest:.86,deep:.27,eye:1.24,arm:.36,plush:true};const at=k=>m.bones.find(b=>b[0]===k)[2];return{neck:at('neck')[1],waist:at('spine')[1]+.06,chest:at('chest')[1]+.12,deep:.13,eye:at('head')[1]+.075,arm:.6,plush:false};};
 const basis=(M,d,n)=>{a5.crossVectors(d,n).normalize();return M.makeBasis(d,n,a5);};
 const qB=(o,d,n)=>o.setFromRotationMatrix(basis(MA,d,n));
 const orth=(o,u)=>{o.addScaledVector(u,-o.dot(u));return o.lengthSq()<1e-6?o.set(u.y,-u.x,.01).normalize():o.normalize();};
@@ -173,17 +173,19 @@ export function heroParts(root,name='hero'){
     else if(hd==='gun'){const z=h.F.clone(),y=h.U.clone();orth(y,z);const x=y.clone().cross(z);m.makeBasis(x,y,z);o.quaternion.setFromRotationMatrix(m);o.position.copy(h.tool.bar).sub(v3(...(u.bar||[0,0,0])).applyQuaternion(o.quaternion));h.grip='gun';h.hold=h.tool.bar.clone();}
     h.top=u.top?o.position.clone().addScaledVector(h.U,u.top):null;h.rr=u.r||.035;B['hand'+k].add(o);},
   pose(S,t,m,dt=.016){
-    dt=Math.min(dt,.12);const A=m.a||null,D=m.d,s=S.sit,st=1-s,tt=Math.max(0,t)+(S.seed||0)*7.3,k=1-Math.exp(-dt*9),run=ease(cl((S.sp-1.9)/1.7))*st;let w=ease(cl(S.sp/.75))*st;closed=0;
+    dt=Math.min(dt,.12);const A=m.a||null,D=m.d,s=S.sit,st=1-s,tt=Math.max(0,t)+(S.seed||0)*7.3,k=1-Math.exp(-dt*9),run=ease(cl((S.sp-2.25)/1.45))*st;let w=ease(cl(S.sp/.75))*st;closed=0;
     // ── записи движений: что звучит и насколько громко
     const act=A&&A.k,full=act==='body'||act==='lie'||act==='cud',P2=m.pers||PR,W={};
     if(act==='dance'||act==='clip')W[A.c||'dance1']=1;else if(act==='talk'&&w<.5)W['talk'+(1+(Math.floor((S.seed||0)*3)+Math.floor(tt/5.3)*2)%5)]=1;
     const idn=P2.idle[Math.floor(tt/17+(S.seed||0))%P2.idle.length];if(!Object.keys(W).length)W[idn]=1;for(const n in W)CW[n]=CW[n]||0;if(act==='dance'&&A.s!==undefined){for(const n in CU)CU[n]+=dt;CU[A.c]=A.s;/* связка идёт с начала, прошлая доигрывает и гаснет */}let sum=0;for(const n in CW){CW[n]+=((W[n]||0)-CW[n])*(1-Math.exp(-dt*(first?1e4:4.5)));if(CW[n]<.004&&!W[n])delete CW[n];else sum+=CW[n];}
-    acc.fill(0);wsum.fill(0);R3[0]=R3[1]=R3[2]=0;const c1=MV.clips[P2.walk],c2=MV.clips[P2.run];
-    let mv=m.mv||0,dir=1;if(Math.abs(mv)>1.9){dir=-1;mv-=Math.sign(mv)*PI;}ph+=dir*S.sp*st*dt/((c1.D*(1-run)+c2.D*run)*LEG)*(S.sp<1.1?1/(.55+.45*S.sp/1.1):1);api.phase=ph;
+    acc.fill(0);wsum.fill(0);R3[0]=R3[1]=R3[2]=0;const c1=MV.clips[P2.walk],c3=MV.clips[P2.fast]||c1,c2=MV.clips[P2.run],qk=ease(cl((S.sp-1.15)/.95));/* qk: от прогулки к быстрому шагу */
+    let mv=m.mv||0,dir=1;if(Math.abs(mv)>1.9){dir=-1;mv-=Math.sign(mv)*PI;}ph+=dir*S.sp*st*dt/(((c1.D*(1-qk)+c3.D*qk)*(1-run)+c2.D*run)*LEG)*(S.sp<1.1?1/(.55+.45*S.sp/1.1):1);api.phase=ph;
     for(const n in CW){const c=MV.clips[n],v=CW[n]/sum,g=/^talk/.test(n);samp(c,(A&&A.u!==undefined&&act==='clip'?A.u:(act==='dance'&&A.s!==undefined&&CU[n]!==undefined?CU[n]:tt*(g?1:/^dance/.test(n)?1:.8))/c.len),v*(1-w)*(g?.0:1)+(g?.0:0),v*(1-w*(g?.2:1)));if(g&&w<1)samp(MV.clips[idn],tt*.8/MV.clips[idn].len,v*(1-w),0);}
-    if(w>.004){if(run<.996)samp(c1,ph+c1.ph0,w*(1-run),w*(1-run));if(run>.004)samp(c2,ph+c2.ph0,w*run,w*run);}
+    if(w>.004){if(run<.996){const v=w*(1-run);if(qk<.996)samp(c1,ph+c1.ph0,v*(1-qk),v*(1-qk));if(qk>.004)samp(c3,ph+c3.ph0,v*qk,v*qk);}if(run>.004)samp(c2,ph+c2.ph0,w*run,w*run);}
     for(let b=0;b<BO.length;b++){const o=b*4;BO[b].quaternion.set(acc[o],acc[o+1],acc[o+2],acc[o+3]).normalize();}
     for(const K of'LR'){B['hand'+K].quaternion.slerp(ID,.45);B['toe'+K].quaternion.identity();}
+    // носок остаётся на полу, пока пятка поднимается
+    if(w>.02&&near.v){const ty=[0,0],an=[0,0];for(const i of[0,1]){const K='LR'[i];fk(B['foot'+K],a1,q1);ty[i]=a2.copy(B['toe'+K].position).applyQuaternion(q1).y+a1.y;an[i]=Math.asin(cl(a2.set(0,0,1).applyQuaternion(q1).y,-1,0));}const lo=Math.min(...ty);for(const i of[0,1])B['toe'+'LR'[i]].quaternion.setFromAxisAngle(XA,cl(an[i]*1.0,-.75,0)*w*(1-ease(cl((ty[i]-lo)/.07))));}
     // в покое руки висят у тела, а не в стороны
     if(!full&&act!=='dance'&&act!=='clip'&&w<.98)for(const K of'LR'){const u=B['uarm'+K],e=B['farm'+K];if(!u||!e)break;const q=K==='L'?1:-1,d=a4.copy(e.at).sub(u.at).applyQuaternion(u.quaternion),g=Math.atan2(q*d.x,-d.y),x=g-(s>.5?.55:.20);if(x>0)u.quaternion.premultiply(q1.setFromAxisAngle(ZA,-q*x*.82*(1-w)));}
     // ── намерения
