@@ -5,7 +5,7 @@ const PI=Math.PI,H=PI/2,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wr=a=>Math.ata
 export const WAVES=5;const WAIT=0,RUN=1,REST=2,WIN=3,LOSE=4,num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?cl(v,a,b):d;
 // руки на оружии: как в тире, но левая держит цевьё там, где оно у этого ствола
 const GX=new THREE.Vector3(),GY=new THREE.Vector3(),GZ=new THREE.Vector3(),pt=(p,x,y,z)=>[p[0]+GX.x*x+GY.x*y+GZ.x*z,p[1]+GX.y*x+GY.y*y+GZ.y*z,p[2]+GX.z*x+GY.z*y+GZ.z*z];
-const grab=(p,f,lz,dip=0)=>{GZ.set(...f).normalize();GY.set(0,1,0).addScaledVector(GZ,-GZ.y).normalize();GX.crossVectors(GY,GZ);return{R:{p,t:[GY.x,GY.y,GY.z],f:[GZ.x,GZ.y,GZ.z],tool:'hold',grip:'trig'},L:{p:pt(p,.006+.05*dip,.022-.20*dip,lz-.10*dip),n:[GY.x-GX.x*.45,GY.y-GX.y*.45,GY.z-GX.z*.45],f:[GZ.x*.75-GX.x*.7,GZ.y*.75-GX.y*.7,GZ.z*.75-GX.z*.7],grip:'wrap'}};};
+export const grab=(p,f,lz,dip=0)=>{GZ.set(...f).normalize();GY.set(0,1,0).addScaledVector(GZ,-GZ.y).normalize();GX.crossVectors(GY,GZ);return{R:{p,t:[GY.x,GY.y,GY.z],f:[GZ.x,GZ.y,GZ.z],tool:'hold',grip:'trig'},L:{p:pt(p,.006+.05*dip,.022-.20*dip,lz-.10*dip),n:[GY.x-GX.x*.45,GY.y-GX.y*.45,GY.z-GX.z*.45],f:[GZ.x*.75-GX.x*.7,GZ.y*.75-GX.y*.7,GZ.z*.75-GX.z*.7],grip:'wrap'}};};
 const HI=['Роботы вышли на смену','Гайки сами себя не соберут','Трибуны орут, вы стреляете','Смажьте их как следует'],REST_=['Передышка. Дышите','Минутка тишины','Подметаем болты'],WINT=['ПОБЕДА!','ЧЕМПИОНЫ!','РАЗОБРАНО!'],LOSET=['Почти получилось','Роботы радуются','В этот раз они'];
 const okBoard=b=>b&&Number.isInteger(b.n)&&Array.isArray(b.t)?{n:b.n,k:b.k|0,t:b.t.slice(0,3).map(q=>String(q).slice(0,14)),b:String(b.b||'').slice(0,40)}:null;
 export class Combat{
