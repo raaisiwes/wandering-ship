@@ -1,8 +1,8 @@
 // Помещения корабля и проёмы между ними. Рисуется только то, что видно сквозь проёмы из точки, где стоит камера.
-export const BOUND=[-36,520,-6,40,-110,170]; // x от/до, y от/до, z от/до: дальше этого никто не бывает
+export const BOUND=[-36,1500,-20,60,-110,470]; // x от/до, y от/до, z от/до: дальше этого никто не бывает
 const SHOP=(x,z)=>{const i=Math.max(0,Math.min(3,Math.floor((x-12.6)/5.4)));return x>34.15?(z<8.8?'m4':z<14.2?'m9':'m8'):z<3.45?'m'+i:z>14.15&&i<3?'m'+(i+5):'m';};
 export function zoneOf(x,y,z){
-  if(x>300)return z>75?'r':x>412.7&&x<427.2&&z>-4.8&&z<4.8&&y<4.15||x>=427.2&&x<429.5&&z>-1.45&&z<1.45&&y<2.9?'y':'x'; // планета: 'y' база, 'x' снаружи (colony.js), 'r' арена (pit.js)
+  if(x>900)return't';if(x>300)return z>75?'r':x>412.7&&x<427.2&&z>-4.8&&z<4.8&&y<4.15||x>=427.2&&x<429.5&&z>-1.45&&z<1.45&&y<2.9?'y':'x'; // планета: 'y' база, 'x' снаружи (colony.js), 'r' арена (pit.js)
   if(x<-12.2){if(z>1.1&&(x<-22.75||x<-22.1&&y<3.7))return'a';if(y>3.55&&z<2.87&&(x<-20.3||z>-2.86))return x<-20.3?'u':'e';if(y>3.7&&z>2.8){if(x<-18.15)return'q'+(z<6.9?0:z<10.78?1:z<14.65?2:3);if(x>-16.45){if(z<6.6)return'q4';if(z<10.27)return'q5';if(z>15.16)return'q7';if(z>11.73)return'q6';}return'q';}return y>3.55&&z<0?'k':z<2.62?'s':z>5.9?'g':'c';}
   if(z>19.33&&!(z<19.57&&x>28.7&&x<39.4))return'd';if(x>12.07&&z<-2.7&&y>3.3)return'n';if(x>12.1&&z>-1.7)return SHOP(x,z);
   return z>8.2?'w':'h';}
@@ -21,7 +21,7 @@ for(let i=0;i<10;i++){const e=i%5===4,x=12.6+(i%5)*5.4,z=i<5?3.4:8.8;GATES.push(
 // двери комнат добавляет doors.js: у каждой своя координата
 export const roomGate=(i,p)=>{GATES.push(['q','q'+i,[p[0]-.35,p[0]+.35,p[1],p[1]+2.15,p[2]-.55,p[2]+.55],'r'+i]);index();};
 let BY={};function index(){BY={};for(const g of GATES)for(const[a,b]of[[g[0],g[1]],[g[1],g[0]]])(BY[a]=BY[a]||[]).push([b,g[2],g[3]]);}index();
-export const ZN={};export const ALL=[...new Set(GATES.flatMap(g=>[g[0],g[1]])),'r'];for(let i=0;i<8;i++)ALL.push('q'+i);
+export const ZN={};export const ALL=[...new Set(GATES.flatMap(g=>[g[0],g[1]])),'r','t'];for(let i=0;i<8;i++)ALL.push('q'+i);
 const E=new Float64Array(16);
 // прямоугольник проёма на экране; null: проём не виден
 function rect(b,p,R){const dx=Math.max(b[0]-p.x,0,p.x-b[1]),dy=Math.max(b[2]-p.y,0,p.y-b[3]),dz=Math.max(b[4]-p.z,0,p.z-b[5]);if(dx*dx+dy*dy+dz*dz<.16)return R;

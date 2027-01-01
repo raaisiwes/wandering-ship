@@ -1,6 +1,6 @@
 // Автодром «Большое кольцо»: огромный ангар за воротами торгового ряда. Трасса с горками, наклонными поворотами и тоннелем, змейка, трамплин, парковка, гаражные места.
 // Машины лежат в cars.js, езда в drive.js, середина дороги и рельеф в track.js.
-import {chain,T,RX,RY,RZ} from './kit.js';import {HG,ROAD,HW,SH,FALL,LX,LEN,STEP,N,PX,PZ,TX,TZ,KV,BK,PY,at as spot,roadY,roadH,near} from './track.js';const PI=Math.PI,H=PI/2;
+import {chain,T,RX,RY,RZ} from './kit.js';import {HG,ROAD,HW,SH,FALL,LX,LEN,STEP,N,PX,PZ,TX,TZ,KV,BK,PY,at as spot,roadY,roadH,near} from './track.js';import {cground} from './canyon.js';const PI=Math.PI,H=PI/2;
 export {HG};
 export const GX=31.4; // ворота к магазинам
 export const BAYS=[[7.5,24.6],[13.5,24.6],[19.5,24.6],[25.5,24.6]];
@@ -10,7 +10,7 @@ export const CONES=[];export const SNAKE=5;for(let i=0;i<SNAKE;i++)CONES.push([1
 // трамплины и волны: [x,z,полудлина,полуширина,высота начала,высота конца] подъём вдоль +x
 export const WEDGE=[[33.4,53,3.2,2.3,0,1.15],[43.6,53,3.6,2.6,1.15,0]];
 export const WAVES={x0:47,x1:55,z0:43.4,z1:48.6,a:.11,k:PI*2/1.6};
-export function ground(x,z){let h=roadH(x,z);for(const[a,b,l,w,p,q]of WEDGE)if(Math.abs(x-a)<l&&Math.abs(z-b)<w)h=Math.max(h,p+(q-p)*((x-a)/l*.5+.5));const W=WAVES;if(x>W.x0&&x<W.x1&&z>W.z0&&z<W.z1){const e=Math.min(1,(x-W.x0)/.8,(W.x1-x)/.8,(z-W.z0)/.4,(W.z1-z)/.4);h=Math.max(h,W.a*(.5-.5*Math.cos((x-W.x0)*W.k))*e);}return h;}
+export function ground(x,z){if(x>900)return cground(x,z);let h=roadH(x,z);for(const[a,b,l,w,p,q]of WEDGE)if(Math.abs(x-a)<l&&Math.abs(z-b)<w)h=Math.max(h,p+(q-p)*((x-a)/l*.5+.5));const W=WAVES;if(x>W.x0&&x<W.x1&&z>W.z0&&z<W.z1){const e=Math.min(1,(x-W.x0)/.8,(W.x1-x)/.8,(z-W.z0)/.4,(W.z1-z)/.4);h=Math.max(h,W.a*(.5-.5*Math.cos((x-W.x0)*W.k))*e);}return h;}
 // тоннель: от и до вдоль дороги; шинные стенки: от, до, сторона
 const sAt=(x,z)=>near(x,z,true).s;export const TN=[sAt(134,97),sAt(174,98.2)];
 const TY=[[sAt(196,46),sAt(199,72),-1],[sAt(112,84),sAt(124,58),1],[sAt(195,108),sAt(193,134),-1],[sAt(24,135),sAt(9.4,115),-1]].map(([a,b,s])=>[Math.min(a,b),Math.max(a,b),s]);

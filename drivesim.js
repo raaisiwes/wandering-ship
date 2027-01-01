@@ -1,6 +1,6 @@
 // Физика машины: жёсткий корпус на четырёх пружинах, шины с кругом трения, мотор, коробка, тормоза.
 // Без three.js, поэтому проверяется в Node (tools/drive-test.mjs). Корпус смотрит в -z, право в +x, вверх +y.
-import {CARS} from './cars.js';import {ground,HG,WEDGE} from './hangar.js';
+import {CARS} from './cars.js';import {ground,HG,WEDGE} from './hangar.js';import {near as cnear,wallK,surf,inGap,padAt,LAVA,S as CS,TR} from './canyon.js';
 const G=9.81,PI=Math.PI,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,SUB=1/240;
 const qrot=(q,x,y,z)=>{const[a,b,c,w]=q,tx=2*(b*z-c*y),ty=2*(c*x-a*z),tz=2*(a*y-b*x);return[x+w*tx+b*tz-c*ty,y+w*ty+c*tx-a*tz,z+w*tz+a*ty-b*tx];};
 export const qYaw=y=>[0,Math.sin(y/2),0,Math.cos(y/2)];
@@ -15,7 +15,7 @@ export class CarSim{
     const wb=c.ax[1]-c.ax[0];this.cz=c.id==='klyk'?.16:c.id==='zhuk'?-.10:c.id==='skat'?.05:c.id==='drakon'?.02:-.10; // центр масс по длине
     const fr=(c.ax[1]-this.cz)/wb;for(const w of this.w){w.N0=c.m*G*(w.a?1-fr:fr)/2;w.k=w.N0/(c.sus*.42)*(c.stf||1);w.d=2*.42*Math.sqrt(w.k*w.N0/G);w.max=c.sus*.55;w.min=-c.sus*.42;}
     const L=c.L*2,H=c.top;this.I=[c.m*(L*L+H*H)/13,c.m*(L*L+hw*hw*4)/12.5,c.m*(hw*hw*4+H*H)/12];
-    this.Tpk=c.P*735.5/(.85*c.rpm[1]*PI/30*.922);this.in={thr:0,brk:0,str:0,hand:0,man:false,help:true,nit:0};this.tank=1;this.boost=0;this.reset(x,z,yaw);}
+    this.Tpk=c.P*735.5/(.85*c.rpm[1]*PI/30*.922);this.in={thr:0,brk:0,str:0,hand:0,man:false,help:true,nit:0};this.tank=1;this.boost=0;this.kick=0;this.reset(x,z,yaw);}
   reset(x,z,yaw,y){this.p=[x,(y??ground(x,z))+this.c.cg,z];this.q=qYaw(yaw);const o=this.q,d=qrot(o,0,0,this.cz);this.p[0]+=d[0];this.p[2]+=d[2];this.v=[0,0,0];this.o=[0,0,0];this.gear=1;this.rpm=this.c.rpm[0];this.shift=0;this.str=0;this.hit=0;this.air=0;this.airD=0;this.flip=0;this.t=0;this.acc=[0,0,0];this.stillT=0;this.cr=0;for(const w of this.w){w.om=0;w.u=w.ou=0;w.ang=0;}}
   // точка корпуса в мире (от земли между колёсами)
   at(x,y,z){const r=qrot(this.q,x,y-this.c.cg,z-this.cz);return[this.p[0]+r[0],this.p[1]+r[1],this.p[2]+r[2]];}
@@ -24,7 +24,7 @@ export class CarSim{
   imp(j,r){const m=this.c.m;for(let i=0;i<3;i++)this.v[i]+=j[i]/m;this.spin([r[1]*j[2]-r[2]*j[1],r[2]*j[0]-r[0]*j[2],r[0]*j[1]-r[1]*j[0]]);}
   spin(L){const q=this.q,b=qrot([-q[0],-q[1],-q[2],q[3]],...L);b[0]/=this.I[0];b[1]/=this.I[1];b[2]/=this.I[2];const w=qrot(q,...b);this.o[0]+=w[0];this.o[1]+=w[1];this.o[2]+=w[2];}
   vel(r){const o=this.o,v=this.v;return[v[0]+o[1]*r[2]-o[2]*r[1],v[1]+o[2]*r[0]-o[0]*r[2],v[2]+o[0]*r[1]-o[1]*r[0]];}
-  step(dt,W){const n=Math.max(1,Math.min(30,Math.round(dt/SUB)));this.hit*=Math.exp(-dt*8);const v0=[...this.v];if(W){const r=3+Math.hypot(this.v[0],this.v[2])*dt+this.c.L;W={cars:W.cars,boxes:W.boxes.filter(b=>{const x=b.x-this.p[0],z=b.z-this.p[2],q=b.r+r;return x*x+z*z<q*q;})};}for(let i=0;i<n;i++)this.sub(dt/n,W);const k=1-Math.exp(-dt*14);for(let i=0;i<3;i++)this.acc[i]+=((this.v[i]-v0[i])/dt-this.acc[i])*k;this.t+=dt;}
+  step(dt,W){const n=Math.max(1,Math.min(30,Math.round(dt/SUB)));this.hit*=Math.exp(-dt*8);const v0=[...this.v];if(W){const r=3+Math.hypot(this.v[0],this.v[2])*dt+this.c.L;W={cars:W.cars,balls:W.balls,boxes:W.boxes.filter(b=>{const x=b.x-this.p[0],z=b.z-this.p[2],q=b.r+r;return x*x+z*z<q*q;})};}for(let i=0;i<n;i++)this.sub(dt/n,W);this.pad=-1;if(this.p[0]>900){/* ускоритель на дороге и лава в разломе */this.kick=Math.max(0,this.kick-dt);if(this.air<.12){const i=padAt(this.p[0],this.p[2]);if(i>=0&&this.speed>1&&Math.cos(this.yaw-Math.atan2(-TR.TX[TR.out.i],-TR.TZ[TR.out.i]))>.3){if(this.kick<=.3)this.pad=i;this.kick=.75;}}this.burn=this.p[1]<LAVA+.9;}else{this.kick=0;this.burn=false;}const k=1-Math.exp(-dt*14);for(let i=0;i<3;i++)this.acc[i]+=((this.v[i]-v0[i])/dt-this.acc[i])*k;this.t+=dt;}
   // прижим воздухом: чем быстрее, тем крепче держит. lim: предел угла руля на скорости
   press(av){const c=this.c;return c.df?c.df*Math.min(av*av,5600):0;}
   grips(av){return this.c.mu*(1+.85*this.press(av)/(this.c.m*G));}
@@ -44,8 +44,8 @@ export class CarSim{
     const wb=c.ax[1]-c.ax[0],hb=I.hand&&Math.abs(I.str)>.2&&Math.hypot(v[0],v[2])>2,gy=hb?.72:GY(I.help),lim=this.lim(av,gy);let tg=I.str*lim;if(av>4&&vf>0){let be=Math.atan2(vs,av);be=Math.sign(be)*Math.max(0,Math.abs(be)-.05);tg+=cl(be,-.5,.5)*(I.help?.75:.45);}tg=cl(tg,-c.steer,c.steer);const rt=(Math.abs(tg)>Math.abs(this.str)?13:17)*dt;this.str+=cl(tg-this.str,-rt,rt);
     let wr=0,wl=0;for(const w of this.w){const d=c.drive[w.a]/2;if(d){wr+=w.om*d;wl+=d;}}const Te=this.gearbox(dt,vf,wr/wl);
     // форсаж: тяга сопла прямо в корпус, бак пустеет за 5 секунд и сам наполняется
-    const hot=c.nit&&I.nit&&this.tank>.02&&(this.boost>.05||this.tank>.12)&&this.gear>0?1:0;this.boost+=(hot-this.boost)*Math.min(1,dt*(hot?9:6));if(this.boost<.004)this.boost=0;if(c.nit)this.tank=cl(this.tank+dt*(hot?-1/5:1/7));const Fb=(c.nit||0)*this.boost*cl(1.25-av/110,0,1),dn=this.press(av);
-    const Fo=[F[0]*Fb-U[0]*dn,-m*G+F[1]*Fb*.4-U[1]*dn,F[2]*Fb-U[2]*dn],To=[0,0,0],add=(f,r)=>{for(let i=0;i<3;i++)Fo[i]+=f[i];To[0]+=r[1]*f[2]-r[2]*f[1];To[1]+=r[2]*f[0]-r[0]*f[2];To[2]+=r[0]*f[1]-r[1]*f[0];};
+    const hot=c.nit&&I.nit&&this.tank>.02&&(this.boost>.05||this.tank>.12)&&this.gear>0?1:0;this.boost+=(hot-this.boost)*Math.min(1,dt*(hot?9:6));if(this.boost<.004)this.boost=0;if(c.nit)this.tank=cl(this.tank+dt*(hot?-1/5:1/7));const Fb=(c.nit||0)*this.boost*cl(1.25-av/110,0,1),dn=this.press(av),Fk=this.kick>0&&vf<36?m*14*Math.min(1,this.kick*5):0;
+    const Fo=[F[0]*(Fb+Fk)-U[0]*dn,-m*G+F[1]*(Fb*.4+Fk)-U[1]*dn,F[2]*(Fb+Fk)-U[2]*dn],To=[0,0,0],add=(f,r)=>{for(let i=0;i<3;i++)Fo[i]+=f[i];To[0]+=r[1]*f[2]-r[2]*f[1];To[1]+=r[2]*f[0]-r[0]*f[2];To[2]+=r[0]*f[1]-r[1]*f[0];};
     let on=0,slD=0;const cg=c.cg;
     for(const w of this.w){const r=qrot(q,w.x,w.R-cg,w.z-this.cz),px=this.p[0]+r[0],py=this.p[1]+r[1],pz=this.p[2]+r[2];let h=ground(px,pz);if(h-(py-w.R)>.30)h=py-w.R;w.ou=w.u;w.u=cl((h+w.R-py)/Math.max(.35,U[1]),w.min,w.max+.12);w.h=h;}
     for(let a=0;a<2;a++){const l=this.w[a*2],r=this.w[a*2+1],b=(l.u-r.u)*l.k*.28;l.arb=b;r.arb=-b;}
@@ -66,7 +66,7 @@ export class CarSim{
     for(let i=0;i<3;i++)v[i]+=Fo[i]/m*dt;this.spin([To[0]*dt,To[1]*dt,To[2]*dt]);
     // нос идёт за рулём сразу, а не ждёт, пока раскачается корпус; ручник с рулём разворачивает на месте
     if(on>2&&(av>1||hb)){const w=this.o[0]*U[0]+this.o[1]*U[1]+this.o[2]*U[2],top=this.grips(av)*gy*G*.98/Math.max(1,av),want=cl(-vf*Math.tan(this.str)/wb,-top,top);let d=hb?cl(-I.str*(this.gear<0?-1:1)*3.7-w,-14*dt,14*dt):(want-w)*(1-Math.exp(-dt*(I.help?13:5)));for(let i=0;i<3;i++)this.o[i]+=U[i]*d;}
-    const od=on?.35:.12;for(let i=0;i<3;i++)this.o[i]*=1-od*dt;if(!on){if(c.nit&&sp>8){/* стабилизаторы: в прыжке нос идёт по траектории, крыша вверх */const d=v.map(x=>x/sp),x=[F[1]*d[2]-F[2]*d[1],F[2]*d[0]-F[0]*d[2],F[0]*d[1]-F[1]*d[0]],u=[-U[2],0,U[0]],k=Math.exp(-dt*3);for(let i=0;i<3;i++)this.o[i]=this.o[i]*k+(x[i]*16+u[i]*14)*dt;}this.air+=dt;this.airD+=Math.hypot(v[0],v[2])*dt;const x=U[1]*0;void x;/* в воздухе корпус чуть выравнивается */this.o[0]+=(-U[2])*-1.2*dt*0;}else if(on>2){if(this.air>.18)this.jump={t:this.air,d:this.airD};this.air=0;this.airD=0;}
+    const od=on?.35:.12;for(let i=0;i<3;i++)this.o[i]*=1-od*dt;if(!on){if((c.nit||this.p[0]>900)&&sp>8){/* стабилизаторы: в прыжке нос идёт по траектории, крыша вверх */const d=v.map(x=>x/sp),x=[F[1]*d[2]-F[2]*d[1],F[2]*d[0]-F[0]*d[2],F[0]*d[1]-F[1]*d[0]],u=[-U[2],0,U[0]],k=Math.exp(-dt*3);for(let i=0;i<3;i++)this.o[i]=this.o[i]*k+(x[i]*16+u[i]*14)*dt;}this.air+=dt;this.airD+=Math.hypot(v[0],v[2])*dt;const x=U[1]*0;void x;/* в воздухе корпус чуть выравнивается */this.o[0]+=(-U[2])*-1.2*dt*0;}else if(on>2){if(this.air>.18)this.jump={t:this.air,d:this.airD};this.air=0;this.airD=0;}
     for(let i=0;i<3;i++)this.p[i]+=v[i]*dt;const o=this.o,h=dt/2,[a,b,g,w]=q;this.q=[a+h*(o[0]*w+o[1]*g-o[2]*b),b+h*(o[1]*w+o[2]*a-o[0]*g),g+h*(o[2]*w+o[0]*b-o[1]*a),w-h*(o[0]*a+o[1]*b+o[2]*g)];const l=Math.hypot(...this.q);for(let i=0;i<4;i++)this.q[i]/=l;
     this.floor(dt);if(W)this.world(W);if(U[1]<.25){if((this.flip+=dt)>1.4){const x=this.at(0,cg,0),y=this.yaw;this.reset(x[0],x[2],y);}}else this.flip=0;
     // стоит на ручнике или на месте: не ползёт
@@ -77,12 +77,15 @@ export class CarSim{
     const j=-(1+e)*vn/inv(n);this.imp([n[0]*j,n[1]*j,n[2]*j],r);const t=[a[0]-n[0]*vn,a[1]-n[1]*vn,a[2]-n[2]*vn],tl=Math.hypot(...t);if(tl>.01){for(let i=0;i<3;i++)t[i]/=tl;const jt=Math.min(mu*j,tl/inv(t));this.imp([-t[0]*jt,-t[1]*jt,-t[2]*jt],r);}
     if(-vn>this.hit){this.hit=-vn;this.hitP=P;}return-vn;}
   // днище, бока и крыша о пол и трамплины
-  floor(){const c=this.c;if(this.p[1]>7+c.cg&&this.v[1]>0)return;for(const x of[-this.hw,this.hw])for(const z of[-c.L,c.ax[0],0,c.ax[1],c.L]){for(const y of z===0||z===c.L||z===-c.L?[.26,c.top*.92]:[.26]){const P=this.at(x*(y>1?.8:1),y,z*(y>1?.55:1)),h=ground(P[0],P[2]);if(P[1]>=h)continue;const d=h-P[1];
+  floor(){const c=this.c,out=this.p[0]>900;if(this.p[1]-(out?ground(this.p[0],this.p[2]):0)>7+c.cg&&this.v[1]>0)return;for(const x of[-this.hw,this.hw])for(const z of[-c.L,c.ax[0],0,c.ax[1],c.L]){for(const y of z===0||z===c.L||z===-c.L?[.26,c.top*.92]:[.26]){const P=this.at(x*(y>1?.8:1),y,z*(y>1?.55:1)),h=ground(P[0],P[2]);if(P[1]>=h)continue;const d=h-P[1];if(out&&d>.7){/* край обрыва за разломом: это стена, а не пол */const o=cnear(P[0],P[2]);if(o){const i=o.i,q=o.s<CS.lip+2?1:-1;this.bump(P,[TR.TX[i]*q,0,TR.TZ[i]*q],.05,.15,.3);}continue;}
       let side=0;const M=this.at(0,0,0);for(const[a,b,l,w,p0,p1]of WEDGE){const dx=P[0]-a,dz=P[2]-b;if(Math.abs(dx)>=l||Math.abs(dz)>=w||d<.05)continue;const hs=p1>p0?1:-1;if(Math.abs(M[2]-b)>w&&(M[2]-b)*dz>0){this.bump(P,[0,0,Math.sign(dz)],Math.min(.4,w-Math.abs(dz)),.12,.35);side=1;}else if((M[0]-a)*hs>l){this.bump(P,[hs,0,0],Math.min(.4,l-dx*hs),.12,.35);side=1;}}
       if(!side)this.bump(P,[0,1,0],Math.min(d,.3),.05,.45);}}}
+  // стены каньона по обе стороны дороги и качающиеся шары
+  gorge(cs,W){for(const P of cs){const o=cnear(P[0],P[2],true),q=o.k>0?1:-1,w=wallK(o.s,q);if(Math.abs(o.k)>w&&P[1]>LAVA+2){const i=o.i;this.bump(P,[TR.TZ[i]*q,0,-TR.TX[i]*q],Math.abs(o.k)-w,.2,.25);}}
+    const c=this.c,hw=this.hw,cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),lo=this.p[1]-c.cg;for(const b of W.balls||[]){const dx=b.x-this.p[0],dz=b.z-this.p[2];if(dx*dx+dz*dz>49)continue;const u=dx*cy-dz*sy,v=dx*sy+dz*cy,a=cl(u,-hw,hw),e=cl(v,-c.L,c.L),y=cl(b.y,lo+.3,lo+c.top*.8),px=this.p[0]+a*cy+e*sy,pz=this.p[2]-a*sy+e*cy,nx=px-b.x,ny=y-b.y,nz=pz-b.z,d=Math.hypot(nx,ny,nz);if(d<b.r&&d>1e-3){/* шар сбивает вбок, а не останавливает */const i=cnear(b.x,b.z,true).i,tx=TR.TX[i],tz=TR.TZ[i],l=Math.hypot(nx,nz)||1,al=(nx*tx+nz*tz)/l*.4,la=(-nx*tz+nz*tx)/l,lb=la+(la<0?-.35:.35),m=Math.hypot(al,lb);this.bump([px,this.p[1],pz],[(tx*al-tz*lb)/m,0,(tz*al+tx*lb)/m],b.r-d,.3,.05,{m:1700,v:[b.vx,0,b.vz]});}}}
   // стены ангара, коробки, шины, другие машины. W: {boxes:[{x,z,hx,hz,c,s,y0,y1,e}],cars:[{x,z,yaw,hw,L,m,v,wy}]}
-  world(W){const c=this.c,hw=this.hw,L=c.L,y=.55,cs=[];for(const x of[-hw,hw])for(const z of[-L,-L*.5,0,L*.5,L])cs.push(this.at(x,y,z));for(const z of[-L,L])cs.push(this.at(0,y,z));const X0=HG.x0+.22,X1=HG.x1-.22,Z0=HG.z0+.35,Z1=HG.z1-.22;
-    for(const P of cs){if(P[0]<X0)this.bump(P,[1,0,0],X0-P[0],.22,.3);else if(P[0]>X1)this.bump(P,[-1,0,0],P[0]-X1,.22,.3);if(P[2]<Z0)this.bump(P,[0,0,1],Z0-P[2],.22,.3);else if(P[2]>Z1)this.bump(P,[0,0,-1],P[2]-Z1,.22,.3);}
+  world(W){const c=this.c,hw=this.hw,L=c.L,y=.55,cs=[];for(const x of[-hw,hw])for(const z of[-L,-L*.5,0,L*.5,L])cs.push(this.at(x,y,z));for(const z of[-L,L])cs.push(this.at(0,y,z));if(this.p[0]>900){this.gorge(cs,W);}else{const X0=HG.x0+.22,X1=HG.x1-.22,Z0=HG.z0+.35,Z1=HG.z1-.22;
+    for(const P of cs){if(P[0]<X0)this.bump(P,[1,0,0],X0-P[0],.22,.3);else if(P[0]>X1)this.bump(P,[-1,0,0],P[0]-X1,.22,.3);if(P[2]<Z0)this.bump(P,[0,0,1],Z0-P[2],.22,.3);else if(P[2]>Z1)this.bump(P,[0,0,-1],P[2]-Z1,.22,.3);}}
     const R=Math.hypot(hw,L),mid=this.at(0,y,0),yw=this.yaw,cy=Math.cos(yw),sy=Math.sin(yw),lo=this.p[1]-c.cg;
     const test=(b,e,O)=>{const dx=b.x-mid[0],dz=b.z-mid[2];if(dx*dx+dz*dz>(R+b.r)**2)return;const ax=[[b.c,b.s,b.hx],[-b.s,b.c,b.hz],[cy,-sy,hw],[sy,cy,L]];let best=1e9,nx=0,nz=0;
       for(let i=0;i<4;i++){const[ux,uz]=ax[i],ra=Math.abs(b.c*ux+b.s*uz)*b.hx+Math.abs(-b.s*ux+b.c*uz)*b.hz,rb=Math.abs(cy*ux-sy*uz)*hw+Math.abs(sy*ux+cy*uz)*L,d=dx*ux+dz*uz,o=ra+rb-Math.abs(d);if(o<=0)return;if(o<best){best=o;const s=d>0?-1:1;nx=ux*s;nz=uz*s;}}
