@@ -108,7 +108,7 @@ export function heroParts(root,name='hero'){
   const near={v:1};
   function fingers(k,dt){const h=H[k],g=GRIP[h.grip]||GRIP.rest,kk=1-Math.exp(-dt*14);for(const f of h.fin){const w=g[f.f][f.j]+(h.sq||0)*(f.f?.25:.1);f.c+=(w-f.c)*kk;f.b.quaternion.setFromAxisAngle(f.ax,f.c);}if(h.grip==='cig'){for(const[i,s]of[[1,.05],[2,-.06]]){const b=h.fin[i*3].b;b.quaternion.premultiply(q2.setFromAxisAngle(h.N,s*h.s));}}}
   // ── смешивание записей
-  const NB=MV?MV.bones:[],BO=NB.map(n=>B[n]),acc=new Float32Array(NB.length*4),wsum=new Float32Array(NB.length),low=NB.map(n=>/hips|thigh|shin|foot/.test(n)),R3=[0,0,0],CW={};let ph=Math.random(),seat=-1;
+  const NB=MV?MV.bones:[],BO=NB.map(n=>B[n]),acc=new Float32Array(NB.length*4),wsum=new Float32Array(NB.length),low=NB.map(n=>/hips|thigh|shin|foot/.test(n)),R3=[0,0,0],CW={},CU={};let ph=Math.random(),seat=-1;
   const samp=(c,u,wl,wu)=>{u=((u%1)+1)%1*c.n;const i=Math.floor(u)%c.n,j=(i+1)%c.n,f=u-Math.floor(u);for(let b=0;b<BO.length;b++){const w=low[b]?wl:wu;if(w<.004)continue;const o=b*4,p=(i*NB.length+b)*4,q=(j*NB.length+b)*4,A=c.q;let s=1;const x=A[p]*(1-f),d=A[p]*A[q]+A[p+1]*A[q+1]+A[p+2]*A[q+2]+A[p+3]*A[q+3],g=d<0?-f:f;const X=x+A[q]*g,Y=A[p+1]*(1-f)+A[q+1]*g,Z=A[p+2]*(1-f)+A[q+2]*g,W=A[p+3]*(1-f)+A[q+3]*g;if(acc[o]*X+acc[o+1]*Y+acc[o+2]*Z+acc[o+3]*W<0)s=-1;acc[o]+=X*w*s;acc[o+1]+=Y*w*s;acc[o+2]+=Z*w*s;acc[o+3]+=W*w*s;wsum[b]+=w;}for(let a=0;a<3;a++)R3[a]+=(c.r[i*3+a]*(1-f)+c.r[j*3+a]*f)*wl;};
   const mouth=v3(),MO=v3(model.mouth[0],model.mouth[1],model.mouth[2]).sub(at('head')),X={lean:0,tw:0,hp:0,hy:0,hr:0,dy:0,lie:0,roll:0,ks:0,st:0,sd:0},props={},KS={w:0,o:v3()},kn={L:v3(),R:v3()},FT={L:{g:v3(),s:v3(),p:v3(0,0,1),r:0,y:0,f:0},R:{g:v3(),s:v3(),p:v3(0,0,1),r:0,y:0,f:0}};let HT=0,BR=null,bl=2+Math.random()*3,off=0,wk=0,closed=0,litT=0,AIR=0,first=true,LG=v3();
   const spec={L:null,R:null},ov={L:v3(),R:v3()};
@@ -131,10 +131,10 @@ export function heroParts(root,name='hero'){
     // ── записи движений: что звучит и насколько громко
     const act=A&&A.k,full=act==='body'||act==='lie'||act==='cud',P2=m.pers||PR,W={};
     if(act==='dance'||act==='clip')W[A.c||'dance1']=1;else if(act==='talk'&&w<.5)W['talk'+(1+(Math.floor((S.seed||0)*3)+Math.floor(tt/5.3)*2)%5)]=1;
-    const idn=P2.idle[Math.floor(tt/17+(S.seed||0))%P2.idle.length];if(!Object.keys(W).length)W[idn]=1;for(const n in W)CW[n]=CW[n]||0;let sum=0;for(const n in CW){CW[n]+=((W[n]||0)-CW[n])*(1-Math.exp(-dt*(first?1e4:4.5)));if(CW[n]<.004&&!W[n])delete CW[n];else sum+=CW[n];}
+    const idn=P2.idle[Math.floor(tt/17+(S.seed||0))%P2.idle.length];if(!Object.keys(W).length)W[idn]=1;for(const n in W)CW[n]=CW[n]||0;if(act==='dance'&&A.s!==undefined){for(const n in CU)CU[n]+=dt;CU[A.c]=A.s;/* связка идёт с начала, прошлая доигрывает и гаснет */}let sum=0;for(const n in CW){CW[n]+=((W[n]||0)-CW[n])*(1-Math.exp(-dt*(first?1e4:4.5)));if(CW[n]<.004&&!W[n])delete CW[n];else sum+=CW[n];}
     acc.fill(0);wsum.fill(0);R3[0]=R3[1]=R3[2]=0;const c1=MV.clips[P2.walk],c2=MV.clips[P2.run];
     let mv=m.mv||0,dir=1;if(Math.abs(mv)>1.9){dir=-1;mv-=Math.sign(mv)*PI;}ph+=dir*S.sp*st*dt/((c1.D*(1-run)+c2.D*run)*LEG)*(S.sp<1.1?1/(.55+.45*S.sp/1.1):1);api.phase=ph;
-    for(const n in CW){const c=MV.clips[n],v=CW[n]/sum,g=/^talk/.test(n);samp(c,(A&&A.u!==undefined&&act==='clip'?A.u:(tt*(g?1:/^dance/.test(n)?1:.8))/c.len),v*(1-w)*(g?.0:1)+(g?.0:0),v*(1-w*(g?.2:1)));if(g&&w<1)samp(MV.clips[idn],tt*.8/MV.clips[idn].len,v*(1-w),0);}
+    for(const n in CW){const c=MV.clips[n],v=CW[n]/sum,g=/^talk/.test(n);samp(c,(A&&A.u!==undefined&&act==='clip'?A.u:(act==='dance'&&A.s!==undefined&&CU[n]!==undefined?CU[n]:tt*(g?1:/^dance/.test(n)?1:.8))/c.len),v*(1-w)*(g?.0:1)+(g?.0:0),v*(1-w*(g?.2:1)));if(g&&w<1)samp(MV.clips[idn],tt*.8/MV.clips[idn].len,v*(1-w),0);}
     if(w>.004){if(run<.996)samp(c1,ph+c1.ph0,w*(1-run),w*(1-run));if(run>.004)samp(c2,ph+c2.ph0,w*run,w*run);}
     for(let b=0;b<BO.length;b++){const o=b*4;BO[b].quaternion.set(acc[o],acc[o+1],acc[o+2],acc[o+3]).normalize();}
     for(const K of'LR'){B['hand'+K].quaternion.slerp(ID,.45);B['toe'+K].quaternion.identity();}

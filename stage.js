@@ -90,9 +90,13 @@ function table(h,A,v){const id=h.toFixed(3)+'|'+v;if(CACHE[id])return CACHE[id];
   return CACHE[id]={X,Y,W,N,T,end:Y[N-1]};}
 export const ACT=66,R0=i=>i>1?.80:.92,HALL=[PI-.12,PI+.75,PI+.42,PI-.42,PI,PI/2+.35,-PI/2-.35]; // длина номера, с; куда смотрит каждая артистка: в зал и к своим столикам
 const at=(B,u)=>{const f=cl(u*HZ,0,B.N-1.001),i=Math.floor(f),k=f-i,o=i*NP,g=(k0,j)=>{const a=o+OFF[k0]+j;return B.X[a]+(B.X[a+NP]-B.X[a])*k;},v=(n,dz=0)=>[g(n,0),g(n,1),g(n,2)-dz];return{g,v,y:B.Y[i]+(B.Y[i+1]-B.Y[i])*k,w:B.W[i]};};
+// танец на полу: короткий шаг под музыку, большая связка с поворотом, ещё одна, шаг. Связка начинается и кончается лицом к залу, поэтому переходы без рывков
+const D5=['dance5',6.2],D6=['dance6',5.66],D7=['dance7',6.66],D8=['dance8',8.2],BIG=[[D8,D6],[D7,D5],[D6,D7],[D5,D6],[D6,D8],[D5,D7],[D7,D6],[D6,D5]];
+export const floor=(s,n)=>{n=((n%8)+8)%8;const[a,b]=BIG[n],c='dance'+(1+(n*3+1)%4),d='dance'+(1+(n+2)%4),e=Math.max(.5,(14.5-a[1]-b[1])*.5),q=(c,s)=>({k:'dance',c,r:1,s});
+  return s<e?{a:q(c,s),g:1}:s<e+a[1]?{a:q(a[0],s-e),g:0}:s<e+a[1]+b[1]?{a:q(b[0],s-e-a[1]),g:0}:{a:q(d,s-e-a[1]-b[1]),g:1};};
 // t: секунды номера, h/A: размеры фигуры, i: чей номер → {r, ph: где стоит от шеста, face: куда смотрит, a, sp, …}; в номере на шесте фигура привязана к самому шесту
-export function routine(t,h,A,i,cid){t=((t%ACT)+ACT)%ACT;const clips=['dance1','dance2','dance3','dance4'],c=clips[(i+cid)%4],c2=clips[(i+cid+2)%4],F=HALL[i%7],r0=R0(i%7),go=(a,b,k)=>a+(b-a)*ez(k),B=table(h,A,(i+cid)%4);
-  if(t<T0)return{r:r0,ph:F,face:F,a:{k:'dance',c,r:1}};
+export function routine(t,h,A,i,cid){t=((t%ACT)+ACT)%ACT;const F=HALL[i%7],r0=R0(i%7),go=(a,b,k)=>a+(b-a)*ez(k),B=table(h,A,(i+cid)%4);
+  if(t<T0){const f=floor(t,i+cid);return{r:r0,ph:F,face:F,a:f.a,gz:f.g};}
   if(t<T1)return{r:go(r0,.56,(t-T0)/1.5),ph:F,face:F+PI*ez((t-T0)/.85)+(PI/2-.12)*ez((t-T1+.6)/.6),sp:t<T1-.2?.6:.3,look:1};
   // обход с разгоном: внутренняя рука на шесте
   if(t<T2){const u=t-T1,ph=F-circ(u);return{r:.56,ph,face:ph-PI/2-.12,sp:Math.max(.3,om(u)*.56),hold:1};}
@@ -105,5 +109,5 @@ export function routine(t,h,A,i,cid){t=((t%ACT)+ACT)%ACT;const clips=['dance1','
   if(u<3.1){const k=(u-.9)/2.2,e=ez(k),ph=p1+d*e,q=Math.sin(PI*cl(k)),dir=ph+(d>0?PI/2:-PI/2);return{r:go(.62,r0,k),ph,face:ph+wr(dir-ph)*ez(q*1.6)+(1-ez(k*2.2))*PI*(d>0?-1:1)*(1-ez(q*1.6)),sp:Math.min(1.4,Math.abs(d)*r0*.68*q)+.02};}
   // поклон: рука к груди, другая в сторону
   if(u<6.2){const k=u-3.1,b=ez((k-.25)/.7)*ez((2.9-k)/.8);return{bow:1,r:r0,ph:F,face:F,a:b>.01?{k:'use',lean:.85*b,hp:.25*b,R:{p:[.02,h+.34-.10*b,.16+.20*b],n:[.1,0,-1],f:[1,.2,.1],tool:'palm'},L:{p:[.50+.06*b,h+.30+.12*b,-.02-.16*b],n:[0,.3,1],f:[1,.25,-.25],grip:'wide',tool:'palm'}}:null};}
-  return{r:r0,ph:F,face:F,a:{k:'dance',c:c2,r:1}};
+  const f=floor((u-6.2)%T0,i+cid+5);return{r:r0,ph:F,face:F,a:f.a,gz:f.g};
 }
