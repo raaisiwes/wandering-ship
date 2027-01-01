@@ -7,7 +7,7 @@ export const qYaw=y=>[0,Math.sin(y/2),0,Math.cos(y/2)];
 export const yawOf=q=>{const f=qrot(q,0,0,-1);return Math.atan2(-f[0],-f[2]);};
 export {qrot};
 // GY: насколько шины держат вбок лучше, чем вдоль. В жизни поровну, а здесь повороты должны даваться легко
-const GY=h=>h?1.6:1.3,LFT=.42;
+const GY=h=>h?2.75:1.9,LFT=.74;
 const curve=k=>k<1?k*(2-k):Math.max(.80,1-.065*(k-1)); // сцепление: растёт до предела, в скольжении падает
 export class CarSim{
   constructor(i,x,z,yaw){const c=this.c=CARS[i];this.i=i;const hw=Math.max(c.hw,c.tr[0]+c.W[0]/2,c.tr[1]+c.W[1]/2);this.hw=hw;
@@ -41,7 +41,7 @@ export class CarSim{
     return e*this.ratio*.9;}
   sub(dt,W){const c=this.c,m=c.m,q=this.q,U=qrot(q,0,1,0),F=qrot(q,0,0,-1),S=qrot(q,1,0,0),v=this.v,I=this.in,vf=v[0]*F[0]+v[1]*F[1]+v[2]*F[2],av=Math.abs(vf),vs=v[0]*S[0]+v[2]*S[2];
     // руль: на скорости колёса поворачиваются меньше, в заносе сами ловят
-    const wb=c.ax[1]-c.ax[0],hb=I.hand&&Math.abs(I.str)>.2&&Math.hypot(v[0],v[2])>2,gy=hb?.72:GY(I.help),lim=this.lim(av,gy);let tg=I.str*lim;if(av>4&&vf>0){let be=Math.atan2(vs,av);be=Math.sign(be)*Math.max(0,Math.abs(be)-.05);tg+=cl(be,-.5,.5)*(I.help?.75:.45);}tg=cl(tg,-c.steer,c.steer);const rt=(Math.abs(tg)>Math.abs(this.str)?7:10)*dt;this.str+=cl(tg-this.str,-rt,rt);
+    const wb=c.ax[1]-c.ax[0],hb=I.hand&&Math.abs(I.str)>.2&&Math.hypot(v[0],v[2])>2,gy=hb?.72:GY(I.help),lim=this.lim(av,gy);let tg=I.str*lim;if(av>4&&vf>0){let be=Math.atan2(vs,av);be=Math.sign(be)*Math.max(0,Math.abs(be)-.05);tg+=cl(be,-.5,.5)*(I.help?.75:.45);}tg=cl(tg,-c.steer,c.steer);const rt=(Math.abs(tg)>Math.abs(this.str)?13:17)*dt;this.str+=cl(tg-this.str,-rt,rt);
     let wr=0,wl=0;for(const w of this.w){const d=c.drive[w.a]/2;if(d){wr+=w.om*d;wl+=d;}}const Te=this.gearbox(dt,vf,wr/wl);
     // форсаж: тяга сопла прямо в корпус, бак пустеет за 5 секунд и сам наполняется
     const hot=c.nit&&I.nit&&this.tank>.02&&(this.boost>.05||this.tank>.12)&&this.gear>0?1:0;this.boost+=(hot-this.boost)*Math.min(1,dt*(hot?9:6));if(this.boost<.004)this.boost=0;if(c.nit)this.tank=cl(this.tank+dt*(hot?-1/5:1/7));const Fb=(c.nit||0)*this.boost*cl(1.25-av/110,0,1),dn=this.press(av);
@@ -65,7 +65,7 @@ export class CarSim{
     this.grip=on/4;this.slipD=slD;const sp=Math.hypot(...v),da=.42*sp;Fo[0]-=da*v[0];Fo[1]-=da*v[1];Fo[2]-=da*v[2];
     for(let i=0;i<3;i++)v[i]+=Fo[i]/m*dt;this.spin([To[0]*dt,To[1]*dt,To[2]*dt]);
     // нос идёт за рулём сразу, а не ждёт, пока раскачается корпус; ручник с рулём разворачивает на месте
-    if(on>2&&(av>1||hb)){const w=this.o[0]*U[0]+this.o[1]*U[1]+this.o[2]*U[2],top=this.grips(av)*gy*G*.98/Math.max(1,av),want=cl(-vf*Math.tan(this.str)/wb,-top,top);let d=hb?cl(-I.str*(this.gear<0?-1:1)*3.1-w,-9*dt,9*dt):(want-w)*(1-Math.exp(-dt*(I.help?7:2)));for(let i=0;i<3;i++)this.o[i]+=U[i]*d;}
+    if(on>2&&(av>1||hb)){const w=this.o[0]*U[0]+this.o[1]*U[1]+this.o[2]*U[2],top=this.grips(av)*gy*G*.98/Math.max(1,av),want=cl(-vf*Math.tan(this.str)/wb,-top,top);let d=hb?cl(-I.str*(this.gear<0?-1:1)*3.7-w,-14*dt,14*dt):(want-w)*(1-Math.exp(-dt*(I.help?13:5)));for(let i=0;i<3;i++)this.o[i]+=U[i]*d;}
     const od=on?.35:.12;for(let i=0;i<3;i++)this.o[i]*=1-od*dt;if(!on){if(c.nit&&sp>8){/* стабилизаторы: в прыжке нос идёт по траектории, крыша вверх */const d=v.map(x=>x/sp),x=[F[1]*d[2]-F[2]*d[1],F[2]*d[0]-F[0]*d[2],F[0]*d[1]-F[1]*d[0]],u=[-U[2],0,U[0]],k=Math.exp(-dt*3);for(let i=0;i<3;i++)this.o[i]=this.o[i]*k+(x[i]*16+u[i]*14)*dt;}this.air+=dt;this.airD+=Math.hypot(v[0],v[2])*dt;const x=U[1]*0;void x;/* в воздухе корпус чуть выравнивается */this.o[0]+=(-U[2])*-1.2*dt*0;}else if(on>2){if(this.air>.18)this.jump={t:this.air,d:this.airD};this.air=0;this.airD=0;}
     for(let i=0;i<3;i++)this.p[i]+=v[i]*dt;const o=this.o,h=dt/2,[a,b,g,w]=q;this.q=[a+h*(o[0]*w+o[1]*g-o[2]*b),b+h*(o[1]*w+o[2]*a-o[0]*g),g+h*(o[2]*w+o[0]*b-o[1]*a),w-h*(o[0]*a+o[1]*b+o[2]*g)];const l=Math.hypot(...this.q);for(let i=0;i<4;i++)this.q[i]/=l;
     this.floor(dt);if(W)this.world(W);if(U[1]<.25){if((this.flip+=dt)>1.4){const x=this.at(0,cg,0),y=this.yaw;this.reset(x[0],x[2],y);}}else this.flip=0;

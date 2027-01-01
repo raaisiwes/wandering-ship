@@ -24,9 +24,11 @@ export const state=()=>A?A.state:'none';
 // три громкие ноты мимо всех фильтров: слышно, даже если музыка в баре выключена
 export async function probe(){if(!A)return'none';wake();await new Promise(r=>setTimeout(r,250));if(A.state!=='running')return A.state;[523,659,784].forEach((f,i)=>{const t=now()+.05+i*.24,g=A.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(1e-3,t+.42);g.connect(A.destination);osc('triangle',f,g,t,t+.45);});return'running';}
 const tap=n=>{const a=A.createAnalyser();a.fftSize=2048;n.connect(a);return a;};
+// «ватные» звуки, когда накурено: верх приглушается, 0 как обычно, 1 глухо
+let hzF=null,hzK=0;export function haze(k){k=Math.round(k*50)/50;if(k===hzK)return;hzK=k;if(A&&hzF)hzF.frequency.setTargetAtTime(20000*Math.pow(.05,k),A.currentTime,.4);}
 // общий выход: срез самого низа и один мягкий ограничитель, который ловит только редкие громкие удары
 function chain(raw){if(tail)try{out.disconnect(tail);}catch(e){}if(raw){out.connect(tail=gain(.6,mix));return;}
-  const lim=A.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=10;lim.ratio.value=10;lim.attack.value=.003;lim.release.value=.22;lim.connect(gain(.70,mix));const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=45;hp.Q.value=.6;hp.connect(lim);out.connect(tail=hp);}
+  const lim=A.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=10;lim.ratio.value=10;lim.attack.value=.003;lim.release.value=.22;lim.connect(gain(.70,mix));const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=45;hp.Q.value=.6;hzF=A.createBiquadFilter();hzF.type='lowpass';hzF.Q.value=.4;hzF.frequency.value=20000*Math.pow(.05,hzK);hp.connect(hzF);hzF.connect(lim);out.connect(tail=hp);}
 let ir=null;function echo(){if(!ir){const L=Math.floor(A.sampleRate*1.0);ir=A.createBuffer(2,L,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let s=0;for(let i=0;i<L;i++){s+=((Math.random()*2-1)-s)*.35;d[i]=s*Math.exp(-i/L*5.2)*Math.min(1,i/700)*Math.min(1,(L-i)/2000);}}}const v=A.createConvolver();v.buffer=ir;v.connect(gain(.22,out));if(!verb)verb=A.createGain();else verb.disconnect();verb.connect(v);}
 // ── музыка: готовая запись по кругу. У автомата слышно ближе и шире, в комнатах тихо, из динамиков ──
 const SONG=[[92,32],[112,32],[70,24]].map(([b,n])=>({bpm:b,len:n*240/b})),EDGE=.25; // удары в минуту и длина петли; по краям записи запас, чтобы стык не щёлкал
