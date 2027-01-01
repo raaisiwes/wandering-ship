@@ -11,7 +11,7 @@ export class Moves{
   // сила ударов растёт вместе с роботами; в бою команд у всех одинаковая
   get pow(){const c=this.c;return c.md?1:1+.11*c.lv;}
   get w(){return this.c.ctx.me.w;}
-  tell(k,x,y,z,a=0,b=0,...more){this.ev.push({t:this.c.ctx.now,a:[++this.n,k,r1(x-PX),r1(y),r1(z-PZ),Math.round(a),Math.round(b),...more]});if(this.ev.length>6)this.ev.shift();}
+  tell(k,x,y,z,a=0,b=0,...more){this.ev.push({t:this.c.ctx.now,a:[++this.n,k,r1(x-PX),r1(y),r1(z-PZ),Math.round(a),Math.round(b),...more]});if(this.ev.length>8)this.ev.shift();}
   wire(){const t=this.c.ctx.now,L=this.ev.filter(q=>t-q.t<1.3).map(q=>q.a);return L.length?L:null;}
   high(){const w=this.w;return w.y-w.floor(w.x,w.z,w.y);}
   snd(k,v=1){this.c.ctx.Snd.fx(k,null,v);}
@@ -66,7 +66,7 @@ export class Moves{
   fling(e,dx,dz,f,up,st){const K=kind(e.k);if(K.boss||e.s===1)return;const m=K.armor?.35:1;e.kx=dx*f*m;e.kz=dz*f*m;if(!K.fly)e.vy=Math.max(e.vy||0,up*m);else e.y+=.1;if(st*m>.3){e.s=4;e.st=0;e.zt=Math.max(e.zt||0,st*m);}}
   toss(b,dx,dz,f,up){b.kx=dx*f;b.kz=dz*f;if(up>1)b.vy=Math.max(b.vy,up);b.y=Math.max(b.y,.02);}
   // ── чужое событие: показать и, если надо, применить ──
-  see(m,e,a){const c=this.c,w=this.w,k=a[1]|0,x=PX+cl(a[2],-300,300)/10,y=cl(a[3],-20,120)/10,z=PZ+cl(a[4],-300,300)/10,foe=c.md&&(m.x.tm?1:0)!==c.T.tm,tm=m.x.tm?1:0;e.d=a[5]/50;if(k>=20)return c.pwr.see(m,e,a,k,x,y,z,tm,foe);
+  see(m,e,a){const c=this.c,w=this.w,k=a[1]|0,x=PX+cl(a[2],-300,300)/10,y=cl(a[3],-20,120)/10,z=PZ+cl(a[4],-300,300)/10,foe=c.md&&(m.x.tm?1:0)!==c.T.tm,tm=m.x.tm?1:0;e.d=a[5]/50;if(k>=30)return c.ar.see(m,e,a,k,x,y,z,tm,foe);if(k>=20)return c.pwr.see(m,e,a,k,x,y,z,tm,foe);
     if(k===ROLL||k===SLIDE||k===DASH||k===SLAM){e.mv={k,t:0,d:a[5]/50};c.ctx.Snd.fx(k===ROLL?'roll':k===SLIDE?'slide':'dash',[x,y+.5,z],.7);if(k===DASH)this.trail(x,y,z,-Math.sin(e.mv.d),-Math.cos(e.mv.d));}
     else if(k===PUNCH){e.pu=0;c.ctx.Snd.fx('swing',[x,y+1,z],.7);}
     else if(k===HOP){this.hop(x,y,z);c.ctx.Snd.fx('hop2',[x,y,z],.7);}

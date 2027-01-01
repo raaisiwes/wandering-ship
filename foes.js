@@ -72,11 +72,15 @@ export const kind=k=>k<10?KINDS[k]:BOSSES[k-10];
 const MAT=(X)=>new THREE.ShaderMaterial({uniforms:{uTime:U.uTime,uArA:U.uArA,uArS:U.uArS,uArD:U.uArD,uMask:{value:X.hull_mask}},vertexShader:SAFE+'attribute vec3 color;attribute vec3 iF;varying vec3 vN,vP,vC,vO,vF;void main(){vC=color;vO=position;vF=iF;mat3 m=mat3(modelMatrix)*mat3(instanceMatrix);vN=nz(m*normal);vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
   // vF: вспышка от попадания, замах (краснеет), золотой
   fragmentShader:SAFE+`uniform vec3 uArA,uArS,uArD;uniform float uTime;uniform sampler2D uMask;varying vec3 vN,vP,vC,vO,vF;void main(){vec3 n=nz(vN),v=nz(cameraPosition-vP);float mx=max(vC.r,max(vC.g,vC.b));vec3 c=vC;
-    if(mx>1.05){c*=.85+.15*sin(uTime*7.+vO.y*9.);c=mix(c,vec3(4.,.5,.2),vF.y*.8);gl_FragColor=vec4(c+vF.x*1.5,1.);return;}
-    c=mix(c,vec3(.95,.62,.12)*(.35+dot(c,vec3(.33))*1.1),vF.z);vec3 a=abs(n);vec2 q=a.y>a.x&&a.y>a.z?vO.xz:a.x>a.z?vO.zy:vO.xy;vec3 ms=texture2D(uMask,q*.9+vO.y*.13).rgb,m2=texture2D(uMask,q*.31+.4).rgb;
+    float zi=step(2.5,vF.z)*step(vF.z,3.5),zb=step(3.5,vF.z),zc=step(.99,vF.z)*step(vF.z,2.)*(vF.z-1.),zg=vF.z<.99?vF.z:0.;
+    if(mx>1.05){c*=1.-.75*zi;c*=.85+.15*sin(uTime*7.+vO.y*9.);c=mix(c,vec3(4.,.5,.2),vF.y*.8);gl_FragColor=vec4(c+vF.x*1.5,1.);return;}
+    c=mix(c,vec3(.95,.62,.12)*(.35+dot(c,vec3(.33))*1.1),zg);vec3 a=abs(n);vec2 q=a.y>a.x&&a.y>a.z?vO.xz:a.x>a.z?vO.zy:vO.xy;vec3 ms=texture2D(uMask,q*.9+vO.y*.13).rgb,m2=texture2D(uMask,q*.31+.4).rgb;
     float wear=smoothstep(.42,.36,ms.r+.18*m2.r);c=mix(c*(.80+.34*ms.b),vec3(.17,.095,.06)*(.7+.6*ms.b),wear*.62);c*=1.-.32*smoothstep(.45,.9,m2.g);
     float l=max(0.,dot(n,uArD)),k=smoothstep(.16,.24,l),t=dot(n,nz(vec3(0.,1.,0.)+v*.5))*.5+.5;vec3 o=c*(uArA*(.55+.75*smoothstep(.40,.50,t))*1.5+uArS*(k*.85+l*.25));
-    float e=1.-max(0.,dot(n,v));o+=c*uArA*pw(e,3.)*2.2;o+=uArS*.35*step(.965,dot(n,nz(uArD+v)))*(1.-wear);o=mix(o,vec3(2.2,.35,.12),vF.y*.45);o+=vF.x*vec3(1.6,1.45,1.2);gl_FragColor=vec4(o,1.);}`});
+    float e=1.-max(0.,dot(n,v));o+=c*uArA*pw(e,3.)*2.2;o+=uArS*.35*step(.965,dot(n,nz(uArD+v)))*(1.-wear);o=mix(o,vec3(2.2,.35,.12),vF.y*.45);
+    float ice=max(zi,zc*.75*smoothstep(.75-.6*zc,.9-.5*zc,ms.g+.35*a.y));if(ice>.001){float cr=smoothstep(.10,.0,abs(fract((q.x*1.7+q.y*2.3+m2.r*1.4)*2.)-.5))*.8;vec3 f=mix(vec3(.20,.52,.78),vec3(.72,.95,1.05),smoothstep(.15,.75,l*.6+.4*a.y+.35*ms.b))*(uArA*1.5+uArS*.75);f+=vec3(.35,.60,.75)*pw(e,2.2)+cr*vec3(.22,.34,.40)*.6+step(.93,dot(n,nz(uArD+v)))*.55;o=mix(o,f,ice*.92);}
+    if(zb>.5){float h=smoothstep(.45,.75,m2.r+.25*sin(vO.y*7.-uTime*9.+vO.x*5.)+.15);o=mix(o*.42,vec3(2.0,.62,.12),h*.62);}
+    o+=vF.x*vec3(1.6,1.45,1.2);gl_FragColor=vec4(o,1.);}`});
 export class Foes{
   constructor(X,world,max=12){this.g=new THREE.Group();world.add(this.g);const mt=this.mat=MAT(X);this.D={};this.max=max;const G={},all=[...KINDS,...BOSSES];for(const K of all){const cnt={};K.parts.forEach(p=>cnt[p]=(cnt[p]||0)+1);for(const p in cnt){const f=forge();B[p](f);const g=G[p]=f.out(),n=(K.boss?1:max)*cnt[p],m=new THREE.InstancedMesh(g,mt,n);g.setAttribute('iF',m.iF=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3));m.frustumCulled=false;m.count=0;m.visible=false;m.k=0;this.g.add(m);this.D[p]=m;}}
     // тень-пятно под каждым
@@ -86,8 +90,8 @@ export class Foes{
   put(p,base,x,y,z,rx,ry,rz,F,s=1){const m=this.D[p];if(m.k>=m.instanceMatrix.count)return;M2.compose(P.set(x,y,z),Q.setFromEuler(E.set(rx,ry,rz)),S.setScalar(s));M3.multiplyMatrices(base,M2);m.setMatrixAt(m.k,M3);m.iF.setXYZ(m.k,F[0],F[1],F[2]);m.k++;}
   shadow(x,z,r,y=.012){if(this.sk>=this.sh.instanceMatrix.count)return;M2.makeScale(r*2.6,1,r*2.6).setPosition(x,y+this.sk*.0006,z);this.sh.setMatrixAt(this.sk++,M2);}
   // нарисовать робота e: k вид, x y z место, a куда лицом, sp скорость, s состояние, st сколько в нём, f вспышка, ph путь
-  draw(e,t){const K=kind(e.k),F=[Math.max(0,e.f||0),e.s===2?Math.min(1,e.st*2.2)*(.6+.4*Math.sin(t*26)):0,e.g?.85:0],w=e.wob||0,z=(e.big||1)*(K.boss?1:.97+.06*hash(e.i)),R=this.R||(this.R=new THREE.Matrix4()),ph=e.ph||0,sp=Math.min(1,(e.sp||0)/K.sp),bob=Math.sin(ph*2);let y=0,rx=0,rz=0;
-    if(e.s===0){y=0;}if(e.s===4&&!K.boss){rx=-.30+.10*Math.sin(t*11+e.i);rz=.26*Math.sin(t*8.3+e.i*2);}if(e.f>0){rx=-.18*e.f;rz=(hash(e.i+Math.floor(t*20))-.5)*.2*e.f;}
+  draw(e,t){const K=kind(e.k),ic=e.fr>0,F=[Math.max(0,e.f||0),!ic&&e.s===2?Math.min(1,e.st*2.2)*(.6+.4*Math.sin(t*26)):0,ic?3:e.bu>0?4:(e.g?.85:0)+(e.ch>0?1+Math.min(.9,e.ch*.9)*.99*(e.g?0:1):0)],w=e.wob||0,z=(e.big||1)*(K.boss?1:.97+.06*hash(e.i)),R=this.R||(this.R=new THREE.Matrix4()),ph=e.ph||0,sp=Math.min(1,(e.sp||0)/K.sp),bob=Math.sin(ph*2);let y=0,rx=0,rz=0;
+    if(e.s===0){y=0;}if(e.s===4&&!K.boss&&!ic){rx=-.30+.10*Math.sin(t*11+e.i);rz=.26*Math.sin(t*8.3+e.i*2);}if(e.f>0&&!ic){rx=-.18*e.f;rz=(hash(e.i+Math.floor(t*20))-.5)*.2*e.f;}
     M.compose(P.set(e.x,e.y+y,e.z),Q.setFromEuler(E.set(rx,e.a,rz,'YXZ')),S.setScalar(z));R.copy(M);const b=(p,...a)=>this.put(p,R,...a);void w;
     if(e.k===0){const at=e.s===3?Math.sin(Math.min(1,e.st*4)*PI)*.35:e.s===2?-.12:0,h=K.h+.05*Math.abs(bob)*sp;b('s_body',0,h,at,.16*sp+at*.5,0,.13*bob*sp,F);b('s_drill',0,h-.13,.27+at,0,0,t*(e.s===2||e.s===3?40:12)+e.i,F);for(const s of[-1,1]){const q=Math.sin(ph*2+(s>0?PI:0))*sp;b('s_foot',s*.13,.27+Math.max(0,Math.cos(ph*2+(s>0?PI:0)))*.10*sp,q*.16,q*.6,0,0,F);}}
     else if(e.k===1){const l=(e.sp||0)*.07;b('j_body',0,.95+.012*Math.sin(t*5+e.i),0,l,0,.05*Math.sin(t*1.7+e.i),F);b('j_wheel',0,.265,0,ph*3.4,0,0,F);const kick=e.s===3?Math.max(0,1-e.st*5)*.14:0;b('j_gun',.44,1.02,.02-kick,e.ap||0,0,0,F);}

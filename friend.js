@@ -27,7 +27,7 @@ export function friend(X,suit,name){
   const S={x:0,y:0,z:0,yaw:0,ph:0,sp:0,sit:0,wave:0,lie:0,hug:0,seed:0,mv:0,init:false};const sh=blob();root.add(sh);let held=null,heldK='',dr=null,lookY=0,lookP=0;
   // предметы: m.d в одной руке, m.d2 в другой
   // оружие держим готовым: его меняют часто, а остальное после себя убираем из памяти видеокарты
-  const guns={},mkp=(k,c)=>/^(blaster|gun\d)$/.test(k)?guns[k]||(guns[k]=prop(k)):prop(k,c),rmp=o=>{if(o&&!Object.values(guns).includes(o))o.traverse(q=>{if(q.geometry)q.geometry.dispose();});};
+  const guns={},mkp=(k,c)=>/^(blaster|gun\d+)$/.test(k)?guns[k]||(guns[k]=prop(k)):prop(k,c),rmp=o=>{if(o&&!Object.values(guns).includes(o))o.traverse(q=>{if(q.geometry)q.geometry.dispose();});};
   const got={R:'',L:''};let held2=null,heldO=null;const drinkG=m=>{const D=m.d,E=m.d2,k=D?D.k+(D.c||'')+(D.h||''):'';if(k!==heldK){heldK=k;rmp(held);held=D?mkp(D.k,D.c):null;if(hero){const h=D&&(D.k==='corn'?'L':D.h||'R');for(const q of'LR')if(got[q]==='1'){hero.give(q,null);got[q]='';}if(D){hero.give(h,held);got[h]='1';}}else{if(aR.userData.p)aR.remove(aR.userData.p);aR.userData.p=held;if(held){held.position.set(-.08,-.36,.12);held.scale.setScalar(1.25);aR.add(held);}}}
     if(hero){const k2=E?E.k+(E.c||'')+(E.h||'L'):'';if(k2!==(held2||'')){held2=k2;for(const q of'LR')if(got[q]==='2'){hero.give(q,null);got[q]='';}rmp(heldO);heldO=null;if(E){const h=E.h||'L';hero.give(h,heldO=mkp(E.k,E.c));got[h]='2';}}}};
   const shade=m=>{const A=m.a&&m.a.k,li=A==='lie'||A==='cud'||m.noShade;sh.visible=!li;if(li)return;const y=m.s?(m.fl===undefined?-.45:m.fl):0;sh.position.set(0,y+.012-(hero?0:(root.position.y-S.y)),m.s?.18:0);const k=m.s?1:Math.max(.35,1-(hero&&hero.air||0)*1.6);sh.scale.set(.78*k,1,(m.s?1.05:.70)*k);};

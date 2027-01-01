@@ -9,7 +9,7 @@ export const lastSet=LS=>{const s=LS.get('mode',null)||{};return{md:num(s.md,0,2
 export const GOAL=[7,7,12,16,20],TIME=300,BACK=3.6;
 const WHO=[['rita','Рита'],['beard','Борода'],['mira','Мира'],['gek','Гек'],['punk','Шип'],['bosun','Марта'],['smoke','Дым'],['baron','Барон']];
 // урон по людям: молния и плюшемёт слабее, чтобы не выбивали с одного раза
-const PV=[1,1,.8,.62,.72],BG=[0,0,1,1,2,3,0],PREF=[7.5,6.2,3.4,11,8];
+const PV=[1,1,.8,.62,.72,.72,.85,.62,.72,.8,.72,.72,.60,.72,.40],BG=[0,0,1,1,2,3,5,6,11],PREF=[7.5,6.2,3.4,11,8,8,6.5,8,3,7,7,6,7,4,8];
 const L=[{re:.75,er:.150,tu:3.4,pa:.75,dm:.55,sp:3.3,br:3},{re:.48,er:.092,tu:5,pa:.5,dm:.68,sp:3.9,br:4},{re:.28,er:.052,tu:8.5,pa:.28,dm:.85,sp:4.5,br:6}];
 export class Teams{
   constructor(c){Object.assign(this,{c,B:new Map(),F:new Map(),vs:0,sz:2,bl:1,tm:0,sc:[0,0],de:0,kb:'',dm:new Map(),got:new Map(),seen:new Map(),kills:new Map(),fd:[],nt:0,ms:[],FL:[]});}
@@ -51,7 +51,7 @@ export class Teams{
   // ── голова робота-игрока ──
   think(b,dt,t){const c=this.c,S=L[this.bl];if(b.dn>0){b.dn-=dt;if(b.dn<=0)this.back(b);return;}b.cd-=dt;b.iv-=dt;b.jt-=dt;if(b.pw)b.pw-=dt;b.et-=dt;b.rc-=dt;if(b.ro>0)b.ro-=dt;if(t-b.hT>4.5&&b.sh<40)b.sh=Math.min(40,b.sh+15*dt);if(b.rl>0&&(b.rl-=dt)<=0){b.rl=0;b.ammo=GUNS[b.gun].mag;}
     const ey=b.y+1.5;if(t>b.nt){b.nt=t+.16+Math.random()*.1;let B=null,bs=1e9,bv=false;for(const f of this.FL){if(f.tm===b.tm)continue;const v=c.see(b.x,ey,b.z,[f.x,f.y+1.2,f.z]),s=Math.hypot(f.x-b.x,f.z-b.z)+(v?0:14)-(f.key===b.tg?2.5:0)-(b.by&&b.by[0]===f.key&&t-b.by[1]<4?5:0);if(s<bs){bs=s;B=f;bv=v;}}if((B?B.key:null)!==b.tg){b.tg=B?B.key:null;b.vt=0;}b.vis=!!B&&bv;}
-    const T=b.tg?this.FL.find(f=>f.key===b.tg):null,g=GUNS[b.gun];let vx=0,vz=0,sp=S.sp;if(T&&b.vis)b.vt+=dt;else b.vt=Math.max(0,b.vt-dt*2);
+    const T=b.tg?this.FL.find(f=>f.key===b.tg):null,g=GUNS[b.gun];let vx=0,vz=0,sp=S.sp*(b.sl>0?.4:1);if(T&&b.vis)b.vt+=dt;else b.vt=Math.max(0,b.vt-dt*2);
     // куда бежать: за сердцем, если плохо, иначе держать дальность своего оружия и не стоять на месте
     let go=null;if(b.hp<45){let m=13;for(const h of c.hearts){const d=Math.hypot(h.x-b.x,h.z-b.z);if(d<m&&h.t>.3){m=d;go=h;}}if(go&&m<.95){c.hearts.splice(c.hearts.indexOf(go),1);b.hp=Math.min(100,b.hp+32);go=null;}}
     if(go)[vx,vz]=c.way(b,{id:'h'+Math.round(go.x*9+go.z*77),x:go.x,z:go.z});
@@ -92,7 +92,7 @@ export class Teams{
     this.list();for(const b of this.B.values())if(!b.cap)this.think(b,dt,t);c.tl=Math.max(0,c.tl-dt);const g=GOAL[this.S||this.sz],[x,y]=this.sc;if(t>(this.bt||0)){if(this.bt)for(let i=0;i<c.a.bar.length;i++)c.a.barrel(i,true);this.bt=t+50;}if(x>=g||y>=g||c.tl<=0&&x!==y)c.ph=WIN;}
   wire(){return{B:[...this.B.values()].map(b=>[b.i,b.tm,b.c,r1(b.x-PX),r1(b.y),r1(b.z-PZ),Math.round(b.yaw*50),Math.round(b.pitch*50),Math.ceil(b.hp),Math.ceil(b.sh),(b.dn>0?1:0)|(b.rl>0?2:0)|(b.cap?4:0)|(b.iv>0?8:0),b.gun,b.de,b.kb,b.h,b.mv&&this.c.ctx.now-b.mv.t<1.3?b.mv.a:0]),sc:this.sc,G:this.S||this.sz};}
   // ── гость ──
-  follow(h){const c=this.c;if(Array.isArray(h.sc))this.sc=[num(h.sc[0],0,999)|0,num(h.sc[1],0,999)|0];this.S=num(h.G,1,4,2)|0;const ids=new Set();if(Array.isArray(h.B))for(const q of h.B.slice(0,8)){if(!Array.isArray(q)||q.length<15||!q.slice(0,13).every(Number.isFinite))continue;const i=q[0]|0;ids.add(i);let b=this.B.get(i);if(!b)this.B.set(i,b=this.mk(i,q[1]?1:0,num(q[2],0,WHO.length-1)|0));const f=q[10]|0;Object.assign(b,{tm:q[1]?1:0,x:PX+cl(q[3],-200,200)/10,y:cl(q[4],0,90)/10,z:PZ+cl(q[5],-200,200)/10,yaw:q[6]/50,pitch:cl(q[7]/50,-1.4,1.4),hp:cl(q[8],0,100),sh:cl(q[9],0,40),dn:f&1?1:0,rl:f&2?1:0,cap:f&4?1:0,iv:f&8?.5:0,gun:num(q[11],0,4)|0,de:q[12]|0,kb:String(q[13]||'').slice(0,16),h:Array.isArray(q[14])?q[14]:[],mv:Array.isArray(q[15])?{t:c.ctx.now,a:q[15]}:null});if(b.h.length)b.sn=Math.max(b.sn,num(b.h[b.h.length-1][0],0,1e6)|0);}for(const i of[...this.B.keys()])if(!ids.has(i))this.B.delete(i);}
+  follow(h){const c=this.c;if(Array.isArray(h.sc))this.sc=[num(h.sc[0],0,999)|0,num(h.sc[1],0,999)|0];this.S=num(h.G,1,4,2)|0;const ids=new Set();if(Array.isArray(h.B))for(const q of h.B.slice(0,8)){if(!Array.isArray(q)||q.length<15||!q.slice(0,13).every(Number.isFinite))continue;const i=q[0]|0;ids.add(i);let b=this.B.get(i);if(!b)this.B.set(i,b=this.mk(i,q[1]?1:0,num(q[2],0,WHO.length-1)|0));const f=q[10]|0;Object.assign(b,{tm:q[1]?1:0,x:PX+cl(q[3],-200,200)/10,y:cl(q[4],0,90)/10,z:PZ+cl(q[5],-200,200)/10,yaw:q[6]/50,pitch:cl(q[7]/50,-1.4,1.4),hp:cl(q[8],0,100),sh:cl(q[9],0,40),dn:f&1?1:0,rl:f&2?1:0,cap:f&4?1:0,iv:f&8?.5:0,gun:num(q[11],0,GUNS.length-1)|0,de:q[12]|0,kb:String(q[13]||'').slice(0,16),h:Array.isArray(q[14])?q[14]:[],mv:Array.isArray(q[15])?{t:c.ctx.now,a:q[15]}:null});if(b.h.length)b.sn=Math.max(b.sn,num(b.h[b.h.length-1][0],0,1e6)|0);}for(const i of[...this.B.keys()])if(!ids.has(i))this.B.delete(i);}
   take(){this.id=Math.max(850,...this.B.keys());for(const b of this.B.values()){b.cap=0;if(b.dn)b.dn=2;if(b.rl)b.rl=1;}}
   eph(o){const t=this.c.ctx.now;o.M=[this.vs,this.sz,this.bl];o.tm=this.tm;o.de=this.de;if(this.kb)o.kb=this.kb;if(this.c.inv>0&&!this.c.dn)o.iv=1;const D=[];for(const[k,q]of this.dm)if(t-q[1]<3.5)D.push([k,q[0]]);if(D.length)o.D=D.slice(-6);if(this.c.ph>=WIN)o.st=[this.c.st.k,this.c.st.d,this.de];}
   // ── итог ──

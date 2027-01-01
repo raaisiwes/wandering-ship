@@ -1,56 +1,49 @@
-// Оружие арены: пять видов, их модели, прокачка за болты и бонусы от напитков. Первый бластер тот же, что в тире.
-import * as THREE from 'three';import {pcol as col,pmat as mat,reg,flashAt} from './props.js';import {toyGeo} from './toys.js';
-const PI=Math.PI,H=PI/2;
+// Оружие арены: пятнадцать пушек, прокачка за болты, пять мест в снаряжении и бонусы от напитков. Модели в arsenal1-3.js, как каждая стреляет, в shots.js, как двигаются части, в gunanim.js.
+import './arsenal1.js';import './arsenal2.js';import './arsenal3.js';
 // dmg урон, rate выстрелов в секунду, mag обойма, rel перезарядка, sp разброс, pel дробин, kick отдача, zoom приближение, cost цена, lz: где левая рука
+// x: чем стреляет (пусто: пуля сразу в цель). up, sd: увод ствола вверх и вбок; ku, kb: подброс и откат в руках; kd: как быстро проходит; air: толчок назад, если стрелять в прыжке
 export const GUNS=[
-  {k:'blaster',n:'БОЛТ-7',s:'Точный и надёжный, как старый друг',dmg:16,rate:5.4,mag:14,rel:1.0,sp:.004,pel:1,kick:1,zoom:.36,fx:'shot',cost:0,lz:.112,c:'#ff8a3a'},
-  {k:'gun1',n:'Трещотка',s:'Сыплет болтами без остановки',dmg:7.5,rate:12,mag:45,rel:1.5,sp:.020,pel:1,kick:.5,zoom:.24,fx:'g1',cost:150,lz:.175,c:'#5ff0dc'},
-  {k:'gun2',n:'Хлопушка',s:'Девять дробин разом. Вблизи сносит всё',dmg:10.5,rate:1.3,mag:6,rel:1.7,sp:.062,pel:9,kick:2.2,zoom:.18,fx:'g2',cost:260,lz:.225,c:'#ffd25a',far:9},
-  {k:'gun3',n:'Молния',s:'Один луч сквозь всех, кто стоит в ряд',dmg:85,rate:1.1,mag:5,rel:1.8,sp:0,pel:1,kick:2,zoom:.58,fx:'g3',cost:420,lz:.215,c:'#7ab8ff',pierce:1},
-  {k:'gun4',n:'Плюшемёт',s:'Стреляет игрушками. Они взрываются объятиями',dmg:92,rate:1.15,mag:4,rel:1.9,sp:.004,pel:1,kick:1.6,zoom:.20,fx:'g4',cost:600,lz:.20,c:'#ff8ad0',lob:17,rad:3.1}];
-// ── что куплено и насколько усилено; хранится в этом браузере ──
+  {k:'blaster',n:'БОЛТ-7',s:'Точный и надёжный. Каждое седьмое попадание подряд бьёт втрое',dmg:16,rate:5.4,mag:14,rel:1.0,sp:.004,pel:1,kick:1,zoom:.36,fx:'shot',cost:0,lz:.112,c:'#ff8a3a',b:.72},
+  {k:'gun1',n:'Трещотка',s:'Чем дольше жмёте, тем быстрее сыплет',dmg:7.5,rate:10,mag:45,rel:1.5,sp:.018,pel:1,kick:.5,zoom:.24,fx:'g1',cost:150,lz:.175,c:'#5ff0dc',sd:.9,kb:.7,b:.75},
+  {k:'gun2',n:'Хлопушка',s:'Девять дробин отбрасывают врага, а в прыжке и вас. Патроны вставляются по одному',dmg:10.5,rate:1.3,mag:6,rel:.40,one:1,sp:.062,pel:9,kick:2.2,zoom:.18,fx:'g2',cost:260,lz:.225,c:'#ffd25a',far:9,ku:1.2,kb:1.7,kd:4,air:6,b:.95},
+  {k:'gun3',n:'Молния',s:'Один луч сквозь всех, кто стоит в ряд',dmg:85,rate:1.1,mag:5,rel:1.8,sp:0,pel:1,kick:2,zoom:.66,fx:'g3',cost:420,lz:.215,c:'#7ab8ff',pierce:1,ku:.9,kb:1.5,kd:3.4,air:3,b:.95},
+  {k:'gun4',n:'Плюшемёт',s:'Стреляет игрушками. Они взрываются объятиями',dmg:92,rate:1.15,mag:4,rel:1.9,sp:.004,pel:1,kick:1.6,zoom:.20,fx:'g4',cost:600,lz:.20,c:'#ff8ad0',x:'toy',lob:17,rad:3.1,air:3,b:.90},
+  {k:'gun5',n:'Шестерня',s:'Тяжёлая пуля отскакивает от цели к следующей',dmg:58,rate:1.9,mag:6,rel:1.7,sp:.003,pel:1,kick:2.4,zoom:.40,fx:'g5',cost:340,lz:.045,c:'#ffb35a',ric:2,ku:2.6,kb:1.2,kd:4.2,air:2.4,b:.85},
+  {k:'gun6',n:'Карусель',s:'Раскручивается и поливает. Долго держать нельзя: перегреется',dmg:7.5,rate:17,mag:120,rel:2.6,sp:.030,pel:1,kick:.34,zoom:.16,fx:'g6',cost:500,lz:.19,c:'#ffd25a',sd:1.5,kb:.8,heavy:1,b:.78},
+  {k:'gun7',n:'Пчёлка',s:'Три ракеты сами летят к тем, на кого вы смотрите',dmg:30,rate:1.5,mag:21,rel:2.0,sp:.03,pel:1,kick:1.1,zoom:.20,fx:'g7',cost:520,lz:.12,c:'#ffcf3a',x:'bee',use:3,rad:1.5,b:.62},
+  {k:'gun8',n:'Дракоша',s:'Огонь вблизи. Враги горят ещё три секунды',dmg:8.5,rate:12,mag:60,rel:1.8,sp:.05,pel:1,kick:.16,zoom:.10,fx:'g8',cost:450,lz:.17,c:'#ff7a1e',x:'fire',b:.82},
+  {k:'gun9',n:'Пломбир',s:'Три шарика подряд, и враг ледяной. Лёд раскалывается',dmg:23,rate:3.2,mag:12,rel:1.6,sp:.008,pel:1,kick:.9,zoom:.24,fx:'g9',cost:480,lz:.17,c:'#a8f0ff',x:'ice',rad:1.0,b:.70},
+  {k:'gun10',n:'Люся',s:'Пилы скачут от стен и режут всех по пути',dmg:36,rate:1.7,mag:6,rel:1.9,sp:.004,pel:1,kick:1.3,zoom:.16,fx:'g10',cost:550,lz:.16,c:'#ffe2a0',x:'saw',b:.72},
+  {k:'gun11',n:'Медуза',s:'Молния сама прыгает ещё на троих',dmg:13,rate:7.5,mag:40,rel:1.8,sp:.01,pel:1,kick:.4,zoom:.14,fx:'g11',cost:700,lz:.18,c:'#d88aff',x:'arc',b:.72},
+  {k:'gun12',n:'Липучка',s:'Конфеты прилипают и взрываются. Чем больше на одном, тем сильнее',dmg:62,rate:2.5,mag:6,rel:1.7,sp:.006,pel:1,kick:1,zoom:.20,fx:'g12',cost:650,lz:.16,c:'#ff5a8a',x:'gum',rad:2.3,b:.55},
+  {k:'gun13',n:'Гудок',s:'Звуковая волна сдувает роботов и их пули. Дуньте под ноги, чтобы взлететь',dmg:44,rate:1.1,mag:5,rel:1.5,sp:0,pel:1,kick:2,zoom:.08,fx:'g13',cost:380,lz:.15,c:'#8affe0',x:'horn',ku:1.1,kb:1.6,kd:3.6,air:8,b:.75},
+  {k:'gun14',n:'Сверхновая',s:'Держите, чтобы зажечь звезду, отпустите, чтобы бросить',dmg:250,rate:1.4,mag:3,rel:2.2,sp:0,pel:1,kick:2.6,zoom:.22,fx:'g14',cost:1000,lz:.16,c:'#b88aff',x:'nova',rad:3.9,ku:.9,kb:2,kd:3,air:6,b:.36}];
+// где левая рука от первого лица: дальше руке не дотянуться
+export const near=g=>g.lz<.09?g.lz:.09+g.lz*.35;
+// что подходит для боя команд, пока своих пушек нет
+const START=[0,1,2,3,4];
+// ── что куплено, насколько усилено, что взято с собой; хранится в этом браузере ──
 export class Arms{
-  constructor(ctx){this.ctx=ctx;const s=ctx.LS.get('arms',null)||{},n=v=>Number.isInteger(v)&&v>=-1&&v<1e5?v:null;this.g=GUNS.map((_,i)=>n(s.g&&s.g[i])??(i?-1:0));this.hp=Math.max(0,n(s.hp)??0);this.sh=Math.max(0,n(s.sh)??0);this.cur=this.g[s.cur|0]>=0?s.cur|0:0;this.boost=s.boost&&BOOST[s.boost]?s.boost:null;}
-  save(){this.ctx.LS.set('arms',{g:this.g,hp:this.hp,sh:this.sh,cur:this.cur,boost:this.boost});}
+  constructor(ctx){this.ctx=ctx;const s=ctx.LS.get('arms',null)||{},n=v=>Number.isInteger(v)&&v>=-1&&v<1e5?v:null;this.g=GUNS.map((_,i)=>n(s.g&&s.g[i])??(i?-1:0));if(this.g[0]<0)this.g[0]=0;this.hp=Math.max(0,n(s.hp)??0);this.sh=Math.max(0,n(s.sh)??0);this.boost=s.boost&&BOOST[s.boost]?s.boost:null;
+    const gun=v=>Number.isInteger(v)&&v>=0&&v<GUNS.length;this.loan=gun(s.loan)&&this.g[s.loan]<0?s.loan:-1;const five=(L,ok)=>{const o=[];for(let i=0;i<5;i++){const v=Array.isArray(L)?L[i]:-1;o.push(gun(v)&&ok(v)&&!o.includes(v)?v:-1);}return o;};
+    this.sl=five(s.sl,i=>this.own(i));if(this.sl.every(v=>v<0)){const L=GUNS.map((_,i)=>i).filter(i=>this.own(i));this.sl=this.sl.map((_,i)=>L[i]??-1);}this.ts=five(s.ts,()=>true);if(this.ts.some(v=>v<0))this.ts=[...START];this.cur=gun(s.cur)&&this.sl.includes(s.cur)?s.cur:this.sl.find(v=>v>=0);}
+  save(){this.ctx.LS.set('arms',{g:this.g,hp:this.hp,sh:this.sh,cur:this.cur,boost:this.boost,sl:this.sl,ts:this.ts,loan:this.loan});}
+  // своя или взятая на один бой
+  own(i){return this.g[i]>=0||i===this.loan;}
   dmg(i,l=this.g[i]){return GUNS[i].dmg*(1+.15*Math.max(0,l));}
   get maxHp(){return 100+15*this.hp;}get maxSh(){return 40+10*this.sh;}
+  // положить пушку i на место s; если она уже лежит в другом месте, меняются
+  put(i,s,L=this.sl){const j=L.indexOf(i),o=L[s];L[s]=i;if(j>=0&&j!==s)L[j]=o;if(L===this.sl&&!L.includes(this.cur))this.cur=i;this.save();}
+  // новая пушка сама ложится на свободное место
+  add(i){if(this.sl.includes(i))return;const s=this.sl.indexOf(-1);if(s>=0)this.sl[s]=i;}
+  // взять любую на один бой
+  lend(i,s=-1){if(this.g[i]>=0)return;this.back();this.loan=i;if(s>=0)this.sl[s]=i;else{this.add(i);if(!this.sl.includes(i))this.sl[4]=i;}this.cur=i;this.save();}
+  back(){const i=this.loan;if(i<0)return;this.loan=-1;if(this.g[i]>=0)return;this.sl=this.sl.map(v=>v===i?-1:v);if(this.sl.every(v=>v<0))this.sl[0]=0;if(!this.sl.includes(this.cur))this.cur=this.sl.find(v=>v>=0);}
+  give(i){if(this.g[i]>=0)return;this.g[i]=0;if(this.loan===i)this.loan=-1;this.add(i);this.save();}
   // цена следующего шага: k номер оружия, 'hp' или 'sh'
   cost(k){return typeof k==='number'?this.g[k]<0?GUNS[k].cost:40+20*this.g[k]:45+20*this[k];}
-  up(k){const c=this.cost(k);if(this.ctx.bolts()<c)return false;this.ctx.spend(c);if(typeof k==='number'){this.g[k]++;if(!this.g[k])this.cur=k;}else this[k]++;this.save();return true;}
+  up(k){const c=this.cost(k);if(this.ctx.bolts()<c)return false;this.ctx.spend(c);if(typeof k==='number'){if(this.g[k]<0){this.give(k);if(this.sl.includes(k))this.cur=k;}else this.g[k]++;}else this[k]++;this.save();return true;}
 }
 // ── напиток перед боем даёт бонус на один бой ──
 export const BOOST={dmg:{n:'Кураж',s:'урон +20%'},hp:{n:'Сытость',s:'здоровья на 30 больше'},run:{n:'Бодрость',s:'бег быстрее на 15%'},loot:{n:'Удача',s:'болтов вдвое больше'}};
 export const boostOf=d=>/^(eat|hug)$/.test(d.fx)||/cocoa|soup|cake|donut|corn/.test(d.k||'')?'hp':/coffee|tea|zap|ice/.test((d.k||'')+(d.fx||''))?'run':(d.p||0)%3===0?'loot':'dmg';
-// ── модели: z ствол, y вверх, ноль в середине рукоятки ──
-function tools(g){const add=(q,k,m='')=>{const o=new THREE.Mesh(col(q,k),mat(m));g.add(o);return o;},wear=(o,k,e)=>{const n=o.geometry.attributes.normal,c=o.geometry.attributes.color,p=o.geometry.attributes.position,A=new THREE.Color(k),E=new THREE.Color(e),t=new THREE.Color();for(let i=0;i<n.count;i++){const m=Math.abs(n.getX(i)),h=Math.sin(p.getZ(i)*173+p.getY(i)*91)*.5+.5;t.copy(A).multiplyScalar(.86+.2*h).lerp(E,m>.25&&m<.93&&h>.3?.85:0);c.setXYZ(i,t.r,t.g,t.b);}return o;};
-  return{add,side:(pts,d,k,e='#e8d8b8',b=.004,x=0,to)=>{const s=new THREE.Shape(pts.map(q=>new THREE.Vector2(q[0],q[1]))),q=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b*.9,bevelSegments:1,steps:1});q.translate(0,0,-(d-2*b)/2).rotateY(-H).translate(x,0,0);const o=wear(add(q,k),k,e);if(to)to.add(o);return o;},
-    cyl:(r0,r1,z0,z1,y,k,m='',n=16,x=0)=>add(new THREE.CylinderGeometry(r1,r0,z1-z0,n).rotateX(H).translate(x,y,(z0+z1)/2),k,m),box:(w,h,l,x,y,z,k,m='')=>add(new THREE.BoxGeometry(w,h,l).translate(x,y,z),k,m),tor:(R,r,y,z,k,m='',x=0)=>add(new THREE.TorusGeometry(R,r,7,20).translate(x,y,z),k,m),
-    grip(k='#3a2a24'){this.side([[-.040,-.066],[-.004,-.074],[.012,-.030],[.018,.012],[.022,.046],[-.036,.046],[-.030,.010],[-.044,-.030]],.034,k,'#7a5a44');for(let i=0;i<5;i++)this.box(.037,.0035,.030,0,-.050+i*.016,-.014+i*.004,'#1c1412');for(const[a,b,c,d]of[[.022,.004,.060,.004],[.060,.004,.066,.034]]){const l=Math.hypot(c-a,d-b),o=this.box(.010,.006,l+.006,0,0,0,'#8d8b86');o.position.set(0,(b+d)/2,(a+c)/2);o.rotation.x=-Math.atan2(d-b,c-a);}const tr=this.box(.008,.024,.007,0,.022,.034,'#c9a24a');tr.rotation.x=.35;}};}
-// приклад отдельно: из глаз он закрывал бы пол-экрана, поэтому видно его только со стороны
-const fin=(g,z,y,sl,F,sight)=>{const st=new THREE.Group();for(const o of[...g.children])if(o.isMesh){o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(b.max.z<=-.068&&b.max.y<.125)st.add(o);}g.add(st);Object.assign(g.userData,{hold:'gun',bar:[0,-.004,-.010],muz:new THREE.Vector3(0,y,z),slide:sl,flash:F,led:[],sight,stock:st});};
-reg({
-  // трещотка: дырчатый кожух, барабан снизу, складной упор
-  gun1(g){const q=tools(g);q.grip('#23343a');q.side([[-.10,.040],[.17,.040],[.19,.058],[.19,.118],[-.06,.118],[-.11,.095]],.046,'#2f8f88','#d8f0e0',.006);q.side([[-.03,.117],[.12,.117],[.10,.128],[-.02,.128]],.020,'#22262a','#8f9a9c',.003);
-    q.cyl(.0255,.0255,.19,.34,.084,'#4a5054');for(let i=0;i<5;i++)for(let j=0;j<6;j++){const a=j*PI/3+(i%2)*.5;q.add(new THREE.SphereGeometry(.0062,6,5).translate(Math.cos(a)*.0245,.084+Math.sin(a)*.0245,.206+i*.027),'#0e0f12');}q.cyl(.0125,.0125,.30,.385,.084,'#9aa0a2');q.cyl(.019,.016,.355,.385,.084,'#c9973f');
-    const dr=new THREE.Group();dr.position.set(0,-.004,.135);const b=(o)=>{dr.add(o);return o;};b(q.add(new THREE.CylinderGeometry(.062,.062,.052,20).rotateZ(H),'#d2602a'));for(const s of[-1,1]){b(q.add(new THREE.CylinderGeometry(.050,.050,.006,20).rotateZ(H).translate(s*.027,0,0),'#e0a42a'));for(let i=0;i<6;i++){const a=i*PI/3;b(q.add(new THREE.CylinderGeometry(.0075,.0075,.010,6).rotateZ(H).translate(s*.029,Math.cos(a)*.034,Math.sin(a)*.034),'#24262c'));}}g.add(dr);q.box(.030,.045,.040,0,.040,.135,'#24262c');
-    q.side([[.150,.020],[.215,.026],[.220,.046],[.146,.044]],.034,'#24262c','#6a7074');q.cyl(.006,.006,-.20,-.08,.085,'#8d8b86','',8,.012);q.cyl(.006,.006,-.20,-.08,.085,'#8d8b86','',8,-.012);q.side([[-.215,.020],[-.198,.020],[-.198,.105],[-.215,.105]],.036,'#24262c','#6a7074');
-    for(const x of[-1,1]){q.box(.006,.014,.008,x*.011,.135,-.022,'#22262a');q.box(.0036,.0036,.002,x*.011,.138,-.027,'#6affd8','glow');}q.box(.006,.020,.008,0,.119,.330,'#22262a');q.box(.004,.004,.002,0,.128,.325,'#ff7a3a','glow');q.box(.048,.006,.060,0,.100,.03,'#5ff0dc','glow');
-    const sl=new THREE.Group();const o=q.box(.030,.014,.020,.028,.100,.09,'#e0d0a8');sl.add(o);g.add(sl);fin(g,.39,.084,sl,flashAt(g,[0,.084,.40]),.1375);g.userData.drum=dr;},
-  // хлопушка: два толстых ствола, деревянное цевьё ходит взад-вперёд, запасные патроны сбоку
-  gun2(g){const q=tools(g);q.grip('#5a3a24');q.side([[-.075,.040],[.120,.040],[.130,.056],[.130,.122],[-.050,.122],[-.085,.100]],.054,'#6d4a86','#e0c8f0',.006);for(const x of[-1,1]){q.cyl(.0225,.0225,.12,.385,.100,'#6d7378','',18,x*.0225);q.cyl(.0255,.0255,.355,.39,.100,'#c9973f','',18,x*.0225);q.cyl(.0165,.0165,.386,.392,.100,'#0a0a0c','',16,x*.0225);}
-    q.cyl(.014,.014,.12,.345,.058,'#8d8b86');const sl=new THREE.Group();const wd=q.side([[.170,.032],[.275,.032],[.285,.048],[.285,.076],[.165,.076],[.165,.044]],.064,'#7a4a2a','#c08a5a',.007,0,sl);void wd;for(let i=0;i<5;i++)sl.add(q.box(.066,.034,.004,0,.054,.185+i*.018,'#4a2a18'));g.add(sl);
-    q.side([[-.255,-.030],[-.235,-.034],[-.080,.040],[-.080,.092],[-.120,.092],[-.250,.052]],.036,'#7a4a2a','#c08a5a',.006);q.side([[-.268,-.034],[-.252,-.034],[-.248,.056],[-.268,.056]],.040,'#24262c','#6a7074',.004);
-    for(let i=0;i<4;i++){q.add(new THREE.CylinderGeometry(.0088,.0088,.040,10).translate(-.036,.082,-.030+i*.024),'#c8321e');q.add(new THREE.CylinderGeometry(.0094,.0094,.010,10).translate(-.036,.060,-.030+i*.024),'#d8a83a');}q.box(.008,.030,.105,-.034,.076,.006,'#24262c');q.box(.012,.006,.23,0,.126,.26,'#33393d');q.add(new THREE.SphereGeometry(.0055,8,6).translate(0,.135,.372),'#ff7a3a','glow');q.box(.050,.008,.020,0,.110,.05,'#ffb03a','glow');
-    fin(g,.395,.100,sl,flashAt(g,[0,.100,.41]),.136);},
-  // молния: рельсы, медные кольца и колба с зарядом
-  gun3(g){const q=tools(g);q.grip('#23262e');q.side([[-.11,.040],[.140,.040],[.155,.058],[.155,.112],[-.030,.112],[-.12,.096]],.046,'#d8d2c0','#fff6e0',.006);for(const s of[-1,1])q.side([[.10,.060],[.46,.078],[.48,.090],[.46,.102],[.10,.108]],.010,'#33506e','#a8d0f0',.003,s*.019);q.cyl(.0085,.0085,.14,.47,.090,'#8ae8ff','glow');for(let i=0;i<6;i++)q.tor(.0265-.0012*i,.0056,.090,.185+i*.046,'#b5653a');for(let i=0;i<5;i++)q.tor(.0225,.0030,.090,.208+i*.046,'#54e0ff','glow');
-    q.side([[.150,.026],[.250,.040],[.255,.056],[.146,.050]],.032,'#23262e','#6a7a8a');q.cyl(.0165,.0165,-.075,.030,.142,'#23262e');q.cyl(.0200,.0165,.030,.055,.142,'#23262e');q.cyl(.0190,.0190,-.095,-.075,.142,'#23262e');q.cyl(.0165,.0165,.054,.056,.142,'#54e0ff','glow');for(const z of[-.04,.015])q.box(.010,.020,.012,0,.122,z,'#8d8b86');
-    q.cyl(.0120,.0120,-.060,.060,.078,'#54e0ff','glow',12,.031);q.cyl(.0145,.0145,-.066,.066,.078,'#dff0f4','glass',14,.031);for(const z of[-.068,.068])q.cyl(.0165,.0165,z-.006,z+.006,.078,'#b98a3e','',14,.031);q.side([[-.235,-.010],[-.215,-.016],[-.11,.046],[-.11,.090],[-.225,.082]],.030,'#23262e','#6a7a8a',.005);q.box(.034,.012,.050,0,.094,-.170,'#d2602a');
-    const sl=new THREE.Group();sl.add(q.cyl(.006,.006,-.03,.02,.108,'#e0d0a8','',8,-.032));g.add(sl);fin(g,.485,.090,sl,flashAt(g,[0,.090,.49]),.142);},
-  // плюшемёт: раструб, корзинка с игрушками, розовая краска
-  gun4(g){const q=tools(g);q.grip('#4a2f56');q.side([[-.085,.040],[.120,.040],[.140,.060],[.140,.118],[-.060,.118],[-.10,.096]],.058,'#e07aa8','#ffe0f0',.008);q.cyl(.040,.040,.13,.270,.088,'#f0e2c8','',22);for(let i=0;i<3;i++)q.tor(.0415,.0055,.088,.155+i*.042,i%2?'#2f8f88':'#d2602a');q.add(new THREE.LatheGeometry([[.040,0],[.046,.030],[.062,.075],[.066,.090],[.058,.090],[.038,.030]].map(v=>new THREE.Vector2(...v)),24).rotateX(H).translate(0,.088,.262),'#e07aa8');q.tor(.0625,.0055,.088,.352,'#ffd25a');q.cyl(.036,.036,.264,.268,.088,'#1a0e16','',20);
-    // корзинка сверху
-    const bk=new THREE.Group();bk.position.set(0,.120,.025);const a=o=>bk.add(o);a(q.add(new THREE.LatheGeometry([[.026,0],[.040,.030],[.046,.052],[.043,.052],[.036,.028]].map(v=>new THREE.Vector2(...v)),16),'#c9973f'));for(let i=0;i<3;i++){const m=new THREE.Mesh(toyGeo(3+i*5,true,1),mat(''));const s=.235;m.scale.setScalar(s);m.position.set([-.018,.018,0][i],.026,[.008,.004,-.018][i]);m.rotation.set(-.25+i*.1,PI+(i-1)*.7,(i-1)*.3);a(m);}g.add(bk);g.userData.toys=bk;
-    q.side([[.145,.022],[.235,.030],[.240,.050],[.140,.050]],.036,'#4a2f56','#a07ab0');q.side([[-.215,-.004],[-.198,-.010],[-.10,.050],[-.10,.096],[-.208,.086]],.040,'#4a2f56','#a07ab0',.006);for(const x of[-1,1]){const s=new THREE.Shape();s.moveTo(0,-.014);s.bezierCurveTo(-.026,.004,-.016,.022,0,.010);s.bezierCurveTo(.016,.022,.026,.004,0,-.014);q.add(new THREE.ShapeGeometry(s).rotateY(x*H).translate(x*.0305,.080,.030),'#ff4a7a','glow');}
-    const sl=new THREE.Group();sl.add(q.box(.020,.012,.026,.036,.104,-.04,'#ffd25a'));g.add(sl);fin(g,.36,.088,sl,flashAt(g,[0,.088,.37]),.186);}
-});

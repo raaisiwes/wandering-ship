@@ -142,6 +142,36 @@ FX.g1=(t,o,v)=>{thud(t,.26*v,1500,.9,.05,o);beep(t,520,150,.10*v,.05,'square',fi
 FX.g2=(t,o,v)=>{thud(t,.62*v,420,.6,.20,o);thud(t,.34*v,2100,.7,.09,o);beep(t,170,48,.30*v,.16,'sine',o);thud(t+.34,.12*v,1700,2.4,.05,o);thud(t+.44,.14*v,1100,2.4,.05,o);};
 FX.g3=(t,o,v)=>{beep(t,1900,210,.16*v,.26,'sawtooth',filt('lowpass',3600,1.6,o));beep(t,940,120,.14*v,.34,'triangle',o);thud(t,.40*v,3000,.6,.10,o);};
 FX.g4=(t,o,v)=>{beep(t,190,520,.24*v,.11,'sine',o);thud(t,.30*v,600,.8,.10,o);beep(t+.05,880,1320,.05*v,.10,'triangle',o);};
+// новые пушки: выстрелы
+FX.g5=(t,o,v)=>{thud(t,.80*v,210,.6,.34,o);thud(t,.42*v,2600,.6,.07,o);beep(t,210,42,.36*v,.24,'sine',o);beep(t+.02,1250,1180,.06*v,.30,'triangle',o);for(let i=0;i<3;i++)thud(t+.20+i*.05,.07*v,2100+i*300,3,.03,o);};
+FX.g6=(t,o,v)=>{thud(t,.30*v,760,.7,.055,o);thud(t,.16*v,3200,.8,.03,o);beep(t,240,90,.13*v,.05,'square',filt('lowpass',1400,.8,o));};
+FX.g7=(t,o,v)=>{for(let i=0;i<3;i++){const k=t+i*.09;thud(k,.26*v,900,.5,.26,o);beep(k,340,900,.08*v,.20,'sawtooth',filt('bandpass',900,2,o));beep(k+.02,210,260,.07*v,.34,'sawtooth',filt('lowpass',900,2,o));}};
+FX.g8=(t,o,v)=>{thud(t,.20*v,420,.35,.20,o);thud(t+.02,.10*v,1500,.5,.14,o);};
+FX.g9=(t,o,v)=>{beep(t,520,1150,.16*v,.07,'sine',o);thud(t,.24*v,1100,.8,.07,o);beep(t+.06,1900,2500,.05*v,.10,'sine',o);};
+FX.g10=(t,o,v)=>{thud(t,.44*v,360,.7,.14,o);beep(t,1800,2700,.09*v,.34,'triangle',o);beep(t,905,1340,.05*v,.30,'sawtooth',filt('bandpass',2000,3,o));};
+FX.g11=(t,o,v)=>{for(let i=0;i<3;i++)thud(t+i*.022,.20*v,2400+Math.random()*2600,1.6,.03,o);beep(t,420+Math.random()*200,90,.09*v,.09,'sawtooth',filt('bandpass',1500,1.4,o));};
+FX.g12=(t,o,v)=>{beep(t,150,420,.26*v,.09,'sine',o);thud(t,.26*v,520,.9,.08,o);beep(t+.05,700,1400,.05*v,.07,'sine',o);};
+FX.g13=(t,o,v)=>{const f=filt('lowpass',1900,1.2,o);for(const[q,a]of[[185,.20],[233,.16],[277,.15],[370,.10]])beep(t,q,q*.93,a*v,.55,'sawtooth',f);thud(t,.5*v,260,.5,.30,o);};
+FX.g14=(t,o,v)=>{beep(t,1500,120,.22*v,.5,'sawtooth',filt('lowpass',2600,1.6,o));beep(t,760,60,.30*v,.6,'sine',o);thud(t,.6*v,420,.5,.35,o);[1318,1976,2637].forEach((q,i)=>beep(t+.04+i*.04,q,q*.5,.06*v,.5,'triangle',o));};
+// что с ними бывает: серия, отскок, пар, лёд, пила, конфета, звезда, гильза
+FX.seven=(t,o,v)=>{thud(t,.5*v,300,.6,.25,o);[880,1320,1760].forEach((f,i)=>beep(t+i*.03,f,f*1.01,.11*v,.22,'triangle',o));};
+FX.ping=(t,o,v)=>{const f=2100+Math.random()*900;beep(t,f,f*.62,.13*v,.22,'sine',o);beep(t,f*1.5,f*1.1,.05*v,.12,'triangle',o);thud(t,.14*v,3400,2,.03,o);};
+FX.steam=(t,o,v)=>{thud(t,.40*v,3200,.4,1.3,o);thud(t,.18*v,900,.5,.9,o);beep(t,900,300,.06*v,.4,'sine',o);};FX.spin=(t,o,v)=>{beep(t,60,210,.10*v,.7,'sawtooth',filt('lowpass',700,2,o));for(let i=0;i<9;i++)thud(t+.55*Math.sqrt(i/9),.07*v,1500,2.5,.03,o);};
+FX.freeze=(t,o,v)=>{[2093,2637,3136,3951].forEach((f,i)=>beep(t+i*.035,f,f*.98,.08*v,.34,'triangle',o));for(let i=0;i<6;i++)thud(t+i*.03,.12*v,3800+Math.random()*2200,2.5,.05,o);};
+FX.crackle=(t,o,v)=>{for(let i=0;i<7;i++)thud(t+i*.03+Math.random()*.02,.12*v,2600+Math.random()*3000,3,.04,o);};FX.shatter=(t,o,v)=>{thud(t,.4*v,2600,.5,.22,o);for(let i=0;i<14;i++){const f=2400+Math.random()*3800;beep(t+.01+i*.025+Math.random()*.02,f,f*.96,.055*v,.14,'sine',o);}};
+FX.splat=(t,o,v)=>{thud(t,.32*v,620,.8,.10,o);beep(t,420,140,.14*v,.09,'sine',o);beep(t+.03,2400,2900,.04*v,.12,'sine',o);};FX.stick=(t,o,v)=>{beep(t,300,120,.16*v,.06,'sine',o);thud(t,.16*v,900,1.4,.05,o);};
+FX.pop=(t,o,v)=>{beep(t,260,980,.16*v,.08,'sine',o);for(let i=0;i<5;i++)beep(t+.05+i*.04,900+Math.random()*900,1500,.05*v,.07,'triangle',o);};FX.cut=(t,o,v)=>{thud(t,.34*v,3000,1.1,.10,o);beep(t,1500,900,.12*v,.12,'sawtooth',filt('bandpass',2400,2,o));};
+FX.nova=(t,o,v)=>{beep(t,70,30,.5*v,.9,'sine',o);thud(t,.85*v,150,.5,.75,o);thud(t,.4*v,1900,.4,.5,o);[523,784,1046,1568].forEach((f,i)=>beep(t+.05+i*.05,f*2,f,.09*v,.7,'triangle',o));};FX.shell=(t,o,v)=>{const f=3600+Math.random()*1200;beep(t,f,f*.97,.10*v,.07,'sine',o);beep(t+.06,f*1.1,f,.05*v,.05,'sine',o);};
+FX.pump=(t,o,v)=>{thud(t,.30*v,1100,1.8,.06,o);thud(t+.13,.34*v,1600,2,.06,o);};FX.crate=(t,o,v)=>{beep(t,1400,260,.10*v,.42,'sine',o);thud(t+.42,.6*v,200,.6,.3,o);[659,880,1175].forEach((f,i)=>beep(t+.5+i*.08,f,f,.09*v,.25,'triangle',o));};
+// перезарядка у каждой своя: щелчки по времени [секунда, высота, сила, звон]
+const CL=L=>(t,o,v)=>{for(const[u,f,a,b]of L){thud(t+u,a*v,f,2.2,.05,o);if(b)beep(t+u,b,b*.8,a*.4*v,.09,'triangle',o);}};
+Object.assign(FX,{r_blaster:CL([[.14,1300,.20],[.60,900,.26],[.66,2200,.14,900],[.86,1700,.22]]),r_gun1:CL([[.15,800,.24],[.95,600,.34],[1.02,1900,.16],[1.28,1500,.24],[1.38,2000,.2]]),r_gun2:CL([[.20,1200,.22,420],[.25,1900,.14]]),
+  r_gun3:(t,o,v)=>{CL([[.18,1500,.18],[1.14,1100,.26],[1.5,2100,.18]])(t,o,v);beep(t+1.2,200,1500,.08*v,.5,'sawtooth',filt('lowpass',2600,2,o));},r_gun4:(t,o,v)=>{CL([[.1,700,.14],[1.2,500,.22]])(t,o,v);FX.squeak(t+1.15,o,.9*v);},
+  r_gun5:CL([[.10,1500,.22],[.45,2600,.10,2100],[.52,2900,.09,2500],[.58,2400,.10,1900],[.92,900,.24],[1.26,700,.34],[1.40,2300,.10],[1.46,2300,.09],[1.52,2300,.08],[1.58,2300,.07]]),r_gun6:CL([[.26,700,.26],[1.60,480,.40],[1.72,1500,.2],[2.0,1900,.12],[2.1,1900,.12],[2.2,1900,.12],[2.3,1900,.12],[2.42,1400,.22]]),
+  r_gun7:(t,o,v)=>{CL([[.2,800,.2],[1.26,600,.3],[1.6,1800,.2]])(t,o,v);for(let i=0;i<7;i++)beep(t+1.3+i*.06,180+i*26,200+i*26,.05*v,.05,'sawtooth',filt('lowpass',900,2,o));},r_gun8:(t,o,v)=>{CL([[.16,1100,.16],[.3,1100,.16],[1.1,700,.26],[1.2,1100,.14],[1.3,1100,.14]])(t,o,v);thud(t+1.32,.22*v,2600,.5,.4,o);beep(t+1.5,160,420,.10*v,.2,'sawtooth',filt('lowpass',900,2,o));},
+  r_gun9:(t,o,v)=>{CL([[.1,1900,.12,1400],[1.3,1600,.16,1100]])(t,o,v);for(let i=0;i<3;i++)beep(t+.95+i*.09,420-i*40,240,.13*v,.08,'sine',o);},r_gun10:(t,o,v)=>{CL([[.5,1700,.26,1500]])(t,o,v);for(const u of[.95,1.35])beep(t+u,70,u>1?260:130,.20*v,.28,'sawtooth',filt('lowpass',900,2,o));beep(t+1.6,110,150,.12*v,.4,'sawtooth',filt('lowpass',700,2,o));},
+  r_gun11:(t,o,v)=>{CL([[.16,1300,.14],[1.12,900,.22,700]])(t,o,v);FX.bubble&&beep(t+1.2,180,520,.10*v,.14,'sine',o);beep(t+1.34,220,640,.09*v,.14,'sine',o);beep(t+1.45,300,1200,.06*v,.25,'sawtooth',filt('bandpass',1500,2,o));},r_gun12:(t,o,v)=>{CL([[.1,1500,.12],[1.08,800,.24]])(t,o,v);for(let i=0;i<7;i++)thud(t+.62+i*.05+Math.random()*.02,.10*v,1700+Math.random()*900,3,.03,o);},
+  r_gun13:(t,o,v)=>{for(const[u,f]of[[.25,233],[.62,262],[1.0,311]]){thud(t+u,.24*v,600,.5,.26,o);beep(t+u,f,f*1.04,.10*v,.24,'sawtooth',filt('lowpass',1100,1,o));}},r_gun14:(t,o,v)=>{CL([[.2,1600,.12,1800],[1.4,900,.18,1200]])(t,o,v);[392,523,659,988].forEach((f,i)=>beep(t+1.42+i*.10,f,f,.08*v,.5,'sine',o));}});
 FX.reload=(t,o,v)=>{thud(t,.16*v,1500,2.6,.05,o);thud(t+.16,.10*v,700,2,.06,o);};FX.loaded=(t,o,v)=>{thud(t,.22*v,1900,2.4,.045,o);beep(t+.03,700,900,.05*v,.06,'triangle',o);};FX.dry=(t,o,v)=>{thud(t,.12*v,2600,3,.03,o);};
 // движения в бою: двойной прыжок, кувырок, рывок, замах, кулак, удар о землю
 FX.hop2=(t,o,v)=>{beep(t,260,620,.10*v,.13,'sine',o);thud(t,.20*v,900,.6,.12,o);};
@@ -174,6 +204,10 @@ FX.foe=(t,o,v)=>{for(let i=0;i<4;i++)beep(t+i*.10,[300,420,260,520][i],[340,360,
 FX.bossin=(t,o,v)=>{beep(t,64,52,.40*v,1.5,'sawtooth',filt('lowpass',420,1.6,o));beep(t+.1,97,72,.28*v,1.3,'sawtooth',filt('lowpass',520,1.4,o));thud(t,.6*v,150,.6,.9,o);thud(t+.75,.6*v,130,.6,.7,o);};
 FX.cheer=(t,o,v)=>{for(const[f,a,at,d]of[[820,.17,.5,3.0],[1500,.10,.8,2.6],[2600,.05,1.1,2.0]]){const g=A.createGain(),s=A.createBufferSource();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*v,t+at);g.gain.linearRampToValueAtTime(a*v*.7,t+at+.8);g.gain.linearRampToValueAtTime(0,t+d);s.buffer=buf.white;s.connect(filt('bandpass',f,.9,g));g.connect(o);s.start(t,Math.random()*.5,d);}for(let i=0;i<5;i++)beep(t+.3+Math.random()*1.5,1300+Math.random()*500,2100+Math.random()*500,.028*v,.28,'sine',o);};
 export function fx(n,p,v=1){if(!A||A.state!=='running')return;const o=p?pan(p,1.6,1.4):gain(1,sfx);(FX[n]||NOP)(now()+.001,o,v);setTimeout(()=>o.disconnect(),3200);}
+export const has=k=>!!FX[k];
+// долгий звук пушки в руках: раскрутка, заряд, мотор, огонь. k какой, v насколько
+let guG=null,guA,guB,guF,guN,guK='';export function gun(k,v){if(!A||A.state!=='running')return;if(!guG){if(!k)return;guG=gain(0,sfx);guF=filt('lowpass',900,1.5,guG);guA=A.createOscillator();guB=gain(0,guF);guA.type='sawtooth';guA.connect(guB);guA.start();guN=gain(0,filt('bandpass',1000,.6,guG));loop(buf.white,guN,1);}if(k)guK=k;const on=k?v:0,T=.05,q=guK;to(guG.gain,on,k==='chg'||!k?.03:.07);if(!k)return;
+  const[f,a,n,c]=q==='spin'?[40+130*v,.055,.016,500+700*v]:q==='chg'?[120+700*v*v,.045+.05*v,.010*v,700+2600*v]:q==='saw'?[62+70*v,.050,.010,420+600*v]:[70,.03,.13,500];to(guA.frequency,f,T);to(guB.gain,a,T);to(guN.gain,n,T);to(guF.frequency,c,T);}
 export function blip(f0,f1,d,v=.05,ty='square'){if(!A||A.state!=='running')return;beep(now(),f0,f1,v,d,ty,sfx);}
 export function boom(d=.3,v=.12,f=500){if(!A||A.state!=='running')return;thud(now(),v,f,.6,d,sfx);}
 export const ctxA=()=>A;export const voiceOut=()=>main;
