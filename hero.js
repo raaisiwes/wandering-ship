@@ -121,7 +121,7 @@ export function heroParts(root,name='hero'){
   const at=n=>B[n].at,hipY=base.y,headY=at('head').y,LEG=hipY-at('footL').y,ANK=at('footL').y,TH=at('thighL').distanceTo(at('shinL')),SH=at('shinL').distanceTo(at('footL')),SZ=headY/1.5;
   // ── кисти: оси ладони, точки хвата, оси сгиба пальцев
   const H={};for(const k of'LR'){const s=k==='R'?1:-1,w=at('hand'+k),kn=[2,3,4,5].map(i=>at('f'+i+'1'+k).clone().sub(w)),mid=kn[1].clone().add(kn[2]).multiplyScalar(.5),N=(s>0?kn[0].clone().cross(kn[3]):kn[3].clone().cross(kn[0])),F=mid.clone().normalize();orth(N,F);const z=mid.length()/.1,avg=kn.reduce((a,b)=>a.add(b),v3()).multiplyScalar(.25),U=F.clone().cross(N).multiplyScalar(s);
-    const fin=[];for(let i=1;i<=5;i++){const J=[1,2,3].map(j=>at('f'+i+j+k)),tp=model.tips['f'+i+'4'+k]?new V(...model.tips['f'+i+'4'+k]):J[2].clone().multiplyScalar(2).sub(J[1]);J.push(tp);for(let j=0;j<3;j++){const d=J[j+1].clone().sub(J[j]).normalize();let to=N;if(i===1)to=orth(w.clone().add(kn[1]).addScaledVector(N,.045*z).sub(J[j]),d);fin.push({b:B['f'+i+(j+1)+k],ax:d.clone().cross(to).normalize(),c:0,f:i-1,j});}}
+    const fin=[];for(let i=1;i<=5;i++){const J=[1,2,3].map(j=>at('f'+i+j+k)),tp=model.tips['f'+i+'4'+k]?new V(...model.tips['f'+i+'4'+k]):J[2].clone().multiplyScalar(2).sub(J[1]);J.push(tp);for(let j=0;j<3;j++){const d=J[j+1].clone().sub(J[j]).normalize();let to=N;if(i===1)to=orth(w.clone().add(kn[1]).addScaledVector(N,.045*z).sub(J[j]),d);fin.push({b:B['f'+i+(j+1)+k],ax:d.clone().cross(to).normalize(),ap:i===1?null:orth(F.clone().cross(N),d),c:0,f:i-1,j});}}
     const qi=qB(new Q(),F,N).clone().invert(),e0=w.clone().sub(at('farm'+k)).normalize();
     H[k]={s,F,N,U,qi,z,fin,e0,grip:'rest',tool:{wrist:v3(),palm:mid.clone().multiplyScalar(.66).addScaledVector(N,.020*z),bar:avg.clone().multiplyScalar(1.0).addScaledVector(N,.031*z),wrap:r=>avg.clone().multiplyScalar(.98).addScaledVector(N,r+.014*z),tip:ar(model.tips['f24'+k]||[0,0,0]).sub(w)},
       p:v3(),w:0,g:v3(),s_:v3(),q:new Q(),qs:new Q(),el:at('farm'+k).clone(),pole:v3(),spec:null,snap:0,sp0:B['uarm'+k].at};}
@@ -144,7 +144,14 @@ export function heroParts(root,name='hero'){
     // половину поворота кисти берёт на себя предплечье
     const q=E.quaternion,dd=q.x*h.e0.x+q.y*h.e0.y+q.z*h.e0.z,tw=2*Math.atan2(dd,q.w),t2=Math.atan2(Math.sin(tw),Math.cos(tw));B['ftw'+k].quaternion.setFromAxisAngle(h.e0,cl(t2,-2.4,2.4)*.55);fk(E,h.p,q3);h.hq=(h.hq||new Q()).copy(q3);}
   const near={v:1};
-  function fingers(k,dt){const h=H[k],g=GRIP[h.grip]||GRIP.rest,kk=1-Math.exp(-dt*14);for(const f of h.fin){const w=g[f.f][f.j]+(h.sq||0)*(f.f?.25:.1);f.c+=(w-f.c)*kk;f.b.quaternion.setFromAxisAngle(f.ax,f.c);}if(h.grip==='cig'){for(const[i,s]of[[1,.05],[2,-.06]]){const b=h.fin[i*3].b;b.quaternion.premultiply(q2.setFromAxisAngle(h.N,s*h.s));}}}
+  function fingers(k,dt){const h=H[k],g=h.grip==='pipe'&&h.pg||GRIP[h.grip]||GRIP.rest,kk=1-Math.exp(-dt*14);for(const f of h.fin){const w=g[f.f][f.j]+(h.sq||0)*(f.f?.25:.1);f.c+=(w-f.c)*kk;f.b.quaternion.setFromAxisAngle(h.grip==='pipe'&&f.ap||f.ax,f.c);}if(h.grip==='cig'){for(const[i,s]of[[1,.05],[2,-.06]]){const b=h.fin[i*3].b;b.quaternion.premultiply(q2.setFromAxisAngle(h.N,s*h.s));}}}
+  // ── кулак вокруг трубки радиуса r: фаланга за фалангой сгибаются, пока не лягут на неё
+  function clasp(k,r){const h=H[k],z=h.z,c=[.078*z,r+.0105*z],ft=.0070*z,pg=[],M=new Q(),J=v3(),d=v3(),w=at('hand'+k);h.pc=h.F.clone().multiplyScalar(c[0]).addScaledVector(h.N,c[1]);
+    for(let f=0;f<5;f++){const a=[0,0,0],T=r+ft*(f?.95:1.35),lim=f?[1.45,1.75,1.35]:[.85,.95,.8];
+      for(let j=0;j<3;j++){const go=x=>{M.identity();J.copy(h.fin[f*3].b.at).sub(w);let e=9;for(let i=0;i<=j;i++){const F=h.fin[f*3+i];M.multiply(q2.setFromAxisAngle(F.ap||F.ax,i===j?x:a[i]));const n=i<2?h.fin[f*3+i+1].b.at:tipAt(f,k);d.copy(n).sub(F.b.at).applyQuaternion(M);if(i===j){const p0=[J.dot(h.F)-c[0],J.dot(h.N)-c[1]],dd=[d.dot(h.F),d.dot(h.N)],l=dd[0]*dd[0]+dd[1]*dd[1],s=cl(-(p0[0]*dd[0]+p0[1]*dd[1])/Math.max(1e-9,l),.4,1);e=Math.hypot(p0[0]+dd[0]*s,p0[1]+dd[1]*s);}J.add(d);}return e;};
+        let x=0;while(x<lim[j]&&go(x+.03)>T)x+=.03;a[j]=x;}
+      pg.push(a);}return pg;}
+  const tipAt=(f,k)=>{const q=model.tips['f'+(f+1)+'4'+k];return q?l6.set(...q):l6.copy(at('f'+(f+1)+'3'+k)).multiplyScalar(2).sub(at('f'+(f+1)+'2'+k));};
   // ── смешивание записей
   const NB=MV?MV.bones:[],BO=NB.map(n=>B[n]),acc=new Float32Array(NB.length*4),wsum=new Float32Array(NB.length),low=NB.map(n=>/hips|thigh|shin|foot/.test(n)),R3=[0,0,0],CW={},CU={};let ph=Math.random(),seat=-1;
   const samp=(c,u,wl,wu)=>{u=((u%1)+1)%1*c.n;const i=Math.floor(u)%c.n,j=(i+1)%c.n,f=u-Math.floor(u);for(let b=0;b<BO.length;b++){const w=low[b]?wl:wu;if(w<.004)continue;const o=b*4,p=(i*NB.length+b)*4,q=(j*NB.length+b)*4,A=c.q;let s=1;const x=A[p]*(1-f),d=A[p]*A[q]+A[p+1]*A[q+1]+A[p+2]*A[q+2]+A[p+3]*A[q+3],g=d<0?-f:f;const X=x+A[q]*g,Y=A[p+1]*(1-f)+A[q+1]*g,Z=A[p+2]*(1-f)+A[q+2]*g,W=A[p+3]*(1-f)+A[q+3]*g;if(acc[o]*X+acc[o+1]*Y+acc[o+2]*Z+acc[o+3]*W<0)s=-1;acc[o]+=X*w*s;acc[o+1]+=Y*w*s;acc[o+2]+=Z*w*s;acc[o+3]+=W*w*s;wsum[b]+=w;}for(let a=0;a<3;a++)R3[a]+=(c.r[i*3+a]*(1-f)+c.r[j*3+a]*f)*wl;};
@@ -156,6 +163,7 @@ export function heroParts(root,name='hero'){
   // предмет в пальцах: сидит на кисти и ходит вместе с ней
   give(k,o){const old=props[k];if(old===o)return;if(old){old.parent&&old.parent.remove(old);delete props[k];}const h=H[k];if(!o){h.grip='rest';return;}props[k]=o;const u=o.userData,hd=u.hold||'bar',m=MA;
     if(hd==='cig'){const a=B['f22'+k],b=B['f32'+k];o.quaternion.setFromUnitVectors(v3(0,0,1),h.N.clone().negate());o.position.copy(b.at).sub(a.at).multiplyScalar(.5).addScaledVector(h.F,.010);a.add(o);h.grip='cig';h.top=null;return;}
+    if(hd==='pipe'){const y=h.U.clone(),z=h.F.clone();orth(z,y);m.makeBasis(y.clone().cross(z),y,z);o.quaternion.setFromRotationMatrix(m);h.pg=clasp(k,u.r);o.position.copy(h.pc);h.grip='pipe';h.hold=h.pc.clone();h.top=h.pc.clone().addScaledVector(h.U,u.mouth);h.rr=u.r;B['hand'+k].add(o);return;}
     const D=h.F.clone().multiplyScalar(.75).addScaledVector(h.N,.66).normalize();
     if(hd==='bar'){const x=D.clone().negate(),y=h.U.clone(),z=x.clone().cross(y);m.makeBasis(x,y,z);o.quaternion.setFromRotationMatrix(m);o.position.copy(h.tool.bar).sub(v3(...(u.bar||[0,0,0])).applyQuaternion(o.quaternion));h.grip='bar';h.hold=h.tool.bar.clone();}
     else if(hd==='wrap'){const x=h.N.clone().negate(),y=h.U.clone(),z=x.clone().cross(y);m.makeBasis(x,y,z);o.quaternion.setFromRotationMatrix(m);const p=h.tool.wrap(u.r||.035);o.position.copy(p).addScaledVector(y,-(u.hy||.05));h.grip='wrap';h.hold=p;}
@@ -188,10 +196,12 @@ export function heroParts(root,name='hero'){
     {HT+=(mv*w*.72-HT)*(first?1:1-Math.exp(-dt*10));const y=HT+(m.hl||0)*(1-w)*st;if(Math.abs(y)>.01){hs.quaternion.premultiply(q1.setFromAxisAngle(YA,y));B.spine.quaternion.premultiply(q1.setFromAxisAngle(YA,-y));}}
     // ── что в руках
     const mt=m.mo?ov.L.set(m.mo[0],m.mo[1],m.mo[2]):mouth;
-    if(D){const cig=SMOKE(D.k),corn=D.k==='corn',e=D.up!==undefined?D.up:sipCycle(tt,D.p||11,cig?.75:.9,cig?1.5:1.5)*(D.off?0:1),hd=props[D.h||'R'];
+    if(D){const pipe=D.k==='hook',cig=SMOKE(D.k)&&!pipe,corn=D.k==='corn',e=D.up!==undefined?D.up:sipCycle(tt,D.p||11,cig||pipe?.75:.9,1.5)*(D.off?0:1),hd=props[D.h||'R'];
       if(corn){spec.L={p:[.07,s>.5?.20:hy-.62,.31],t:[0,1,0],f:[-.9,0,.45],tool:L.hold};const u=sipCycle(tt,D.p||5,.55,.35)*(D.off?0:1);rs=[{p:[.055,(s>.5?.20:hy-.62)+.135,.30],n:[0,-1,-.1],f:[.4,-.5,.8],nf:1,tool:'tip'},{p:mt.clone().add(a4.set(0,-.004,.022)).toArray(),n:[.25,.2,-1],tool:'tip'},u];R.grip='pinch';if(u>.8)tk=.35;}
       else if(D.k==='fan'){}
       else if(hd){const K=D.h||'R',h=H[K],sg=h.s;if(cig){inHand(B['f22'+K],hd.position,a4);const mid=a4.clone(),fil=mid.clone().addScaledVector(h.N,.020);const sitR=m.hr||(s>.5?{p:[-.23*sg,.235,.40],n:[.5*sg,-.75,-.2]}:{p:[-.23*sg,hy-.33,.25],n:[.75*sg,-.1,-.65]});rs=[{...sitR,tool:mid},{p:mt.clone().add(a4.set(.004*-sg,-.001,.004)).toArray(),n:[.30*sg,-.05,-1],tool:fil},e];if(e>.4)h.pole.set(-.62*sg,-.85,.05);G.hp+=.05*e;G.hy+=-.05*e*sg;}
+        // трубка в кулаке: наклонена к лицу, к затяжке мундштук подносится к губам
+        else if(pipe){const rest=m.hr||(s>.5?{p:[-.20*sg,.30,.36],t:[.30*sg,.78,-.55]}:{p:[-.20*sg,hy-.38,.28],t:[.30*sg,.78,-.55]});rs=[{tool:h.hold,...rest},{p:mt.clone().add(a4.set(0,-.004,.004)).toArray(),t:[.30*sg,.56,-.77],tool:h.top},e];if(e>.3)h.pole.set(-.70*sg,-.80,.10);G.hp+=.05*e;}
         else{const up=ease(cl((e-.55)/.45)),th=.10+.85*up,rest=m.hr||(s>.5?{p:[-.155*sg,style===5?.27:.245,style===5?.40:.33],t:[0,1,0]}:{p:[-.20*sg,hy-.40,.28],t:[0,1,0]});rs=[{tool:h.hold,...rest},{p:mt.clone().add(a4.set(0,-.006,h.rr*Math.cos(th)+.004)).toArray(),t:[0,Math.cos(th),-Math.sin(th)],tool:h.top||h.hold},e];if(e>.3)h.pole.set(-.75*sg,-.75,.10);G.hp-=.20*up;if(up>.5)tk=.22;}
         if(K==='L'){spec.L=rs;rs=null;}}}
     if(rs)spec.R=rs;
@@ -203,7 +213,7 @@ export function heroParts(root,name='hero'){
       else if(style===4){a('R',[-.10,.225,.14],[.35,-.1,-1],[1,-.15,.1]);a('L',[.08,.25,.15],[-.35,-.1,-1],[-1,-.15,.1]);}
       else{a('R',on('R',.66),[0,-1,.05]);a('L',on('L',.66),[0,-1,.05]);}}
     if(A)switch(act){
-      case'cheer':{const j=Math.sin(tt*11)*.05;if(!D||SMOKE(D.k)){spec.R={p:[-.34,hy+.36+j,.12],n:[.6,0,.8],tool:'palm'};R.grip=D?R.grip:'fist';R.pole.set(-1,-.2,.1);}else{spec.R={p:[-.30,hy+.22+j*.6,.24],t:[.1,1,0],tool:R.hold};R.pole.set(-1,-.3,.1);}if(!D||D.k!=='corn'){spec.L={p:[.34,hy+.38-j,.12],n:[-.6,0,.8]};L.grip='fist';L.pole.set(1,-.2,.1);}G.hp=-.16;G.dy=Math.abs(Math.sin(tt*7))*.04*(s>.5?.4:1);tk=.75;break;}
+      case'cheer':{const j=Math.sin(tt*11)*.05;if(!D||SMOKE(D.k)&&D.k!=='hook'){spec.R={p:[-.34,hy+.36+j,.12],n:[.6,0,.8],tool:'palm'};R.grip=D?R.grip:'fist';R.pole.set(-1,-.2,.1);}else{spec.R={p:[-.30,hy+.22+j*.6,.24],t:[.1,1,0],tool:R.hold};R.pole.set(-1,-.3,.1);}if(!D||D.k!=='corn'){spec.L={p:[.34,hy+.38-j,.12],n:[-.6,0,.8]};L.grip='fist';L.pole.set(1,-.2,.1);}G.hp=-.16;G.dy=Math.abs(Math.sin(tt*7))*.04*(s>.5?.4:1);tk=.75;break;}
       case'sad':{spec.L={p:[.035,hy+.105,.125],n:[-.1,.1,-1],f:[-.75,.55,.1]};L.grip='claw';L.pole.set(1,-.5,.2);G.hp=.30;G.lean+=.12;break;}
       case'talk':{tk=-1;G.hp=.03*Math.sin(tt*2.6);if(D&&D.k!=='corn')spec.L=null;break;}
       case'laugh':{G.hp=-.24+.04*Math.sin(tt*13);G.lean+=-.06+.02*Math.sin(tt*13);tk=.7+.25*Math.sin(tt*13);if(!spec.L)spec.L={p:[.03,hy-.42,.17],n:[-.2,0,-1],f:[-1,.1,.1]};break;}
@@ -223,7 +233,7 @@ export function heroParts(root,name='hero'){
         if(A.kiss){G.hy=q*(A.up?.1:1.05);G.hp=A.up?-.30:.10;closed=1;}break;}
       case'body':{G.hp=A.hd?A.hd[0]:0;G.hy=A.hd?A.hd[1]:0;G.hr=A.hd?A.hd[2]:0;for(const K of'LR'){spec[K]=A[K]||null;if(A[K]){H[K].grip=A[K].grip||'bar';if(A[K].pole)H[K].pole.set(...A[K].pole);H[K].hard=1;H[K].slide=A[K].slide||0;}}if(A.tk)tk=A.tk;break;}
     }
-    if(!D&&!A)for(const K of'LR')H[K].grip='rest';if(D&&!A){const K=D.h||'R',u=props[K];if(u)H[K].grip={bar:'bar',wrap:'wrap',cig:'cig',fan:'fan',gun:'gun'}[u.userData.hold]||'bar';if(D.k==='corn')L.grip='wrap';}
+    if(!D&&!A)for(const K of'LR')H[K].grip='rest';if(D&&!A){const K=D.h||'R',u=props[K];if(u)H[K].grip={bar:'bar',wrap:'wrap',cig:'cig',fan:'fan',gun:'gun',pipe:'pipe'}[u.userData.hold]||'bar';if(D.k==='corn')L.grip='wrap';}
     if(S.wave>.02&&!(D&&(D.h||'R')==='R')&&!full){const q=Math.sin(t*9);spec.R={p:[-.36+.05*q,hy+.14,.16],n:[.1+.25*q,.05,1],f:[.28*q,1,.05],tool:'palm'};R.grip='wide';R.pole.set(-1,-.75,-.1);G.hr+=.08*S.wave;}
     if(m.look&&act!=='kiss'){G.hy+=cl(m.look[0],-1.25,1.25);G.hp+=cl(m.look[1],-.6,.6);}
     if(!full)G.sd+=.0;
