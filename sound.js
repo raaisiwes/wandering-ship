@@ -146,6 +146,15 @@ FX.reload=(t,o,v)=>{thud(t,.16*v,1500,2.6,.05,o);thud(t+.16,.10*v,700,2,.06,o);}
 // движения в бою: двойной прыжок, кувырок, рывок, замах, кулак, удар о землю
 FX.hop2=(t,o,v)=>{beep(t,260,620,.10*v,.13,'sine',o);thud(t,.20*v,900,.6,.12,o);};
 FX.roll=(t,o,v)=>{thud(t,.20*v,620,.7,.22,o);thud(t+.16,.24*v,240,.7,.14,o);thud(t+.30,.12*v,900,.9,.10,o);};
+FX.star=(t,o,v)=>{[1318,1568,2093,2637].forEach((f,i)=>beep(t+i*.045,f,f*1.02,.10*v,.26,'triangle',o));thud(t,.12*v,5200,.7,.30,o);beep(t,420,900,.07*v,.22,'sine',o);};
+FX.starhit=(t,o,v)=>{beep(t,1760+Math.random()*500,1100,.13*v,.16,'triangle',o);thud(t,.20*v,1900,.6,.07,o);};
+FX.hole=(t,o,v)=>{const f=filt('lowpass',260,3,o);f.frequency.setValueAtTime(180,t);f.frequency.linearRampToValueAtTime(900,t+2.9);beep(t,46,92,.34*v,3,'sawtooth',f);beep(t,49,97,.28*v,3,'sawtooth',f);for(let i=0;i<9;i++)thud(t+i*.32,.10*v,300+i*90,1.4,.34,o);};
+FX.implode=(t,o,v)=>{beep(t,90,760,.16*v,.10,'sine',o);thud(t+.09,.8*v,150,.6,.55,o);beep(t+.09,130,32,.4*v,.5,'sine',o);beep(t+.10,1400,300,.08*v,.4,'triangle',o);};
+FX.mete=(t,o,v)=>{beep(t,1900,300,.09*v,.75,'sine',o);thud(t,.14*v,900,.5,.7,o);};
+FX.ram=(t,o,v)=>{thud(t,.5*v,520,.5,.42,o);beep(t,110,260,.26*v,.34,'sawtooth',filt('lowpass',700,2,o));thud(t+.05,.24*v,2100,.5,.34,o);};
+FX.quake=(t,o,v)=>{beep(t,70,24,.5*v,.9,'sine',o);thud(t,.8*v,90,.5,.8,o);for(let i=0;i<9;i++)thud(t+.08+i*.07,.14*v,240+Math.random()*900,1,.14,o);};
+FX.over=(t,o,v)=>{beep(t,110,440,.20*v,.5,'sawtooth',filt('lowpass',1600,2,o));beep(t+.10,220,880,.10*v,.5,'square',filt('lowpass',1900,1,o));thud(t+.42,.4*v,260,.6,.4,o);beep(t+.45,880,880,.10*v,.6,'triangle',o);};
+FX.ready=(t,o,v)=>{beep(t,784,784,.12*v,.16,'triangle',o);beep(t+.11,1175,1175,.14*v,.34,'triangle',o);};
 FX.dash=(t,o,v)=>{thud(t,.34*v,1700,.45,.20,o);beep(t,900,210,.06*v,.20,'sawtooth',filt('lowpass',1500,1,o));};
 FX.swing=(t,o,v)=>{thud(t+.02,.20*v,1250,.55,.13,o);};
 FX.fist=(t,o,v)=>{thud(t,.62*v,210,.7,.16,o);thud(t,.30*v,1500,.8,.06,o);beep(t,150,60,.22*v,.12,'sine',o);beep(t+.01,1700,1500,.05*v,.10,'triangle',o);};

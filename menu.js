@@ -1,7 +1,7 @@
 // Большое меню на Escape: я, карта места, снаряжение, задания, настройки. На корабле это обычный режим (P.mode), в бою встаёт на паузу через combathud.js.
 // Персонаж стоит на своей маленькой сцене: площадка в космосе, которую рисует тот же Post, что и игру, поэтому контуры и свет такие же.
 import * as THREE from 'three';
-import {P,el,btn,leave} from './play.js';import {PLACES} from './travel.js';import {WORLDS,disc,ROOM} from './helm.js';import {GUNS,BOOST} from './guns.js';import {MODES,GOAL} from './teams.js';
+import {P,el,btn,leave} from './play.js';import {PLACES} from './travel.js';import {WORLDS,disc,ROOM} from './helm.js';import {GUNS,BOOST} from './guns.js';import {MODES,GOAL} from './teams.js';import {KITS,KEYS,kitOf} from './powers.js';
 import {WEAR,SLOT} from './wear.js';import {friend,SUITS,HERO,GUY} from './friend.js';import {PHOTO} from './hero.js';import {pcol,pmat,prop} from './props.js';import {grab} from './combat.js';import {MapView,AREA,areaAt} from './mapview.js';
 const $=i=>document.getElementById(i),PI=Math.PI,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const pl=(n,a,b,c)=>{const q=n%100,r=n%10;return n+' '+(q>10&&q<20?c:r===1?a:r>1&&r<5?b:c);};
@@ -67,10 +67,11 @@ export class Menu{
     const R=el('div','msc mcol'),t=el('div','mtl');[[J.lv,'побед на арене'],[P.bolts,'болтов'],[J.total,'поручений'],[J.lv+1,'игрушек']].forEach(([v,n])=>{const q=el('div');q.append(el('b','',String(v)),el('span','',n));t.append(q);});
     const H=el('section','mcard');H.append(el('h3','','Самочувствие'));const on=B.on;H.append(this.bar('Здоровье',on?Math.max(0,B.hp):A.maxHp,on?B.mxh:A.maxHp,'hp'),this.bar('Щит',on?Math.max(0,B.sh):A.maxSh,on?B.mxs:A.maxSh,'sh'));const T=C.tipsy,bs=A.boost&&BOOST[A.boost],dl=el('dl'),row=(a,b)=>dl.append(el('dt','',a),el('dd','',b));row('Настроение',T.h>.35?'Всё медленное и красивое':T.d>.55?'Ноги живут своей жизнью':T.d>.15?'В голове приятно шумит':'Бодрость и ясный взгляд');row('В руке',C.me.drink?C.drinkName(C.me.drink.i):'Ничего');row('Бонус на бой',bs?bs.n+', '+bs.s:'Нет: выпейте что-нибудь в баре');H.append(dl);
     const G=el('section','mcard mgun'),gi=B.on?B.gun:A.cur;G.append(J.icon(gi));{const x=el('div');x.append(el('small','','Оружие'),el('b','',GUNS[gi].n+(A.g[gi]>0?' +'+A.g[gi]:'')),el('p','',GUNS[gi].s));G.append(x,btn('Сменить',()=>this.go('gear')));}
+    const Z=el('section','mcard mpw'),kt=KITS[kitOf(C.prof.suit)];Z.style.setProperty('--c',kt.c);Z.append(el('h3','','Суперсилы: '+kt.n.toLowerCase()));kt.p.forEach((p,i)=>{const r=el('div'),x=el('div'),k=el('i');k.innerHTML=p.i;x.append(el('b','',p.n),el('p','',p.s));r.append(k,x);if(!C.TOUCH)r.append(el('kbd','',KEYS[i]));Z.append(r);});Z.append(el('p','',C.TOUCH?kt.xt:kt.x));
     const F=el('section','mcard mfr'),ms=C.peers();F.append(el('h3','','Экипаж'));if(!ms.length)F.append(el('p','','Второй игрок ещё не на борту. Отправьте ему ссылку на игру, и он окажется рядом'));for(const m of ms){const r=el('div'),x=el('div'),i=el('i');x.append(el('b','',m.n||'Второй игрок'),el('small','',this.room(m.p)));r.append(i,x);if(!B.on&&areaAt(m.p)!=='ar'&&(m.p[0]>300)===(C.me.w.x>300))r.append(btn('К нему',()=>this.to(m)));F.append(r);}
     if(C.Net&&C.Net.kind==='web'&&C.Net.code)F.append(btn('Скопировать ссылку для друга',()=>C.invite()));
     const Q=el('section','mcard');const best=[['Тир','r'],['Груша','bg'],['Автоматы','a0'],['Автоматы','a1'],['Автоматы','a2']],rec=best.map(([n,k])=>[n,P.best[k]]).filter(q=>q[1]),du=C.LS.get('duel',null);if(rec.length||Array.isArray(du)){Q.append(el('h3','','Рекорды'));const e=el('dl'),m={};for(const[n,v]of rec)m[n]=Math.max(m[n]||0,v);for(const n in m)e.append(el('dt','',n),el('dd','',String(Math.round(m[n]))));if(Array.isArray(du))e.append(el('dt','','Ваши дуэли'),el('dd','',(du[0]|0)+' : '+(du[1]|0)));Q.append(e);}
-    R.append(t,H,G,F,...(Q.firstChild?[Q]:[]));this.b.append(d,R);}
+    R.append(t,H,Z,G,F,...(Q.firstChild?[Q]:[]));this.b.append(d,R);}
   to(m){const C=this.ctx,p=m.p;this.hide();const a=(m.r&&m.r[0]||0);if(C.planet&&C.planet.k&&C.zoneOf(...p)!=='y')C.planet.wear(true);C.travel([p[0]-Math.sin(a)*1.1,p[1],p[2]-Math.cos(a)*1.1,a+PI]);}
   // ── Карта ──
   tab_map(){const C=this.ctx,w=this.where(),F=this.fight_,box=el('div','mmap'),top=el('div','mar'),side=el('div','msc mls'),host=el('div','mvh');box.append(host,side);

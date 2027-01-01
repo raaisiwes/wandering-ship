@@ -49,7 +49,7 @@ export class Teams{
   back(b){const[x,z]=this.spot(b.tm);Object.assign(b,{x,z,y:0,vx:0,vz:0,vy:0,hp:100,sh:40,dn:0,iv:1.8,kx:0,kz:0,ro:0,tg:null,vis:false,vt:0,rl:0,cd:.5,gun:BG[Math.floor(Math.random()*BG.length)],yaw:Math.atan2(x-PX,z-PZ),st:0});b.ammo=GUNS[b.gun].mag;}
   glow(x,z,q){const c=this.c,m=c.free(c.fx.ring);m.visible=true;m.position.set(x,.1,z);m.userData.t=0;m.userData.L=.6;m.userData.R=2.2;m.material.uniforms.c.value.set(TEAM[q].c);c.burst(x,.9,z,12,[TEAM[q].c,'#fff2d0'],3.2);}
   // ── голова робота-игрока ──
-  think(b,dt,t){const c=this.c,S=L[this.bl];if(b.dn>0){b.dn-=dt;if(b.dn<=0)this.back(b);return;}b.cd-=dt;b.iv-=dt;b.jt-=dt;b.et-=dt;b.rc-=dt;if(b.ro>0)b.ro-=dt;if(t-b.hT>4.5&&b.sh<40)b.sh=Math.min(40,b.sh+15*dt);if(b.rl>0&&(b.rl-=dt)<=0){b.rl=0;b.ammo=GUNS[b.gun].mag;}
+  think(b,dt,t){const c=this.c,S=L[this.bl];if(b.dn>0){b.dn-=dt;if(b.dn<=0)this.back(b);return;}b.cd-=dt;b.iv-=dt;b.jt-=dt;if(b.pw)b.pw-=dt;b.et-=dt;b.rc-=dt;if(b.ro>0)b.ro-=dt;if(t-b.hT>4.5&&b.sh<40)b.sh=Math.min(40,b.sh+15*dt);if(b.rl>0&&(b.rl-=dt)<=0){b.rl=0;b.ammo=GUNS[b.gun].mag;}
     const ey=b.y+1.5;if(t>b.nt){b.nt=t+.16+Math.random()*.1;let B=null,bs=1e9,bv=false;for(const f of this.FL){if(f.tm===b.tm)continue;const v=c.see(b.x,ey,b.z,[f.x,f.y+1.2,f.z]),s=Math.hypot(f.x-b.x,f.z-b.z)+(v?0:14)-(f.key===b.tg?2.5:0)-(b.by&&b.by[0]===f.key&&t-b.by[1]<4?5:0);if(s<bs){bs=s;B=f;bv=v;}}if((B?B.key:null)!==b.tg){b.tg=B?B.key:null;b.vt=0;}b.vis=!!B&&bv;}
     const T=b.tg?this.FL.find(f=>f.key===b.tg):null,g=GUNS[b.gun];let vx=0,vz=0,sp=S.sp;if(T&&b.vis)b.vt+=dt;else b.vt=Math.max(0,b.vt-dt*2);
     // куда бежать: за сердцем, если плохо, иначе держать дальность своего оружия и не стоять на месте
@@ -63,6 +63,7 @@ export class Teams{
     // прицел: ведёт за целью с опозданием и ошибкой, со временем точнее
     if(b.et<=0){b.et=.3+Math.random()*.45;const k=S.er*(1+1.5*Math.exp(-b.vt*.9));b.ex=(Math.random()-.5)*2*k;b.ey=(Math.random()-.5)*1.1*k;}
     let ya,pi=0;if(T&&(b.vis||b.vt>0)){const dx=T.x-b.x,dz=T.z-b.z,d=Math.hypot(dx,dz)||1;ya=Math.atan2(-dx,-dz);pi=Math.atan2(T.y+1.16-ey,d);const da=Math.abs(wr(ya+b.ex-b.yaw));if(b.vis&&b.vt>S.re&&b.cd<=0&&!b.rl&&b.iv<1&&b.ro<=0&&da<.08+.45/d)this.shoot(b,g,S);ya+=b.ex;pi+=b.ey;}else ya=Math.atan2(-b.vx,-b.vz);
+    if(T&&b.vis&&this.bl>0)c.pwr.bot(b,T,Math.hypot(T.x-b.x,T.z-b.z),t);
     const k=Math.min(1,dt*S.tu);b.yaw=wr(b.yaw+wr(ya-b.yaw)*k);b.pitch+=(pi-b.pitch)*k;}
   shoot(b,g,S){const c=this.c,i=b.gun,s=g.sp*.8+.004,y=b.yaw+(Math.random()-.5)*2*s,p=b.pitch+(Math.random()-.5)*2*s,o=[b.x,b.y+1.42,b.z],d=[-Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p)];let t=c.ray(o,d,60),B=null;for(const f of this.FL){if(f.tm===b.tm)continue;const h=this.man(f,o,d,t,1);if(h){t=h.d;B=f;}}
     if(B&&B.b)this.wound(B.b,this.bdm(i,t),'b'+b.i);b.h.push([++b.sn,i,r1(o[0]+d[0]*t-PX),r1(o[1]+d[1]*t),r1(o[2]+d[2]*t-PZ)]);if(b.h.length>3)b.h.shift();b.cd=1/g.rate*(i===3?1.4:1.05);b.ammo--;if(b.ammo<=0)b.rl=g.rel*1.25;if(++b.bn>=(g.rate>4?S.br*(i===1?2:1)+Math.random()*3:1)){b.bn=0;b.cd+=S.pa*(.6+Math.random()*.9);}}
