@@ -1,0 +1,16 @@
+// Два табло у портала на мостике: следующий бой и чемпионы. Сам портал строит telepad.js, куда лететь, спрашивает choose.js.
+import * as THREE from 'three';import {screenMat} from './look.js';import {pmat} from './props.js';import {forge,BOSSES} from './foes.js';import {disc} from './helm.js';
+const F='Rubik,Arial,sans-serif';
+export class Board{
+  // L: [следующий бой, чемпионы], у каждого p середина, a поворот, w и h размер экрана
+  constructor(ctx,L){this.ctx=ctx;const g=this.g=new THREE.Group(),low=ctx.low,f=forge(),n=forge();ctx.world.add(g);
+    const mk=(w,h)=>{const c=document.createElement('canvas');c.width=low?w/2:w;c.height=low?h/2:h;const t=new THREE.CanvasTexture(c);t.generateMipmaps=!low;t.anisotropy=low?2:8;return{c,t,k:c.width/w};};this.a=mk(1120,560);this.b=mk(1120,560);
+    L.forEach((q,i)=>{const s=i?this.b:this.a,C=Math.cos(q.a),S=Math.sin(q.a),at=(x,y,z)=>[q.p[0]+x*C+z*S,q.p[1]+y,q.p[2]-x*S+z*C],bx=(o,w,h,d,c,x,y,z)=>o.box(w,h,d,c,...at(x,y,z),0,q.a),c=i?'#ffb54a':'#ff3f96',W=q.w/2+.05,Q=q.h/2+.05;
+      bx(f,q.w+.06,q.h+.06,.06,'#17121a',0,0,.03);for(const e of[-1,1]){bx(f,q.w+.24,.11,.15,'#2a2530',0,e*Q,.075);bx(f,.11,q.h+.10,.15,'#2a2530',e*W,0,.075);bx(n,q.w-.10,.022,.03,c,0,e*(Q-.01),.155);bx(n,.022,q.h-.10,.03,c,e*(W-.01),0,.155);for(const u of[-1,1])bx(f,.20,.20,.18,i?'#c98a38':'#a8482a',e*W,u*Q,.09);}
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(q.w,q.h),screenMat(s.t));m.position.set(...at(0,0,.075));m.rotation.y=q.a;g.add(m);});
+    for(const[q,m]of[[f,''],[n,'glow']])g.add(new THREE.Mesh(q.out(),pmat(m)));}
+  // первое: следующий бой, второе: чемпионы
+  draw(lv,w,champ){const C=this.ctx,start=q=>{const g=q.c.getContext('2d');g.setTransform(q.k,0,0,q.k,0,0);const s=g.createLinearGradient(0,0,0,560);s.addColorStop(0,'#1c0d1c');s.addColorStop(1,'#0c0a14');g.fillStyle=s;g.fillRect(0,0,1120,560);g.fillStyle='rgba(255,63,150,.07)';for(let i=0;i<20;i++)g.fillRect(i*58,0,20,560);return[g,(t,x,y,z,o,b=700,a='left',m=600)=>{do{g.font=`${b} ${z}px ${F}`;z-=2;}while(g.measureText(t).width>m&&z>14);g.fillStyle=o;g.textAlign=a;g.fillText(t,x,y);}];};
+    {const[g,T]=start(this.a);T('АРЕНА',56,136,118,'#ff6ab0',900,'left',620);T('бой '+(lv+1),1070,96,56,'#7ff0dc',800,'right',330);T('побед: '+lv,1070,142,32,'#c9b39c',500,'right',330);disc(g,205,320,122,w);T(w.n,420,250,60,'#fff0d8',800,'left',650);T('Босс: '+BOSSES[lv%BOSSES.length].n,420,316,40,'#ffb54a',600,'left',650);T('Приз: болты и новая игрушка',420,372,34,'#c9b39c',500,'left',650);g.fillStyle='#ff3f96';g.beginPath();g.roundRect(56,442,1008,88,14);g.fill();T('ПОРТАЛ ЖДЁТ РЯДОМ',560,504,50,'#17060e',900,'center',960);this.a.t.needsUpdate=true;}
+    {const[g,T]=start(this.b);T('ЧЕМПИОНЫ',560,122,96,'#ffb54a',900,'center',1000);if(!champ||!champ.n){T('Место свободно',560,300,64,'#fff0d8',800,'center',1000);T('Победите на арене, и здесь будут ваши имена',560,372,36,'#c9b39c',500,'center',1000);}else{T(champ.t.join(' и '),560,270,84,'#fff0d8',900,'center',1000);T('побед: '+champ.n,300,390,54,'#7ff0dc',800,'center',460);T('роботов сломано: '+champ.k,790,390,44,'#ff6ab0',800,'center',560);T('последний босс: '+champ.b,560,480,38,'#c9b39c',500,'center',1000);}this.b.t.needsUpdate=true;}}
+}

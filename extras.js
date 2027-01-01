@@ -69,7 +69,7 @@ gl_FragColor=vec4(a,1.);
   update(dt,t,cb,show){this.bt=cb&&cb[2]?cb[1]*4:t*2.1;const p=cb?cb[0]:Math.max(0,1-(this.bt%1)*2.2);this.u.uB.value=this.bt%1024;this.u.uP.value+=(p-this.u.uP.value)*Math.min(1,dt*22);this.m.visible=this.b.visible=show;}
 }
 // по танцполу и сквозь компании жители напрямик не ходят; веса одни и те же у всех, поэтому и пути у обоих игроков одинаковые
-export const AVOID=[...FLOOR.R.map(r=>[...r,.8]),[-.6,2.6,2.3,5.5,.5],[5.7,7.5,3.9,5.4,1.2],[29.4,32.4,10.1,13.1,1.5],[19.3,21.3,4.8,6.9,1.5],[2.7,4.7,-4.3,-2.3,1.5],[-21.7,-19.7,12.9,14.9,1.5]];
+export const AVOID=[...FLOOR.R.map(r=>[...r,.8]),[5.7,7.5,3.9,5.4,1.2],[29.4,32.4,10.1,13.1,1.5],[19.3,21.3,4.8,6.9,1.5],[2.7,4.7,-4.3,-2.3,1.5],[-21.7,-19.7,12.9,14.9,1.5]];
 // ─── люди ───
 export class Extras{
   constructor(ctx,K,crowd){Object.assign(this,{ctx,K,crowd,P:[],C:new Map(),J:[],T:{value:0},low:ctx.low,fr:new THREE.Frustum(),sp:new THREE.Sphere(v3(),1.1),rr:0,near_:null});const w=this.w=ctx.world;this.dance=new Dance(w,ctx.low);

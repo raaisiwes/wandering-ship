@@ -1,9 +1,9 @@
 // Смысл игры: бар это лобби, главное на арене. Вдвоём отбиваемся от роботов, победили босса: корабль летит к следующей планете, в каюте новая игрушка, за болты сильнее оружие, и снова в бой.
-// Здесь страница «Арена» (J): бой, оружейная, мелкие поручения жителей, коллекция игрушек; доска в главном зале и встреча победителей. Сам бой в combat.js.
+// Здесь страница «Арена» (J): бой, оружейная, мелкие поручения жителей, коллекция игрушек; табло у портала на мостике и встреча победителей. Сам бой в combat.js.
 // Поручения считаются из номера, поэтому у обоих одинаковые и не кончаются; по сети ходят только номера, счёт и номер рейса.
-import * as THREE from 'three';import {P,pub,earn,el,btn} from './play.js';import {DRINKS} from './robots.js';import {WHO} from './lines.js';import {PLACES} from './travel.js';import {WORLDS,VOY,disc} from './helm.js';import {bag,rng,toy,toyGeo,drawToy} from './toys.js';import {prop} from './props.js';
-import {Gate} from './gate.js';import {GUNS,BOOST} from './guns.js';import {BOSSES} from './foes.js';
-const $=i=>document.getElementById(i),PI=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),V=new THREE.Vector3(),pick=a=>a[Math.floor(Math.random()*a.length)];
+import * as THREE from 'three';import {P,pub,earn,el,btn} from './play.js';import {DRINKS} from './robots.js';import {WHO} from './lines.js';import {PLACES} from './travel.js';import {WORLDS,VOY,disc} from './helm.js';import {bag,rng,toy,toyGeo,drawToy} from './toys.js';import {prop} from './props.js';import {ZN} from './zones.js';
+import {Board} from './board.js';import {GUNS,BOOST} from './guns.js';import {BOSSES} from './foes.js';
+const tele0=C=>{const p=C.K.marks.tele0.p;return[p[0],p[1]+1.9,p[2]];},$=i=>document.getElementById(i),PI=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),V=new THREE.Vector3(),pick=a=>a[Math.floor(Math.random()*a.length)];
 const pl=(n,a,b,c)=>{const q=n%100,r=n%10;return n+' '+(q>10&&q<20?c:r===1?a:r>1&&r<5?b:c);};
 // ── заказы: кто угодно из жителей просит что угодно из любого бара ──
 const FOLK=['beard','smoke','mira','rita','gek','stil','plush','bosun','punk','alien','cherry','baron','vera','doc','pilot'];
@@ -42,7 +42,7 @@ const LIFE=C=>{const cat=()=>C.dev.cat&&C.dev.cat.p.map((v,i)=>v+(i===1?.6:0)),p
   {k:'song',n:[1],t:()=>'Поставить другую музыку',s:'Музыкальный автомат в главном зале',at:0,m:()=>[10.2,.7,8.9],r:12},
   {k:'mote',w:1,n:[2,3,4],t:n=>'Погладить пыльников на «Синьке»: '+n,s:'Наденьте маску и выйдите наружу',m:()=>{const w=C.me.w,L=pn().mo||[];let b=null,d=1e9;for(const q of L){const e=Math.hypot(q.p[0]-w.x,q.p[2]-w.z);if(e<d&&!(q.love>0)){d=e;b=q;}}return b&&[b.p[0],b.p[1]+.9,b.p[2]];},r:35},
   {k:'scope',w:1,n:[1],t:()=>'Найти наш корабль в подзорную трубу',s:'Смотровая площадка на «Синьке»',m:()=>{const s=pn().K.marks.scope;return[s[0],s[1]+.5,s[2]];},r:35},
-  {k:'mask',w:1,n:[1],t:()=>'Выйти в маске на «Синьку»',s:'Телепорт на корабле стоит у магазинов',m:()=>{const s=pn().K.marks.airlock;return[s[0],1.7,0];},r:25},
+  {k:'mask',w:1,n:[1],t:()=>'Выйти в маске на «Синьку»',s:'Портал на корабле стоит на капитанском мостике',m:()=>{const s=pn().K.marks.airlock;return[s[0],1.7,0];},r:25},
   {k:'order',x:'syn',w:1,n:[1],t:()=>'Заказать что-нибудь в баре «Выдох»',s:'Бар на планете «Синька»',m:()=>{const s=pn().map.places[1].l;return[s[0],1.7,s[2]];},r:30},
   {k:'buy',n:[1],t:()=>'Купить что-нибудь в торговом ряду',s:'Десять магазинов вокруг фонтана',at:5,m:M(C,m=>[m.fount[0],2,m.fount[2]]),r:30},
   {k:'hook',n:[2,3,4],t:n=>'Посидеть в кальянной: '+pl(n,'затяжка','затяжки','затяжек'),s:'Второй этаж, над главным баром',at:16,m:M(C,m=>[m.hookah[0],m.hookah[1]+1,m.hookah[2]]),r:18},
@@ -100,11 +100,11 @@ export class Jobs{
   // тот, кто ждёт заказ, сам говорит, чего хочет
   wish(l){const J=this.cur(0);if(l.id!==J.who||this.holds())return null;const n=DRINKS[J.item].n.replace(/[«»]/g,'');return pick(NEED).replace('$',n)+'. Его дают '+J.b[0];}
   // ── где это: точка для метки и куда перенестись ──
-  spot(J){const C=this.ctx,on=!!(C.planet&&C.planet.k),tp=()=>on?[C.planet.map.places[0].l[0],1.8,0]:[15.95,1.9,9];if(J.s===0){if(on)return tp();if(this.holds()){const l=this.man();return l&&l.p?[l.p[0],l.p[1]+(l.h||1.6)+.25,l.p[2]]:null;}const p=PLACES[J.b[1]].l;return[p[0],p[1]+1.75,p[2]];}
+  spot(J){const C=this.ctx,on=!!(C.planet&&C.planet.k),tp=()=>on?[C.planet.map.places[0].l[0],1.8,0]:tele0(C);if(J.s===0){if(on)return tp();if(this.holds()){const l=this.man();return l&&l.p?[l.p[0],l.p[1]+(l.h||1.6)+.25,l.p[2]]:null;}const p=PLACES[J.b[1]].l;return[p[0],p[1]+1.75,p[2]];}
     if(J.w){if(!on)return tp();return J.d.m();}if(on)return tp();if(J.d.near){const w=C.me.w;let b=null,d=1e9;for(const l of C.dev.crowd.L){if(!l.f||!l.p||this.met.has(l.id)||l.q&&l.q.lie&&!l.go)continue;const e=Math.hypot(l.p[0]-w.x,l.p[2]-w.z)+Math.abs(l.p[1]-w.y)*3;if(e<d){d=e;b=l;}}return b&&[b.p[0],b.p[1]+(b.h||1.6)+.25,b.p[2]];}
     if(J.d.m==='pal'){const p=C.peers()[0];return p?[p.p[0],p.p[1]+2.0,p.p[2]]:null;}return J.d.m?J.d.m():null;}
   goTo(J){const C=this.ctx,on=!!(C.planet&&C.planet.k),face=(p,q)=>Math.atan2(-(q[0]-p[0]),-(q[2]-p[2]));C.leave();const by=(p,q)=>{const n=C.dev.crowd.nav,a=n&&n.ready?n.closest(q[0],q[1],q[2],2.4):null,s=a?[a.x,a.y,a.z]:p;C.travel([s[0],s[1],s[2],face(s,q)]);};
-    if(on&&!J.w){C.travel(C.planet.map.places[0].p);C.toast('Это на корабле: встаньте на телепорт');return;}if(J.w&&!on){C.travel(PLACES[17].p);C.toast('Это на планете «Синька»: встаньте на телепорт');return;}
+    if(on&&!J.w){C.travel(C.planet.map.places[0].p);C.toast('Это на корабле: встаньте в портал');return;}if(J.w&&!on){C.travel(PLACES[17].p);C.toast('Это на планете «Синька»: встаньте в портал и выберите планету');return;}
     if(J.w){const p=C.planet.map.places,i={mote:3,scope:5,mask:2,order:1}[J.k];if(p[i].out)C.planet.wear(true);C.travel(p[i].p);return;}
     if(J.s===0&&!this.holds()){C.travel(PLACES[J.b[1]].p);return;}if(J.s===0){const l=this.man();if(l){const e=l.go||!l.q||!l.q.e?l.p:l.q.e;by(e,l.go?[l.p[0]+.6,l.p[1],l.p[2]+.6]:e);const c=l.p;setTimeout(()=>{C.me.yaw=face([C.me.w.x,0,C.me.w.z],c);},300);}return;}
     if(J.at!==undefined){C.travel(PLACES[J.at].p);return;}const q=this.spot(J);if(!q){C.toast('Сейчас туда не попасть');return;}by(q,q);setTimeout(()=>{C.me.yaw=face([C.me.w.x,0,C.me.w.z],q);},300);}
@@ -112,9 +112,9 @@ export class Jobs{
   // ── рейс ──
   landed(v){const C=this.ctx,w=WORLDS[VOY];this.shelf();this.dirty=true;if(!C.me.on||C.combat&&C.combat.on)return;this.card('Рейс '+(v+1),w.n,w.s,'Здесь новая арена. Босс: '+BOSSES[v%BOSSES.length].n+'. '+(C.TOUCH?'Нажмите «Арена»':'В бой: J'),undefined);C.Snd.fx('win');}
   card(a,b,s,x,v,len=9){if(P.mode){this.wait=()=>this.card(a,b,s,x,v,len);return;}this.wait=null;const o=this.vo;o.replaceChildren();const d=el('div');d.append(el('small','',a),el('b','',b),el('p','',s));if(x)d.append(el('p','x',x));if(v!==undefined){const c=document.createElement('canvas');c.width=220;c.height=230;drawToy(c.getContext('2d'),v,110,214,205);o.append(c);}o.append(d);o.classList.add('on');clearTimeout(this.ct);this.ct=setTimeout(()=>o.classList.remove('on'),len*1000);}
-  hello(){const C=this.ctx,L=C.LS;if(L.get('ahi',0))return;L.set('ahi',1);setTimeout(()=>{if(C.me.on&&!C.combat.on)this.card('Здесь отдыхают чемпионы арены','Добро пожаловать на борт','Встаньте вдвоём против роботов: четыре волны и босс. Победили: болты, новая игрушка в каюту, и корабль летит к следующей планете. За болты сильнее оружие, напиток в баре даёт бонус на бой.',C.TOUCH?'Кнопка «Арена» слева вверху':'В бой: ворота «Арена» в главном зале или клавиша J',undefined,16);},4200);}
-  // ── ворота в главном зале (gate.js) ──
-  sign(){const C=this.ctx;this.gt=new Gate(C,C.K.marks.pitgate);if(document.fonts)document.fonts.ready.then(()=>{this.dirty=true;});}
+  hello(){const C=this.ctx,L=C.LS;if(L.get('ahi',0))return;L.set('ahi',1);setTimeout(()=>{if(C.me.on&&!C.combat.on)this.card('Здесь отдыхают чемпионы арены','Добро пожаловать на борт','Встаньте вдвоём против роботов: четыре волны и босс. Победили: болты, новая игрушка в каюту, и корабль летит к следующей планете. За болты сильнее оружие, напиток в баре даёт бонус на бой.',C.TOUCH?'Кнопка «Арена» слева вверху':'В бой: портал на капитанском мостике или клавиша J',undefined,16);},4200);}
+  // ── табло у портала (board.js) ──
+  sign(){const C=this.ctx;this.gt=new Board(C,C.K.marks.boards);if(document.fonts)document.fonts.ready.then(()=>{this.dirty=true;});}
   paint(g,c){const n=g.attributes.position.count,a=new Float32Array(n*3),q=new THREE.Color(c);for(let i=0;i<n*3;i+=3)a.set([q.r,q.g,q.b],i);g.setAttribute('color',new THREE.BufferAttribute(a,3));return new THREE.Mesh(g,this.mat||(this.mat=prop('plush').children[0].material));}
   draw(){this.gt.draw(this.lv,WORLDS[VOY]||WORLDS[0],this.ctx.combat&&this.ctx.combat.board);}
   // ── полка с игрушками в каюте: последние пятнадцать ──
@@ -122,13 +122,13 @@ export class Jobs{
     if(this.tm)for(const m of this.tm){this.sh.remove(m);m.geometry.dispose();}this.tm=L.map((v,i)=>{const m=new THREE.Mesh(toyGeo(v,C.low,.62),this.mat);m.scale.setScalar(1.12);m.position.set(((i%5)-2)*.272,1.735+(2-Math.floor(i/5))*.325,.105);m.rotation.y=((v*7)%5-2)*.09;this.sh.add(m);return m;});}
   // ── каждый кадр ──
   update(dt,vis,t){const C=this.ctx,q=this.q;for(const m of C.peers())if(!this.known.has(m.id))this.known.set(m.id,t+4);if(P.mode===this){P.eph={k:this.k};const i=C.combat.invite();if((i&&i.id)!=this.ik)this.fill();}if(q&&t>q.t&&C.me.on&&!P.mode&&!(C.combat&&C.combat.on)&&C.helm.leap(q.lv,q.mine))this.q=null;
-    const h=C.zoneOf(C.cam.position.x,C.cam.position.y,C.cam.position.z);this.gt.g.visible=vis;this.sh.visible=h==='k'||Math.hypot(C.cam.position.x+12.5,C.cam.position.z+5.5)<7;if(this.dirty){this.dirty=false;this.draw();this.rows();}
+    const h=C.zoneOf(C.cam.position.x,C.cam.position.y,C.cam.position.z);this.gt.g.visible=ZN.n;this.sh.visible=h==='k'||Math.hypot(C.cam.position.x+12.5,C.cam.position.z+5.5)<7;if(this.dirty){this.dirty=false;this.draw();this.rows();}
     if(this.wait&&!P.mode&&C.me.on)this.wait();if(C.me.on){if(this.flash&&t>this.flash[1]){this.flash=null;this.rows();}this.mark(t);}}
   rows(){const H=this.H;H.hidden=false;const h=el('div','jh');h.append(el('b','','Арена'),el('span','','бой '+(this.lv+1)),el('kbd','','J'));H.replaceChildren(h);for(let s=0;s<3;s++){const J=this.cur(s),r=el('div','jr'+(s===this.trk?' on':'')+(this.flash&&this.flash[0]===s?' fl':''));r.append(el('i'),el('span','',s===0&&this.holds()?'Отнести: '+WHO[J.who]+', '+DRINKS[J.item].n:J.t),el('em','',J.n>1?this.S[s][1]+'/'+J.n:'+'+J.r));H.append(r);}}
   // метка: где дело, за которым следим. Видна сквозь стены, у края экрана показывает, куда повернуть
-  mark(t){const C=this.ctx,e=this.mk,h=this.holds();if(h!==this.hh){this.hh=h;this.rows();if(h&&this.trk!==0)this.track(0);}const J=this.trk<0?null:this.cur(this.trk),fst=!J&&!this.lv&&!C.LS.get('arn',0)&&!(C.planet&&C.planet.k),p=P.mode||C.dev.pair.slot!==null||C.dev.pair.st||C.tele&&C.tele.busy||C.combat.on||C.combat.busy||!J&&!fst?null:J?this.spot(J):[this.gt.x,2.0,this.gt.z],w=C.me.w,d=p?Math.hypot(p[0]-w.x,p[2]-w.z):0,dy=p?p[1]-w.y:0;if(!p||d<1.7&&Math.abs(dy)<3){if(!e.hidden)e.hidden=true;return;}
+  mark(t){const C=this.ctx,e=this.mk,h=this.holds();if(h!==this.hh){this.hh=h;this.rows();if(h&&this.trk!==0)this.track(0);}const J=this.trk<0?null:this.cur(this.trk),fst=!J&&!this.lv&&!C.LS.get('arn',0)&&!(C.planet&&C.planet.k),p=P.mode||C.dev.pair.slot!==null||C.dev.pair.st||C.tele&&C.tele.busy||C.combat.on||C.combat.busy||!J&&!fst?null:J?this.spot(J):tele0(C),w=C.me.w,d=p?Math.hypot(p[0]-w.x,p[2]-w.z):0,dy=p?p[1]-w.y:0;if(!p||d<(J?1.7:3.4)&&Math.abs(dy)<3){if(!e.hidden)e.hidden=true;return;}
     V.set(...p).applyMatrix4(C.cam.matrixWorldInverse);const back=V.z>-.1;V.set(...p).project(C.cam);let x=V.x,y=V.y;if(back){x=-x;y=-1.2;}const W=innerWidth,H=innerHeight,mx=1-150/W,mt=1-(H<520?110:130)/H*1.6,mb=1-150/H,q=Math.max(Math.abs(x)/mx,y>0?y/mt:-y/mb);let out=back||q>1;if(q>1){x/=q;y/=q;}e.hidden=false;e.style.transform=`translate(${((x*.5+.5)*W).toFixed(1)}px,${((.5-y*.5)*H).toFixed(1)}px)`;e.classList.toggle('out',out);if(out)e.firstChild.style.transform=`rotate(${Math.atan2(x*W,y*H)}rad)`;else e.firstChild.style.transform='';
-    if(t>(this.mt||0)){this.mt=t+.2;const nm=!J?'Арена':J.s===0?h?WHO[J.who]:DRINKS[J.item].n:J.t,s=(dy>2.9&&!(J&&J.w)?'2 этаж, ':dy<-1.6&&!(J&&J.w)?'1 этаж, ':'')+Math.round(d)+' м';e.children[1].textContent=nm;e.children[2].textContent=s;}}
+    if(t>(this.mt||0)){this.mt=t+.2;const nm=!J?'Портал на арену':J.s===0?h?WHO[J.who]:DRINKS[J.item].n:J.t,s=(dy>2.9&&!(J&&J.w)?'2 этаж, ':dy<-1.6&&!(J&&J.w)?'1 этаж, ':'')+Math.round(d)+' м';e.children[1].textContent=nm;e.children[2].textContent=s;}}
   // ── страница «Арена» ──
   open(body){this.vo.classList.remove('on');this.root=el('div','jb');body.append(this.root);this.fill();this.ctx.pitLand().catch(()=>{});}
   close(){this.root=null;}
