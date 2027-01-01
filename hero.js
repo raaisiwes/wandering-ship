@@ -3,14 +3,15 @@
 import * as THREE from 'three';
 import {SMOKE} from './props.js';import {SAFE} from './look.js';import {zoneOf} from './zones.js';
 const PI=Math.PI,MODELS={};
-export const heroReady=(n='hero')=>!!MODELS[n];
+export const heroReady=(n='hero')=>!!MODELS[n],modelOf=n=>MODELS[n];
 const TA={i2:Int16Array,u2:Uint16Array,i1:Int8Array,u1:Uint8Array},b64=s=>{const r=atob(s),q=new Uint8Array(r.length);for(let i=0;i<q.length;i++)q[i]=r.charCodeAt(i);return q.buffer;};
 // ───────────── движения ─────────────
 let MV=null;
+export const moves=()=>MV;
 export async function loadMoves(load){if(MV)return;const j=await load();for(const c of Object.values(j.clips)){c.q=Float32Array.from(new Int16Array(b64(c.q)),v=>v/32767);c.r=Float32Array.from(new Int16Array(b64(c.r)),v=>v/8192);c.len=c.n/c.fps;c.D=c.sp*c.len;}MV=j;}
 // кто как ходит, стоит и сидит
 const MAN={walk:'walk',run:'run',idle:['idle1','idle2'],sit:[1,3,0]},WOM={walk:'walkf',run:'runf',idle:['idle3','idle1'],sit:[2,0,4]};
-export const PERS={hero:{...WOM,sit:[2,4,0]},guy:{...MAN,sit:[1,3,0]},beard:{...MAN,walk:'heavy',idle:['idle2','idle4'],sit:[1,5]},smoke:{...MAN,walk:'slow',idle:['idle4','idle1'],sit:[1,4]},gek:{...MAN,sit:[5,1]},stil:{...MAN,walk:'slow',sit:[0,1]},mira:{...WOM,sit:[0,2]},rita:{...WOM,sit:[2,4]},nova:WOM,vega:WOM,lira:WOM,kometa:WOM,elektra:WOM,adara:WOM,maya:WOM,cherry:{...WOM,sit:[2,4]},vera:{...WOM,sit:[4,2]},gus:{...MAN,sit:[5,3]},baron:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[1,0]},bosun:{...WOM,walk:'heavy',sit:[4,2]},punk:{...MAN,sit:[5,1,3]},doc:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[0,1]},alien:{...MAN,sit:[1,0]},pilot:{...WOM,sit:[2,0]}};
+export const PERS={hero:{...WOM,sit:[2,4,0]},guy:{...MAN,sit:[1,3,0]},beard:{...MAN,walk:'heavy',idle:['idle2','idle4'],sit:[1,5]},smoke:{...MAN,walk:'slow',idle:['idle4','idle1'],sit:[1,4]},gek:{...MAN,sit:[5,1]},stil:{...MAN,walk:'slow',sit:[0,1]},mira:{...WOM,sit:[0,2]},rita:{...WOM,sit:[2,4]},nova:WOM,vega:WOM,lira:WOM,kometa:WOM,elektra:WOM,adara:WOM,maya:WOM,cherry:{...WOM,sit:[2,4]},vera:{...WOM,sit:[4,2]},gus:{...MAN,sit:[5,3]},baron:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[1,0]},bosun:{...WOM,walk:'heavy',sit:[4,2]},punk:{...MAN,sit:[5,1,3]},doc:{...MAN,walk:'slow',idle:['idle4','idle2'],sit:[0,1]},alien:{...MAN,sit:[1,0]},pilot:{...WOM,sit:[2,0]},mech1:{...MAN,walk:'heavy',sit:[5,1]},mech2:{...WOM,walk:'heavy',sit:[5,0]}};
 // ───────────── свет корабля для фигур ─────────────
 let LT=[];export const setLights=L=>{LT=L.map(l=>l.inf?l:({p:l.p,c:l.c,w:l.w*Math.max(.02,Math.max(...l.c)),z:zoneOf(...l.p),d:l.d&&(l.t==='area'||l.t==='spot')?l.d:null}));};
 export const NIGHT={v:1};
@@ -26,7 +27,20 @@ export async function loadHero(load,tex,name='hero'){
   const mo=h.mouth||[0,1.5,.12,.022],U={map:{value:tex},uSc:{value:h.scale||2},uEye:{value:new THREE.Vector2()},uFP:{value:0},uSw:{value:new THREE.Vector4()},uTint:{value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)]},uM:{value:0},uMo:{value:new THREE.Vector4(...mo)},uOn:{value:0},uA:{value:1},uLd:{value:new THREE.Vector3(0,1,0)},uLc:{value:new THREE.Color(1,1,1)},uRd:{value:new THREE.Vector3(0,1,-1)},uRc:{value:new THREE.Color(.5,.3,.8)},uLid:{value:new THREE.Color(...(h.lid||[.2,.12,.1]))},uBox:{value:h.eyes.map(e=>new THREE.Vector4(...e[0]))},uOff:{value:h.eyes.map(e=>new THREE.Vector2(...e[1]))}};
   const VS=`#include <common>
 #include <skinning_pars_vertex>
-attribute float cloth;varying float vT;attribute vec3 hull;attribute vec2 info;uniform float uSc,uFP,uM;uniform vec4 uMo,uSw;varying vec2 vU;varying vec3 vN,vP,vB;varying float vK,vH;
+attribute float cloth;varying float vT;attribute vec3 hull;attribute vec2 info;uniform float uSc,uFP,uM;
+#ifdef INST
+#define BN ${h.bones.length}.
+attribute vec4 iPos,iAnim,iTint,iLd,iLc,iRd,skinIndex,skinWeight;uniform highp sampler2D uBT;flat varying vec4 fT,fL,fC;flat varying vec3 fR,fQ;uniform vec3 uTw;
+vec3 unp(float f){return vec3(floor(f/65536.),floor(mod(f,65536.)/256.),mod(f,256.))/255.;}
+mat4 bn(float b,float v){float x=b*3.+.5,W=BN*3.;vec4 a=texture2D(uBT,vec2(x/W,v)),c=texture2D(uBT,vec2((x+1.)/W,v)),d=texture2D(uBT,vec2((x+2.)/W,v));return mat4(a.x,c.x,d.x,0.,a.y,c.y,d.y,0.,a.z,c.z,d.z,0.,a.w,c.w,d.w,1.);}
+mat4 rig(float v){return bn(skinIndex.x,v)*skinWeight.x+bn(skinIndex.y,v)*skinWeight.y
+#if SLIM==0
++bn(skinIndex.z,v)*skinWeight.z+bn(skinIndex.w,v)*skinWeight.w;}
+#else
++bn(skinIndex.x,v)*(1.-skinWeight.x-skinWeight.y);}
+#endif
+#endif
+uniform vec4 uMo,uSw;varying vec2 vU;varying vec3 vN,vP,vB;varying float vK,vH;
 void main(){vU=uv;vK=info.x;vT=cloth;vec3 transformed=position*uSc;vB=transformed;
 transformed.y-=uM*.011*smoothstep(uMo.y+.001,uMo.y-.018,vB.y)*smoothstep(.085,.03,abs(vB.x))*smoothstep(uMo.z-.10,uMo.z-.045,vB.z)*step(uMo.y-.20,vB.y);
 if(info.x>6.5){float sd=uSw.w-vB.y,sh=0.;for(int i=0;i<4;i++)if(skinIndex[i]>2.5&&skinIndex[i]<4.5)sh+=skinWeight[i];if(sd>0.){vec3 sv=uSw.xyz;sv.z*=sv.z*vB.z<0.?.12:1.;sv.x*=sv.x*vB.x<0.?.55:1.;transformed+=sv*sd*mix(.22,1.,sh);}}
@@ -34,17 +48,41 @@ vec3 objectNormal=OUT==1?hull:normal;
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <skinning_vertex>
+#ifdef INST
+mat4 mm=rig(iAnim.x);if(iAnim.z>.004)mm=mm*(1.-iAnim.z)+rig(iAnim.y)*iAnim.z;float cy=cos(iPos.w),sy=sin(iPos.w);mat3 ry=mat3(cy,0.,-sy,0.,1.,0.,sy,0.,cy);
+vec4 w=vec4(ry*((mm*vec4(transformed,1.)).xyz*iAnim.w)+iPos.xyz,1.);vN=nz(ry*(mat3(mm)*objectNormal));
+{float k=info.x;vec4 T=vec4(0.);if(cloth>.5&&cloth<1.5&&iTint.x>=0.)T=vec4(unp(iTint.x),uTw.x);else if(cloth>1.5&&cloth<2.5&&iTint.y>=0.)T=vec4(unp(iTint.y),uTw.y);else if((k>4.5&&k<5.5||k>6.5)&&iTint.z>=0.)T=vec4(unp(iTint.z),uTw.z);T.rgb*=T.rgb;if(k<1.5)T=vec4(unp(iTint.w)*2.,-1.);fT=T;fL=iLd;fC=vec4(iLc.rgb,fract(iLc.w));fR=iRd.xyz;fQ=unp(iRd.w);}
+#else
 vec4 w=modelMatrix*vec4(transformed,1.);vN=nz(mat3(modelMatrix)*objectNormal);
+#endif
 if(OUT==1){float d=distance(cameraPosition,w.xyz);w.xyz+=vN*clamp(d*.0021,.0013,.0085)*info.y*.01;if(info.y<1.)w.xyz=cameraPosition;}
 vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
 vH=0.;if(uFP>.5){for(int i=0;i<4;i++){float s=skinIndex[i];if(s>2.5&&s<4.5)vH+=skinWeight[i];}if(info.x>4.5&&info.x<5.5||info.x>6.5)vH=1.;}}`;
-  const FS=`uniform vec4 uTint[3];varying float vT;uniform sampler2D map;uniform vec2 uEye,uOff[2];uniform vec3 uLid,uLd,uRd;uniform vec3 uLc,uRc;uniform vec4 uBox[2],uMo;uniform float uM,uOn,uA;varying vec2 vU;varying vec3 vN,vP,vB;varying float vK,vH;
+  const FS=`varying float vT;uniform sampler2D map;uniform vec3 uLid;uniform vec4 uBox[2],uMo;uniform float uM;varying vec2 vU;varying vec3 vN,vP,vB;varying float vK,vH;uniform vec2 uOff[2];
+#ifdef INST
+flat varying vec4 fT,fL,fC;flat varying vec3 fR,fQ;uniform float uT;
+#define uLd fL.xyz
+#define uA fL.w
+#define uLc fC.rgb
+#define uRd fR
+#define uRc fQ
+#define uOn 1.
+#else
+uniform vec4 uTint[3];uniform vec2 uEye;uniform vec3 uLd,uRd,uLc,uRc;uniform float uOn,uA;
+#endif
 void main(){if(vH>.30)discard;
 #if OUT==1
 gl_FragColor=vec4(.0035,.0025,.003,1.);
 #else
+#ifdef INST
+vec2 uEye=vec2(step(.975,fract(uT*(.21+.1*fC.w)+fC.w*7.)));
+#endif
 vec2 q=vU;if(vK<.5)for(int i=0;i<2;i++){vec4 b=uBox[i];if((i==0?uEye.x:uEye.y)>.5&&q.x>b.x&&q.y>b.y&&q.x<b.z&&q.y<b.w){q+=uOff[i];break;}}vec4 tx=textureGrad(map,q,dFdx(vU),dFdy(vU));vec3 c=tx.rgb;float al=1.;bool hr=vK>4.5&&vK<5.5;if(hr){al=clamp((tx.a-.42)/max(fwidth(tx.a),.02)+.5,0.,1.);if(al<.2)discard;}if(vK>5.5&&vK<6.5&&uEye.x>.5)c=uLid;
+#ifdef INST
+if(fT.w>.01)c=fT.rgb*min(dot(c,vec3(.3,.59,.11))*fT.w,.95);else if(fT.w<-.5)c*=fT.rgb;
+#else
 if(vT>.5){vec4 q3=vT<1.5?uTint[0]:vT<2.5?uTint[1]:uTint[2];float lm=dot(c,vec3(.3,.59,.11));c=mix(c,q3.rgb*clamp(lm*q3.w,0.,1.5),step(.01,q3.w));}
+#endif
 if(vK<.5&&uM>.04&&vB.z>uMo.z-.04){float hh=.0015+.0125*uM;vec2 e=vec2(vB.x/(uMo.w*(.92-.22*uM)),(vB.y-uMo.y+hh*.75)/hh);float o=1.-smoothstep(.82,1.02,dot(e,e));vec3 in_=mix(vec3(.030,.006,.008),vec3(.22,.045,.05),smoothstep(-.1,-.7,e.y)*step(abs(e.x),.7));in_=mix(in_,vec3(.55,.50,.42),smoothstep(.38,.46,e.y)*step(abs(e.x),.74)*smoothstep(.3,.6,uM));c=mix(c,in_,o);}
 vec3 n=nz(vN),v=nz(cameraPosition-vP);if(!gl_FrontFacing&&!hr){n=-n;c*=.42;}
 vec3 r=nz(cross(v,vec3(0.,1.,0.))),lamp=nz(vec3(clamp(vP.x,-7.,7.),3.4,clamp(vP.z,-4.,4.))-vP+vec3(.01)),l=nz(mix(lamp,uLd,uOn)*.72+v*.62+r*.34+vec3(0.,.22,0.));
@@ -61,7 +99,7 @@ gl_FragColor=vec4(max(c,vec3(0.)),al);
 #endif
 }`;
   const mk=out=>new THREE.ShaderMaterial({uniforms:U,vertexShader:SAFE+VS,fragmentShader:SAFE+FS,defines:{OUT:out,KEY:'1.55'},side:out?THREE.BackSide:THREE.DoubleSide,alphaToCoverage:!out});
-  const M=MODELS[name]={g,bones:h.bones,tips:h.tips||{},mouth:mo,mats:[mk(0),mk(1)]};for(const n of[1,2])if(LO['lod'+n]){const q=M['g'+n]=new THREE.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(new THREE.BufferAttribute(LO['lod'+n],1));q.boundingSphere=g.boundingSphere;}
+  const M=MODELS[name]={U,inst:(out,extra,slim)=>new THREE.ShaderMaterial({uniforms:{map:U.map,uSc:U.uSc,uMo:U.uMo,uLid:U.uLid,uBox:U.uBox,uOff:U.uOff,uFP:{value:0},uM:{value:0},uSw:{value:new THREE.Vector4()},...extra},vertexShader:SAFE+VS,fragmentShader:SAFE+FS,defines:{OUT:out,KEY:'1.55',INST:1,SLIM:slim?1:0},side:out?THREE.BackSide:THREE.DoubleSide,alphaToCoverage:!out}),g,bones:h.bones,tips:h.tips||{},mouth:mo,mats:[mk(0),mk(1)]};for(const n of[1,2])if(LO['lod'+n]){const q=M['g'+n]=new THREE.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(new THREE.BufferAttribute(LO['lod'+n],1));q.boundingSphere=g.boundingSphere;}
 }
 const V=THREE.Vector3,Q=THREE.Quaternion,v3=(x=0,y=0,z=0)=>new V(x,y,z),ar=a=>new V(a[0],a[1],a[2]),MA=new THREE.Matrix4(),EU=new THREE.Euler(),q1=new Q(),q2=new Q(),q3=new Q(),q4=new Q(),a1=v3(),a2=v3(),a3=v3(),a4=v3(),a5=v3(),a6=v3(),b1=v3(),b2=v3(),b3=v3(),XA=v3(1,0,0),YA=v3(0,1,0),ZA=v3(0,0,1),ID=new Q();
 export const bodyOf=n=>{const m=MODELS[n];if(!m)return{neck:.98,waist:.74,chest:.86,deep:.27,eye:1.24,arm:.36,plush:true};const at=k=>m.bones.find(b=>b[0]===k)[2];return{neck:at('neck')[1],waist:at('spine')[1]+.06,chest:at('chest')[1]+.12,deep:.13,eye:at('head')[1]+.075,arm:.6,plush:false};};

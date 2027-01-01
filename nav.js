@@ -16,7 +16,7 @@ export class Nav{
   // растит сетку не дольше ms за раз; true, когда готова
   grow(ms=4,clock=()=>performance.now()){if(this.ready)return true;const t=clock();while(this.q.length){const n=this.q.pop();if(n.v)continue;n.v=1;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const m=this.add(n.x+a*S,n.y,n.z+b*S);if(m&&!m.v)this.q.push(m);}if((this.N.length&15)===0&&clock()-t>ms)return false;}
     // у стен идти дороже: путь держится середины прохода
-    for(const n of this.N){if(!n.ok)continue;let c=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if((a||b)&&!this.at(n.i+a,n.j+b,n.y))c++;n.w=c*.22+n.t;}
+    for(const n of this.N){if(!n.ok)continue;let c=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if((a||b)&&!this.at(n.i+a,n.j+b,n.y))c++;n.w=c*.22+n.t;for(const a of this.avoid||[])if(n.y<.3&&n.x>a[0]&&n.x<a[1]&&n.z>a[2]&&n.z<a[3])n.w+=a[4];}
     this.ready=true;return true;}
   // ближайшая проходимая клетка
   closest(x,y,z,r=1.6){let b=null,bd=r*r;const R=Math.ceil(r/S),i=Math.round((x-this.x0)/S),j=Math.round((z-this.z0)/S);for(let a=-R;a<=R;a++)for(let c=-R;c<=R;c++){const n=this.at(i+a,j+c,y);if(n&&n.v){const d=(n.x-x)**2+(n.z-z)**2;if(d<bd){bd=d;b=n;}}}return b;}
