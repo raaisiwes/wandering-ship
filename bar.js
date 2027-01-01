@@ -15,7 +15,7 @@ const LINES={hi:['Добро пожаловать на «Странствующ�
 // человек за стойкой: модель, взгляд, разговор. Место и поворот задаёт тот, кто его поставил (группа g, своя ось z смотрит на гостей)
 const Q=new THREE.Quaternion();
 export class Man{
-  constructor(ctx,id){this.ctx=ctx;this.id=id;this.g=new THREE.Group();this.w=ctx.world;this.f=null;this.seed=id.charCodeAt(2)*.37+id.length;this.talk=this.till=0;}
+  constructor(ctx,id){this.ctx=ctx;this.id=id;this.g=new THREE.Group();(ctx.men||(ctx.men=[])).push(this);this.w=ctx.world;this.f=null;this.seed=id.charCodeAt(2)*.37+id.length;this.talk=this.till=0;}
   // модель догружается, когда до неё дошла очередь или когда человека пора показать
   ready(vis){if(this.f)return true;if(!heroReady(this.id)){if(vis&&!this.ask_){this.ask_=1;this.ctx.model&&this.ctx.model(this.id);}return false;}const f=this.f=friend(this.ctx.X,this.id,'');if(f.hero)f.hero.lite=this.ctx.low;f.S.seed=this.seed%1;this.hy=f.hero?f.hero.eyeY-.075:1.55;this.w.add(f.root);return true;}
   show(v){this.g.visible=v&&!!this.f;if(this.f)this.f.root.visible=v;}

@@ -30,11 +30,12 @@ function*bake(n,low){const M=modelOf(n),root=new THREE.Group(),nb=M.bones.length
   const at=k=>M.bones.find(b=>b[0]===k)[2];return{C,tex,rows,leg:at('hips')[1]-at('footL')[1],tall:at('head')[1]+.24};}
 const A6=['iPos','iAnim','iTint','iLd','iLc','iRd'];
 class Cast{ // одна модель: три уровня подробности, у каждого контур и цвет
-  constructor(n,B,low,w,T){const M=modelOf(n),b=BASE[n],cap=low?26:64,V=this;Object.assign(this,B,{n,cap,L:[]});const tw=new THREE.Vector3(...b.map(c=>.52/Math.max(.03,lum(c))));
+  constructor(n,B,low,w,T){const M=modelOf(n),b=BASE[n],cap=low?26:64,V=this;this.B=B;this.src=M.g;Object.assign(this,B,{n,cap,L:[]});const tw=new THREE.Vector3(...b.map(c=>.52/Math.max(.03,lum(c))));
     for(const l of[0,1,2]){const src=l?M['g'+l]:M.g;if(!src)continue;const g=new THREE.InstancedBufferGeometry();for(const a in M.g.attributes)if(a!=='skinIndex'&&a!=='skinWeight'||1)g.setAttribute(a,M.g.attributes[a]);g.setIndex(src.index);const q=A6.map(k=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);return a;});g.instanceCount=0;
       const ex={uBT:{value:B.tex},uT:T,uTw:{value:tw}},ms=[];for(const o of low&&l===2?[0]:[1,0]){const m=new THREE.Mesh(g,M.inst(o,ex,l===2));m.frustumCulled=false;m.visible=false;m.raycast=()=>{};w.add(m);ms.push(m);}V.L[l]={g,q,ms,n:0};}}
-  put(l,p,o){const L=this.L[l]||this.L[1];if(L.n>=this.cap)return;const i=L.n++*4,[a,b,c,d,e,f]=L.q.map(q=>q.array),H=this.rows,C=this.C[p.c]||this.C.idle,D=p.o&&this.C[p.o]||C,row=(c,u)=>(c.y+.5+(((u%1)+1)%1)*c.k)/H;
+  put(l,p,o){const L=this.L[l]||this.L[1]||this.L[0];if(L.n>=this.cap)return;const i=L.n++*4,[a,b,c,d,e,f]=L.q.map(q=>q.array),H=this.rows,C=this.C[p.c]||this.C.idle,D=p.o&&this.C[p.o]||C,row=(c,u)=>(c.y+.5+(((u%1)+1)%1)*c.k)/H;
     a[i]=o.x;a[i+1]=o.y;a[i+2]=o.z;a[i+3]=o.yaw+PI;b[i]=row(C,p.u);b[i+1]=row(D,p.ou);b[i+2]=p.o?p.mix:0;b[i+3]=p.sc;c[i]=p.tint[0];c[i+1]=p.tint[1];c[i+2]=p.tint[2];c[i+3]=p.tint[3];const q=p.li;d[i]=q.d.x;d[i+1]=q.d.y;d[i+2]=q.d.z;d[i+3]=q.a;e[i]=q.c.r;e[i+1]=q.c.g;e[i+2]=q.c.b;e[i+3]=p.seed%1;f[i]=q.rd.x;f[i+1]=q.rd.y;f[i+2]=q.rd.z;const r=p.rim||q.rc,k=x=>Math.round(cl(x,0,1)*255);f[i+3]=k(r.r)*65536+k(r.g)*256+k(r.b);}
+  free(){for(const L of this.L)if(L){for(const m of L.ms){m.parent.remove(m);m.material.dispose();}L.g.dispose();}}
   flush(){for(const L of this.L){if(!L)continue;L.g.instanceCount=L.n;for(const m of L.ms)m.visible=L.n>0;if(L.n)for(const q of L.q){q.clearUpdateRanges();q.addUpdateRange(0,L.n*4);q.needsUpdate=true;}L.n=0;}}
 }
 // ─── танцпол ───
@@ -78,6 +79,9 @@ export class Extras{
   // модель приехала: снимаем с неё движения понемногу, чтобы кадр не вставал
   add(n){if(!CYC.walk)setClips(moves());this.J.push({n,g:bake(n,this.low)});}
   get ready(){return this.P.length>0&&!this.J.length;}
+  cast(n,B){const o=this.C.get(n),c=new Cast(n,B,this.low,this.w,this.T),q=PERS[n];c.D={walk:CYC[q.walk],run:CYC[q.run]};this.C.set(n,c);if(o){o.free();for(const p of this.P)if(p.m===n)p.cast=c;}return c;}
+  // снимает движения со всех моделей, пока игрок на экране входа; nap отдаёт кадр. Чем дольше рисуется кадр, тем больше доля расчёта: на слабом устройстве прохожие готовы так же скоро
+  async warm(list,nap,ms=14){for(const n of list)if(modelOf(n)&&!this.C.has(n)&&!this.J.some(j=>j.n===n))this.add(n);let t=performance.now();while(this.J.length){const j=this.J[0],r=j.g.next();if(r.done){this.J.shift();this.cast(j.n,r.value);}const e=performance.now();if(e-t>ms){await nap();t=performance.now();ms=Math.max(8,Math.min(70,(t-e)*.7));}}if(!this.P.length&&this.crowd.nav.ready&&this.C.size)this.plan();}
   person(m,o){const s=this.P.length*1.618+.37,r=i=>h1(s*13.7+i),b=this.low&&SUB[m]||m,kid=/kid|teen/.test(m),alt=b!==m||o.t!==0;const pick=(L,i)=>L[Math.floor(r(i)*L.length)],sk=o.skin??(kid?1:.82+.34*r(9));
     const q={m:b,seed:s,sc:(o.sc||1)*(.97+.06*r(4)),tint:[alt?pack(o.top||pick(TOPS,1)):-1,alt?pack(o.low||pick(LOWS,2)):-1,alt&&!o.hair0?pack(o.hair||pick(kid?HAIR.slice(0,6):HAIR,3)):-1,(k=>k*65536+k*256+k)(Math.round(127.5*sk))],c:'idle',u:r(5),o:null,ou:0,mix:0,x:0,y:0,z:0,yaw:0,dx:0,dz:0,lag:0,li:null,lt:-9,id:'x_'+(/kid|teen/.test(b)?b:m.startsWith('mech')?'mech':o.say||'walk'),sh:.62,...o};q.p=[0,0,0];q.h=(kid?/kid/.test(m)?1.12:1.38:1.5);this.P.push(q);return q;}
   // ── расстановка, когда готова сетка проходов
@@ -99,6 +103,13 @@ export class Extras{
     const bay=(m,x,z,tx,tz,list,o={})=>{const s=snap(x,0,z,.7);if(s)this.person(m,{k:'stand',b:[s[0],s[1],s[2],Math.atan2(s[0]-tx,s[2]-tz)],list,per:9,...o});};
     bay('mech2',21.35,24.0,20.3,24.0,['fix','fix','hips','fix'],{top:'#4a5a62',low:'#3a4a44'});bay('mech1',27.35,25.2,26.4,25.2,['crouch','fix','crouch','arms'],{top:'#8a4a2c',low:'#8a4a2c'});
     if(!low){bay('kid1',16.2,26.0,13.9,25.0,['point','idle','point','jump']);bay('teen1',16.55,25.1,13.9,24.8,['arms','hips','talk','idle']);}
+    // пустых комнат нет: казино, игровая, зал с рингом, мостик, кафе, коридоры
+    const by=(m,x,y,z,tx,tz,list,o={})=>{const s=snap(x,y,z,.8);if(s)this.person(m,{k:'stand',b:[s[0],s[1],s[2],Math.atan2(s[0]-tx,s[2]-tz)],list,per:8,...o});},duo=(x,y,z,L,a=0)=>ring([x,z],y,.56,L,{a});
+    by('rave4',-18.35,0,-1.0,-16.75,-.55,['arms','cheer','hips','idle']);by('rave2',-16.4,0,1.15,-16.75,-.55,['cheer','hips','laugh','arms']);by('rave3',-15.85,0,-4.3,-16.7,-6,['cheer','idle','arms','hips']);
+    by('rave5',-20.9,0,7.5,-19.3,9.3,['arms','hips','cheer','idle']);by('rave1',-17.3,0,12.1,-19.2,15,['cheer','arms','laugh','idle']);
+    by('rave3',-28.6,0,10.4,-28.85,6.55,['cheer','arms','cheer','hips']);by('rave5',-25.3,0,4.3,-28.85,6.55,['cheer','hips','laugh','arms']);by('mech1',18.0,3.8,-6.9,20,-8.8,['arms','hips','talk','idle'],{top:'#3a5a6a',low:'#2f3f4a'});
+    if(!low){duo(-13.9,0,.9,['rave1','rave5'],.8);by('rave2',-20.3,0,-3.9,-20.7,-6,['hips','laugh','cheer','idle']);duo(-13.9,0,12.6,['rave4','rave2'],.3);duo(-26.2,0,12.6,['rave4','rave1'],1.2);by('rave2',-32.2,0,10.2,-28.85,6.55,['cheer','bounce','laugh','cheer']);
+      duo(23.0,3.8,-11.6,['mech2','rave4'],.4);by('rave5',-15.6,3.8,-.15,-16,-2.1,['hips','idle','laugh','arms']);duo(-14.5,3.8,11.0,['rave3','rave1'],.2);duo(-20.9,0,5.0,['rave2','rave5'],1.5);duo(-2.4,0,2.4,['rave4','rave1'],.9);duo(-8.9,3.8,1.9,['rave5','rave3'],.1);duo(34.6,0,21.6,['mech1','rave4'],.5);}
     // 3. гуляют: круговые маршруты с остановками
     const H=[[-3.6,-4.2],[1.0,-4.6],[3.2,-1.2],[9.2,1.2],[-4.0,1.2],[-8.3,-3.4]],ST=[[14.4,5.6],[19.2,6.4],[25.2,5.2],[31.2,6.6],[32.4,12.0],[26.2,12.2],[20.4,12.4],[17.9,10.9],[14.2,12.3]],G=[[27.6,22.6],[14.6,22.6],[9.6,21.9]],Wd=[[8.8,15.6],[1.2,16.9],[-2.4,15.1]],C4=[[-15.2,4.2],[-21.0,4.4]];
     const kidOK=p=>p.p.every(([x,y,z])=>{const o=zoneOf(x,y+.3,z);return o!=='w'&&o!=='g'&&o!=='s';}),route=(pts,kid)=>{const V=pts.map(([x,z,w=6,c='idle',lx,lz,y=inClub(x,z)?LOW.y:0])=>{const s=snap(x,y,z,1.3);return s&&{p:s,w,c,l:lx===undefined?null:[lx,lz]};}).filter(Boolean),L=[];let t=0;for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length],p=N.path(a.p,b.p);if(!p||p.len<.5||kid&&!kidOK(p))return null;L.push({a,p});}return L;};
@@ -123,10 +134,14 @@ export class Extras{
       if(p.k==='chat'){const n=Math.floor(T/4.6),s=n%p.n===p.i,l=h1(n*3.1+p.b[0])>.78;this.go(p,l?'laugh':s?'talk':(p.i+(n>>2))%3===1?'arms':'idle',h1(p.seed));}else{const n=Math.floor((T+p.seed*17)/p.per);this.go(p,p.list[((n*(p.list.length>2?1:1))+Math.floor(h1(n*1.3+p.seed)*2))%p.list.length],h1(p.seed+n));}p.u+=dt/C[p.c in C?p.c:'idle'].d*(p.k==='dance'?1.04:1);return;}
     const x=((T+p.ph-p.lag-(p.late||0)-(p.run?p.i*.62:0))%p.len+p.len)%p.len,o=p.w||(p.w=[0,0,0,0]);let s=p.L[0];for(const q of p.L)if(x>=q.t0)s=q;
     if(x<s.t1&&s.a.w>0){const a=s.a,n=p.n,r=n>1&&!p.run?.52:0;let an=p.i/n*PI*2+1,cx=a.p[0],cz=a.p[2];p.tx=cx+Math.sin(an)*r;p.tz=cz+Math.cos(an)*r;p.ty=a.p[1];if(p.q!==s){p.q=s;const nn=r&&this.crowd.nav.closest(p.tx,p.ty,p.tz,.4);p.ex=r?nn?[nn.x,nn.z]:[cx,cz]:null;}if(p.ex){p.tx=p.ex[0];p.tz=p.ex[1];}
-      const m=Math.floor(x/3.7);p.ya=n>1&&!(a.l&&(m+p.i)%3===0)?Math.atan2(p.tx-cx,p.tz-cz):a.l?Math.atan2(p.tx-a.l[0],p.tz-a.l[1]):p.yaw;const c=a.c==='talk'&&(n<2||m%n!==p.i)?(m+p.i)%4===1?'laugh':'idle':a.c;this.go(p,C[c]?c:'idle',h1(p.seed));p.u+=dt/C[p.c].d;p.st=1;return;}
-    p.q=null;along(s.p,(x-s.t1)*p.v,o);const sd=p.side||0;p.tx=o[0]+Math.cos(o[3])*sd;p.tz=o[2]-Math.sin(o[3])*sd;p.ty=o[1];if(sd&&(p.n&1023)!==-1&&!this.crowd.nav.at(Math.round((p.tx-this.crowd.nav.x0)/.32),Math.round((p.tz-this.crowd.nav.z0)/.32),p.ty)){p.tx=o[0];p.tz=o[2];}p.ya=o[3];this.go(p,p.run?'run':'walk',p.u);p.u+=p.v*dt/(p.cast.D[p.c]*p.cast.leg*p.sc);p.st=0;}
+      const m=Math.floor(x/3.7);p.ya=n>1&&!(a.l&&(m+p.i)%3===0)?Math.atan2(p.tx-cx,p.tz-cz):a.l?Math.atan2(p.tx-a.l[0],p.tz-a.l[1]):p.yaw;const c=a.c==='talk'&&(n<2||m%n!==p.i)?(m+p.i)%4===1?'laugh':'idle':a.c;p.cw=C[c]?c:'idle';p.st=1;return;}
+    p.q=null;along(s.p,(x-s.t1)*p.v,o);const sd=p.side||0;p.tx=o[0]+Math.cos(o[3])*sd;p.tz=o[2]-Math.sin(o[3])*sd;p.ty=o[1];if(sd&&(p.n&1023)!==-1&&!this.crowd.nav.at(Math.round((p.tx-this.crowd.nav.x0)/.32),Math.round((p.tz-this.crowd.nav.z0)/.32),p.ty)){p.tx=o[0];p.tz=o[2];}p.ya=o[3];p.cw='idle';p.st=0;}
+  // ноги идут ровно столько, сколько человек прошёл: пока место меняется, он шагает, встал и только тогда стоит или болтает
+  step(p,d,jump){const C=p.cast.C,dx=p.tx-p.x,dz=p.tz-p.z,D=Math.hypot(dx,dz);let s=0;if(jump){p.x=p.tx;p.z=p.tz;p.y=p.ty;p.sp=p.st?0:p.v;}else{s=Math.min(D*(1-Math.exp(-d*9)),p.v*1.55*d);if(D>1e-5){p.x+=dx/D*s;p.z+=dz/D*s;}p.y+=(p.ty-p.y)*(1-Math.exp(-d*14));p.sp+=(s/Math.max(d,.001)-p.sp)*(1-Math.exp(-d*14));}
+    const go=p.sp>(p.c==='walk'||p.c==='run'?.16:.24);if(go){if(p.st&&D>.1)p.ya=Math.atan2(-dx,-dz);this.go(p,p.run&&p.sp>1.7?'run':'walk',p.u);p.u+=(jump?p.sp*d:s)/(p.cast.D[p.c]*p.cast.leg*p.sc);}else{const c=C[p.cw]?p.cw:'idle';this.go(p,c,h1(p.seed));p.u+=d/C[p.c].d;}}
   update(dt,t,vis,cam,me,PV,cb){const now=performance.now();this.T.value=t;
-    if(this.J.length){const j=this.J[0];while(performance.now()-now<(this.ctx.dev&&this.ctx.dev.fast?40:2.2)){const r=j.g.next();if(r.done){this.J.shift();const c=new Cast(j.n,r.value,this.low,this.w,this.T),n=PERS[j.n];c.D={walk:CYC[n.walk],run:CYC[n.run]};this.C.set(j.n,c);break;}}}
+    if(this.J.length){const j=this.J[0];while(performance.now()-now<(this.ctx.dev&&this.ctx.dev.fast?40:2.2)){const r=j.g.next();if(r.done){this.J.shift();this.cast(j.n,r.value);break;}}}
+    for(const c of this.C.values())if(modelOf(c.n).g!==c.src){this.cast(c.n,c.B);break;} // приехала подробная модель
     if(!this.P.length){if(this.crowd.nav.ready&&this.C.size){this.plan();}this.dance.update(dt,t,cb,vis([0,0,10]));return;}
     const T=this.crowd.now(),low=this.low,fk=FINE.k||1,far=(low?20:36)*Math.max(.6,fk),k1=low?0:2.4*fk,k2=(low?3.2:7.5)*fk,cp=cam.position;this.dance.update(dt,t,cb,vis([0,0,10])||vis([0,0,7.5]));this.fr.setFromProjectionMatrix(PV);let sn=0,lk=0;const W=me&&me.w,talk=this.sayer;
     this.P.forEach((p,i)=>{const c=p.cast||(p.cast=this.C.get(p.m));if(!c)return;const say=p.say&&typeof p.say==='object'&&t<p.say.till;
@@ -134,7 +149,7 @@ export class Extras{
       const d0=Math.hypot(p.x-cp.x,p.z-cp.z);if(p.seen===0&&(i+this.rr)%8&&p.sk<1){p.sk+=dt;return;}const d=dt+(p.seen===0?p.sk||0:0);p.sk=0;
       if(p.k==='walk'){if(say&&p.st===0)p.lag+=d;else if(p.lag>0)p.lag=Math.max(0,p.lag-d*.35);}
       if(say&&p.st!==0||say&&p.k!=='walk'){const g=W||cp;p.ya=Math.atan2(p.x-g.x,p.z-g.z);this.go(p,'talk');p.u+=d/c.C.talk.d;}else if(say){const g=W||cp;p.ya=Math.atan2(p.x-g.x,p.z-g.z);this.go(p,'talk');p.u+=d/c.C.talk.d;}else this.move(p,T,Math.min(d,.25));
-      if(p.tx===undefined)return;const jump=Math.hypot(p.tx-p.x,p.tz-p.z)>2.5||p.seen===undefined,kk=jump?1:1-Math.exp(-d*9);if(!say||p.seen===undefined){p.x+=(p.tx-p.x)*kk;p.z+=(p.tz-p.z)*kk;p.y+=(p.ty-p.y)*(jump?1:1-Math.exp(-d*14));}p.yaw=jump?p.ya:p.yaw+wr(p.ya-p.yaw)*(1-Math.exp(-d*6.5));
+      if(p.tx===undefined)return;const jump=Math.hypot(p.tx-p.x,p.tz-p.z)>2.5||!p.seen,kk=jump?1:1-Math.exp(-d*9);if(p.k==='walk'){if(!say||p.seen===undefined)this.step(p,Math.min(d,.25),jump);else p.sp=0;}else if(!say||p.seen===undefined){p.x+=(p.tx-p.x)*kk;p.z+=(p.tz-p.z)*kk;p.y+=(p.ty-p.y)*(jump?1:1-Math.exp(-d*14));}p.yaw=jump?p.ya:p.yaw+wr(p.ya-p.yaw)*(1-Math.exp(-d*6.5));
       if(p.mix>0){p.mix=Math.max(0,p.mix-d*3.4);if(!p.mix)p.o=null;else if(c.C[p.o])p.ou+=d/c.C[p.o].d;}
       // расступаются, если подойти вплотную
       let ax=0,az=0;if(W&&d0<3&&Math.abs(W.y-p.y)<1){const dx=p.x-W.x,dz=p.z-W.z,q=Math.hypot(dx,dz)||.01,f=Math.max(0,.78-q)*.8;ax=dx/q*f;az=dz/q*f;}const ks=1-Math.exp(-d*8);p.dx+=(ax-p.dx)*ks;p.dz+=(az-p.dz)*ks;const X=p.x+p.dx,Z=p.z+p.dz;p.p[0]=X;p.p[1]=p.y;p.p[2]=Z;

@@ -5,7 +5,7 @@ import {Studio} from './atelier.js';
 import {U,inkTex,material,glow,signMat,screenMat,steam,dust,cone,SAFE,voidMat,markMat,shutMat} from './look.js';
 import {space,paneMat,FLY} from './space.js';import {Helm} from './helm.js';import {Jobs} from './jobs.js';import {Menu} from './menu.js';import {Cafe} from './cafe.js';import {Fang,FANGSEAT} from './fang.js';import {Top,HOOKAH} from './top.js';import {Eclipse,ECLSEAT} from './eclipse.js';import {StageShow} from './stageshow.js';import {Walker,EYE} from './walk.js';
 import {Combat} from './combat.js';import {Hands} from './hands.js';
-import {friend,FINE,SUITS,HERO,GUY,body,setFloor} from './friend.js';import {loadHero,heroReady,loadMoves,setLights} from './hero.js';import {Feel} from './feel.js';import {prop,SMOKE} from './props.js';
+import {friend,FINE,SUITS,HERO,GUY,body,setFloor} from './friend.js';import {loadHero,heroReady,isLite,loadMoves,setLights} from './hero.js';import {Feel} from './feel.js';import {prop,SMOKE} from './props.js';
 import * as Snd from './sound.js';import {Store} from './store.js';
 import {P,setup,merge,wire,at,nameOf,enter as play,leave,el,btn,earn} from './play.js';import {Pool} from './pool.js';import {Range} from './range.js';import {Cards} from './cards.js';
 import {Show} from './show.js';import {Crowd} from './crowd.js';import {Extras,AVOID,names as passers} from './extras.js';import {Pair} from './pair.js';import {Casino} from './casino.js';import {Bar,Croupier,DRINKS,drinkProp} from './bar.js';import {Arcade,demo} from './arcade.js';import {Voice} from './voice.js';import {Dub} from './dub.js';import {WEAR,wearOk} from './wear.js';import {Box} from './box.js';import {Shops,HOME,SELLERS} from './shops.js';import {Easel} from './easel.js';import {loadCat} from './catrig.js';import {Cat} from './cat.js';import {LINES,WHO} from './lines.js';
@@ -34,14 +34,26 @@ const again=async f=>{for(let k=0;;k++)try{return await f();}catch(er){if(k>2)th
 const json=n=>again(async()=>{const r=await fetch(ver(`tex/${n}.json`));if(!r.ok)throw Error(n+' '+r.status);return r.json();});
 // жители бара догружаются, когда уже можно ходить
 const SM=gfx===3?'':low?'_s':'_m'; // раскраска жителей: на телефоне вчетверо легче, на компьютере вдвое, полная только в «Красиво»
-async function npcs(){try{await loadCat(()=>json('cat'));cat=ctx.cat=new Cat(ctx,K,crowd);}catch(e){console.warn('кошка не загрузилась',e);}const ex=passers(low),own=['gear','beard','rita','smoke','gek','mira','klyk','shtop','stil','cherry','umbra','polov','rulet','nova','vega','lira','kometa','elektra',...(low?[]:['adara','maya']),'bosun','punk','alien','baron','vera',...(low?[]:['gus','doc','pilot'])],all=own.slice(0,6);own.slice(6).forEach((n,i)=>{all.push(n);if(ex[i])all.push(ex[i]);});if(!low)all.push(...SELLERS);for(const n of all){await ctx.model(n,ex.includes(n));if(ex.includes(n)&&heroReady(n))extras.add(n);await new Promise(r=>setTimeout(r,90));}}
+// Сначала все приезжают в облегчённом виде одной посылкой (tools/people.py), поэтому корабль населён с первой секунды.
+// Подробные модели догружаются потом, ближние раньше дальних. Посылка не дошла: люди приедут по одному, как подробные.
+async function pack(){try{const[j,t]=await Promise.all([json('people'),again(()=>new THREE.ImageLoader().loadAsync(ver('tex/people.webp')))]),S=j.s;let k=0;
+  for(const h of j.p){const i=k++,x=i%j.c*S,y=Math.floor(i/j.c)*S;let im;try{im=await createImageBitmap(t,x,y,S,S,{premultiplyAlpha:'none',colorSpaceConversion:'none'});}catch(e){im=document.createElement('canvas');im.width=im.height=S;im.getContext('2d').drawImage(t,x,y,S,S,0,0,S,S);}
+    const q=new THREE.Texture(im);q.colorSpace=THREE.SRGBColorSpace;q.needsUpdate=true;await loadHero(async()=>h,q,h.id,1);if(i%6===5)await nap();}}catch(e){console.warn('посылка с людьми не дошла',e);}}
+const AT=new THREE.Vector3();
+async function npcs(){try{await loadCat(()=>json('cat'));cat=ctx.cat=new Cat(ctx,K,crowd);}catch(e){console.warn('кошка не загрузилась',e);}const ex=passers(low),own=['gear','beard','rita','smoke','gek','mira','klyk','shtop','stil','cherry','umbra','polov','rulet','nova','vega','lira','kometa','elektra',...(low?[]:['adara','maya']),'bosun','punk','alien','baron','vera',...(low?[]:['gus','doc','pilot'])],all=own.slice(0,6);own.slice(6).forEach((n,i)=>{all.push(n);if(ex[i])all.push(ex[i]);});for(const n of[...SELLERS,...(ctx.men||[]).map(m=>m.id)])if(!all.includes(n)&&(!low||isLite(n)))all.push(n);
+  // где ближайший человек с этой моделью
+  const at=n=>{const c=cam.position;let d=60;for(const l of crowd.L)if(l.c.n===n&&l.q)d=Math.min(d,Math.hypot(l.p[0]-c.x,l.p[1]+1-c.y,l.p[2]-c.z));for(const p of extras.P)if(p.m===n)d=Math.min(d,Math.hypot(p.p[0]-c.x,p.p[1]+1-c.y,p.p[2]-c.z));for(const m of ctx.men||[])if(m.id===n){m.g.getWorldPosition(AT);d=Math.min(d,AT.distanceTo(c));}return d;};
+  const near=()=>{let b=0,bd=1e9;all.forEach((n,i)=>{const d=at(n)+i*.05;if(d<bd){bd=d;b=i;}});return[all.splice(b,1)[0],bd];};
+  // две дорожки: пока одна модель разбирается, следующая уже едет. Телефон берёт подробную модель, только когда до человека близко
+  const miss={},lane=async()=>{while(all.length){const[n,d]=near();if(low&&d>9&&isLite(n)){all.push(n);await new Promise(r=>setTimeout(r,500));continue;}await ctx.model(n,ex.includes(n));if((!heroReady(n)||isLite(n))&&(miss[n]=(miss[n]||0)+1)<4){all.push(n);await new Promise(r=>setTimeout(r,4000*miss[n]));continue;}if(ex.includes(n)&&heroReady(n)&&!extras.C.has(n)&&!extras.J.some(j=>j.n===n))extras.add(n);await new Promise(r=>setTimeout(r,me.on?70:10));}};
+  await Promise.all(low?[lane()]:[lane(),lane()]);}
 // один человек: по очереди из npcs или сразу, когда его пора показать (бармен, продавец)
 const inw=new Map();
 function model(n,mid){let p=inw.get(n);if(!p){p=(async()=>{try{const[t,j]=await Promise.all([again(()=>new THREE.TextureLoader().loadAsync(ver(`tex/${n}${SM||(mid?'_m':'')}.webp`))),json(n)]);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=low?2:4;if(front)renderer.initTexture(t);await loadHero(async()=>j,t,n);}catch(e){inw.delete(n);console.warn('не загрузился',n,e);}})();inw.set(n,p);}return p;}
 async function textures(){X.ink=inkTex(low?256:512);
   const L=new THREE.TextureLoader(),an=Math.min(low?4:8,renderer.capabilities.getMaxAnisotropy());
   const list=[['hull_rust','jpg',1],['hull_mask','jpg'],['hull_n','jpg'],['wood','jpg',1],['wood_n','jpg'],['leather','jpg',1],['leather_n','jpg'],['tread','jpg',1],['tread_n','jpg'],['tread_r','jpg'],['grate','png',1],['chain','png',1],['decals','webp',1],['decals2','webp',1],['decals3','webp',1],['decals4','webp',1],['decals5','webp',1],['photos','webp',1],['decals7','webp',1],['planet','webp'],['moon','webp'],['light','webp',1],['light_b','webp',1],['hull_out','webp',1],['hull_out_b','webp',1],['inside','webp'],['hero','webp',1],['guy','webp',1]];
-  total=list.length+6;
+  total=list.length+8;
   await Promise.all(list.map(async([n,e,s])=>{let t;for(let k=0;;k++)try{t=await L.loadAsync(ver(`tex/${n}.${e}`));break;}catch(er){if(k>2)throw er;await new Promise(r=>setTimeout(r,700*(k+1)));}
     if(s)t.colorSpace=THREE.SRGBColorSpace;const lm=n.startsWith('light')||n.startsWith('hull_out');if(!lm&&n!=='inside'&&!n.startsWith('decals')&&n!=='photos')t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=lm?1:an;if(lm){t.channel=1;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;}X[n]=t;done++;bar();}));
   await loadMoves(()=>json('moves'));await Promise.all(['hero','guy'].map(async n=>{await loadHero(()=>json(n),X[n],n);done++;bar();}));
@@ -434,10 +446,12 @@ const dev={TH:THREE,run:true,auto:false,pace,get q(){return[lvl,Math.round(fps),
 async function boot(){window.boltUp=true;
   if(window.claude&&window.claude.use)netRoom().catch(()=>{Net.state='off';});
   else{const h=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'');goCode(h.length>=4?h:LS.get('code','')||newCode());}
-  await textures();await nap();K=dev.K=build();done++;bar();await nap();K.marks.audio={steam:K.steam,fans:K.marks.fans,juke:K.marks.juke,fount:K.marks.fount};U.uLMB.value=X.light_b;make(K);done++;bar();await nap();dress();games();K.batches=K.groups=null;pipeline();sky.userData.update(renderer,0,true);[scene.environment,REF.value]=reflections(world,X.light,[0,3,0],sky);done++;bar();await nap();
+  const folk_=pack();await textures();await nap();K=dev.K=build();done++;bar();await nap();K.marks.audio={steam:K.steam,fans:K.marks.fans,juke:K.marks.juke,fount:K.marks.fount};U.uLMB.value=X.light_b;make(K);done++;bar();await nap();dress();games();K.batches=K.groups=null;pipeline();sky.userData.update(renderer,0,true);[scene.environment,REF.value]=reflections(world,X.light,[0,3,0],sky);done++;bar();await nap();
   try{await renderer.compileAsync(scene,cam);}catch(e){}
   if(!Q.has('nofront')){tick(.016,0);front=new Vessel(X,sky,low,calm);comp.scene=front.scene;fin.uniforms.uZ.value=.5;front.dev=dev;dev.front=front;try{await renderer.compileAsync(front.scene,cam);}catch(e){}}done++;bar();
-  addEventListener('resize',()=>size());status();requestAnimationFrame(frame);setTimeout(()=>{document.body.classList.add('ready');$('enter').disabled=false;$('enter').textContent='Войти в корабль';dev.ready=true;npcs().then(()=>{dev.npc=true;});},60);
+  // жители расставлены ещё до кнопки «Войти»; движения прохожих снимаются, пока игрок вводит имя и корабль подлетает
+  await folk_;while(!crowd.nav.grow(14))await nap();done++;bar();await crowd.fill(nap);done++;bar();try{await renderer.compileAsync(scene,cam);}catch(e){}
+  addEventListener('resize',()=>size());status();requestAnimationFrame(frame);setTimeout(()=>{document.body.classList.add('ready');$('enter').disabled=false;$('enter').textContent='Войти в корабль';dev.ready=true;extras.warm(passers(low),nap,8).catch(e=>console.warn('прохожие',e)).then(npcs).then(()=>{dev.npc=true;});},60);
 }
 // экран не гаснет, пока играем; звук возвращается после сворачивания
 let awake=null;const stay=async()=>{if(!me.on||awake||document.hidden||!navigator.wakeLock)return;try{awake=await navigator.wakeLock.request('screen');awake.addEventListener('release',()=>{awake=null;});}catch(e){awake=null;}};

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {SMOKE} from './props.js';import {SAFE} from './look.js';import {zoneOf} from './zones.js';
 const PI=Math.PI,MODELS={};
+export const isLite=n=>!!(MODELS[n]&&MODELS[n].lite);
 export const heroReady=(n='hero')=>!!MODELS[n],modelOf=n=>MODELS[n];
 const TA={i2:Int16Array,u2:Uint16Array,i1:Int8Array,u1:Uint8Array},b64=s=>{const r=atob(s),q=new Uint8Array(r.length);for(let i=0;i<q.length;i++)q[i]=r.charCodeAt(i);return q.buffer;};
 // ───────────── движения ─────────────
@@ -18,12 +19,14 @@ export const NIGHT={v:1},PHOTO={L:null}; // PHOTO.L: свет сцены в ме
 export function lit(o,x,y,z){const Z=PHOTO.L?'p':zoneOf(x,y,z);let sx=0,sy=0,sz=0,r=0,g=0,b=0,W=0,best=null,bw=0;for(const l of PHOTO.L||LT){if(l.z!==Z)continue;const F=l.inf,dx=F?F[0]:l.p[0]-x,dy=F?F[1]:l.p[1]-y,dz=F?F[2]:l.p[2]-z,d2=dx*dx+dy*dy+dz*dz;if(d2>120)continue;const d=Math.sqrt(d2)+.01,q=l.d;let w=F?l.w:l.w/(.6+d2); // inf: свет с неба, одинаковый везде
     if(q)w*=.12+.88*Math.max(0,Math.min(1,.25-1.1*(q[0]*dx+q[1]*dy+q[2]*dz)/d));/* светильник светит в свою сторону, а не сквозь пол */const m=Math.max(...l.c,.001);sx+=dx/d*w;sy+=dy/d*w;sz+=dz/d*w;r+=l.c[0]/m*w;g+=l.c[1]/m*w;b+=l.c[2]/m*w;W+=w;const s=(m-Math.min(...l.c))/m*w;if(s>bw){bw=s;best=[dx/d,dy/d,dz/d,l.c[0]/m,l.c[1]/m,l.c[2]/m];}}
   if(!W){o.on=0;return;}const n=Math.hypot(sx,sy,sz)+1e-4,lum=(r*.3+g*.55+b*.15)/W+.001;o.on=1;o.d.set(sx/n,Math.max(.25,sy/n),sz/n).normalize();o.c.setRGB(r/W/lum,g/W/lum,b/W/lum);o.a=Math.max(.62,Math.min(1.12,.72+.10*Math.log2(W+.25)))*(Z==='d'?.16+.84*NIGHT.v:1);if(best){o.rd.set(best[0],best[1]*.6,best[2]).normalize();o.rc.setRGB(best[3],best[4],best[5]);}}
-export async function loadHero(load,tex,name='hero'){
-  if(MODELS[name])return;const h=await load(),g=new THREE.BufferGeometry(),LO={};
+// lite: облегчённая модель из общей посылки tex/people.json. Когда приезжает подробная, она встаёт на её место, а скелет и поза остаются
+export async function loadHero(load,tex,name='hero',lite=0){
+  const was=MODELS[name];if(was&&(!was.lite||lite))return;const h=await load(),g=new THREE.BufferGeometry(),LO={};
   for(const[k,t,sz,s]of h.arrays){const a=new TA[t](b64(s));if(k==='index')g.setIndex(new THREE.BufferAttribute(a,1));else if(/^lod/.test(k))LO[k]=a;else g.setAttribute(k,new THREE.BufferAttribute(a,sz,k!=='skinIndex'&&k!=='info'));}
   // какая вещь на вершине: 1 верх, 2 низ, 3 обувь; по ним красят покупки из магазинов
   {const si=g.attributes.skinIndex,sw=g.attributes.skinWeight,inf=g.attributes.info,K=h.bones.map(([n])=>/^foot|toe/.test(n)?3:/hips|thigh|shin/.test(n)?2:/spine|chest|clav|uarm|farm|ftw/.test(n)?1:0),o=new Uint8Array(si.count);for(let i=0;i<o.length;i++){if(inf.getX(i)!==2)continue;let b=0;for(let j=1;j<4;j++)if(sw.getComponent(i,j)>sw.getComponent(i,b))b=j;o[i]=K[si.getComponent(i,b)];}g.setAttribute('cloth',new THREE.BufferAttribute(o,1));}
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.9,0),1.4);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;tex.flipY=false;tex.needsUpdate=true;
+  if(MODELS[name]){const M=MODELS[name];if(!M.lite||lite)return;const o=M.g,t=M.U.map.value;M.g=g;levels(M,LO);M.U.map.value=tex;M.lite=0;setTimeout(()=>{o.dispose();t.dispose();if(t.image&&t.image.close)t.image.close();},2000);return;}
   const mo=h.mouth||[0,1.5,.12,.022],U={map:{value:tex},uSc:{value:h.scale||2},uEye:{value:new THREE.Vector2()},uFP:{value:0},uSw:{value:new THREE.Vector4()},uTint:{value:[new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0),new THREE.Vector4(0,0,0,0)]},uM:{value:0},uMo:{value:new THREE.Vector4(...mo)},uOn:{value:0},uA:{value:1},uLd:{value:new THREE.Vector3(0,1,0)},uLc:{value:new THREE.Color(1,1,1)},uRd:{value:new THREE.Vector3(0,1,-1)},uRc:{value:new THREE.Color(.5,.3,.8)},uLid:{value:new THREE.Color(...(h.lid||[.2,.12,.1]))},uBox:{value:h.eyes.map(e=>new THREE.Vector4(...e[0]))},uOff:{value:h.eyes.map(e=>new THREE.Vector2(...e[1]))}};
   const VS=`#include <common>
 #include <skinning_pars_vertex>
@@ -99,8 +102,9 @@ gl_FragColor=vec4(max(c,vec3(0.)),al);
 #endif
 }`;
   const mk=out=>new THREE.ShaderMaterial({uniforms:U,vertexShader:SAFE+VS,fragmentShader:SAFE+FS,defines:{OUT:out,KEY:'1.55'},side:out?THREE.BackSide:THREE.DoubleSide,alphaToCoverage:!out});
-  const M=MODELS[name]={U,inst:(out,extra,slim)=>new THREE.ShaderMaterial({uniforms:{map:U.map,uSc:U.uSc,uMo:U.uMo,uLid:U.uLid,uBox:U.uBox,uOff:U.uOff,uFP:{value:0},uM:{value:0},uSw:{value:new THREE.Vector4()},...extra},vertexShader:SAFE+VS,fragmentShader:SAFE+FS,defines:{OUT:out,KEY:'1.55',INST:1,SLIM:slim?1:0},side:out?THREE.BackSide:THREE.DoubleSide,alphaToCoverage:!out}),g,bones:h.bones,tips:h.tips||{},mouth:mo,mats:[mk(0),mk(1)]};for(const n of[1,2])if(LO['lod'+n]){const q=M['g'+n]=new THREE.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(new THREE.BufferAttribute(LO['lod'+n],1));q.boundingSphere=g.boundingSphere;}
+  const M=MODELS[name]={U,lite,inst:(out,extra,slim)=>new THREE.ShaderMaterial({uniforms:{map:U.map,uSc:U.uSc,uMo:U.uMo,uLid:U.uLid,uBox:U.uBox,uOff:U.uOff,uFP:{value:0},uM:{value:0},uSw:{value:new THREE.Vector4()},...extra},vertexShader:SAFE+VS,fragmentShader:SAFE+FS,defines:{OUT:out,KEY:'1.55',INST:1,SLIM:slim?1:0},side:out?THREE.BackSide:THREE.DoubleSide,alphaToCoverage:!out}),g,bones:h.bones,tips:h.tips||{},mouth:mo,mats:[mk(0),mk(1)]};levels(M,LO);
 }
+const levels=(M,LO)=>{const g=M.g;for(const n of[1,2])if(LO['lod'+n]){const q=M['g'+n]=new THREE.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(new THREE.BufferAttribute(LO['lod'+n],1));q.boundingSphere=g.boundingSphere;}};
 const V=THREE.Vector3,Q=THREE.Quaternion,v3=(x=0,y=0,z=0)=>new V(x,y,z),ar=a=>new V(a[0],a[1],a[2]),MA=new THREE.Matrix4(),EU=new THREE.Euler(),q1=new Q(),q2=new Q(),q3=new Q(),q4=new Q(),a1=v3(),a2=v3(),a3=v3(),a4=v3(),a5=v3(),a6=v3(),b1=v3(),b2=v3(),b3=v3(),XA=v3(1,0,0),YA=v3(0,1,0),ZA=v3(0,0,1),ID=new Q();
 export const bodyOf=n=>{const m=MODELS[n];if(!m)return{neck:.98,waist:.74,chest:.86,deep:.27,eye:1.24,arm:.36,plush:true};const at=k=>m.bones.find(b=>b[0]===k)[2];return{neck:at('neck')[1],waist:at('spine')[1]+.06,chest:at('chest')[1]+.12,deep:.13,eye:at('head')[1]+.075,arm:.6,plush:false};};
 const basis=(M,d,n)=>{a5.crossVectors(d,n).normalize();return M.makeBasis(d,n,a5);};
