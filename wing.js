@@ -1,21 +1,33 @@
 // Клуб, западная половина: внизу сцена, столики и бар (stage-map.js), над баром лаунж с панорамным окном. Восточная половина в club-map.js.
-import {chain,T,RX,RY,RZ} from './kit.js';import {stageHall} from './stage-map.js';import {clubHall} from './club-map.js';const PI=Math.PI,H=PI/2;
+import {chain,T,RX,RY,RZ} from './kit.js';import {stageHall} from './stage-map.js';import {clubHall} from './club-map.js';import {LOW} from './zones.js';const PI=Math.PI,H=PI/2;
+export const UPX=3.7; // откуда начинается лестница из клуба на балкон
 export const WING={x0:-12,x1:-2.5,z0:8.3,z1:18.6,h:6.6,y:3.8,lz:14.3,bx:-10.4};
+// крыльцо у проёма в стене wallX: площадка до a[0], ступени до a[1], поперёк a[2]..a[3]; s: куда смотрит стена (-1 западная, 1 восточная)
+export function porch(K,Q,[pa,pb,z0,z1],s,wallX,c='#5ff0dc'){const{at,boxAt,solid,light}=K,{steps,neonRail,panels,C}=Q,D=LOW.y,w=z1-z0,zc=(z0+z1)/2,n=Math.round(Math.abs(pb-pa)/.27)+1;
+  const a=Math.min(pa,wallX),b=Math.max(pa,wallX);boxAt('tread',(a+b)/2,-.02,zc,[b-a-.01,.04,w-.01],{b:.006,f:'Y',a:.4,d:1.5});solid(a-.02,b+.02,D,0,z0,z1);
+  at(chain(T(pa,0,zc),RY(s*-H)),()=>steps(w,-D,n,Math.abs(pb-pa)/(n-1),{c:[c,'#ffb45a']}));const t=Math.abs(pb-pa)/(n-1),m=t/2,r=-D/n,A=pa+s*m,B=pb-s*m;K.ramps.push({ax:0,a0:B,a1:A,b0:z0,b1:z1,y0:D,y1:0,well:1});
+  // борта со стороны клуба: сплошная стенка под площадкой и щёки ступеней
+  for(const[z,q]of[[z0,1],[z1,-1]]){boxAt('hull',(a+b)/2,D/2-.02,z-q*.02,[b-a,-D-.04,.04],{c:C.dark,a:.45,b:.006,d:.7});
+    at(T(0,0,z-q*.02),()=>{const P=[[pa,D],[pa,-.03]];for(let i=0;i<n-1;i++)P.push([pa-s*i*t,-(i+1)*r-.03],[pa-s*(i+1)*t,-(i+1)*r-.03]);P.push([pb,D]);const L=s>0?P:[...P].reverse();K.extrude('hull',L,.04,{c:C.dark,a:.45,d:.7});});
+    neonRail(wallX-s*.06,0,z+q*.05,pa,0,z+q*.05,c);neonRail(pa,0,z+q*.05,pb,D+r,z+q*.05,c);}
+  light('area',[pb-s*.5,D+.9,zc],c,10,{d:[-s*.6,-1,0],sx:.5,sy:w-.3});}
 export function wing(K,Q){const{C,panels,wall,mug,grateFloor,rail,stairs,garland,floor,cage}=Q;
 const{at,box,boxAt,soft,lathe,cyl,tube,pipe,rod,hang,ring,extrude,rivets,decal,light,solid,seat,bottle,pick,rr,R,grid}=K,{plant,toy,octo,lantern,books,cushion,flat,hexBolt}=K.toys;
-const range=(n,f)=>{for(let i=0;i<n;i++)f(i);},{x0,x1,z0,z1,h,y:Y,lz,bx}=WING,w=x1-x0;K.reseed(5100);K.clean=.4;
+const range=(n,f)=>{for(let i=0;i<n;i++)f(i);},{x0,x1,z0,z1,h,y:Y,lz,bx}=WING,w=x1-x0,D=LOW.y;K.reseed(5100);K.clean=.4;
 const wood=[.86,.66,.5];
 // ═════════ коробка ═════════
-at(wall.W(x0,0,z1),()=>panels(z1-z0,h,[[z1-11.55,Y,z1-10.45,Y+2.15],[z1-10.3,0,z1-9.05,2.3]],{mx:2.6}));
-const WL=[-10.6,-4.4,.95,2.85],WU=[-10.9,-3.6,4.62,6.2];
-at(wall.S(x1,0,z1),()=>panels(w,h,[[x1-WL[1],WL[2],x1-WL[0],WL[3]],[x1-WU[1],WU[2],x1-WU[0],WU[3]]],{mx:2.4}));
+at(wall.W(x0,D,z1),()=>panels(z1-z0,h-D,[[z1-11.55,Y-D,z1-10.45,Y-D+2.15],[z1-10.3,-D,z1-9.05,2.3-D]],{mx:2.6}));
+const WL=[-10.6,-4.4,D+.95,D+2.85],WU=[-10.9,-3.6,4.62,6.2];
+at(wall.S(x1,D,z1),()=>panels(w,h-D,[[x1-WL[1],WL[2]-D,x1-WL[0],WL[3]-D],[x1-WU[1],WU[2]-D,x1-WU[0],WU[3]-D]],{mx:2.4}));
 at(wall.N(x0,5.9,z0),()=>panels(w,h-5.9,[],{my:3}));
 at(chain(T(x0,h,z0),RX(H)),()=>panels(w,z1-z0,[],{pal:[C.dark,C.grey,C.dark,C.teal],d:.6,mx:3.4,my:3.2}));
-solid(x0-.4,x0,0,Y,z0,9.05);solid(x0-.4,x0,0,Y,10.3,z1);solid(x0-.4,x0,2.3,Y,9.05,10.3);solid(x0-.4,x0,Y,h,z0,10.45);solid(x0-.4,x0,Y,h,11.55,z1);solid(x0-.4,x0,Y+2.15,h,10.45,11.55);solid(x0,x1,0,h,z1,z1+.4);
-floor(x0,x1,8,lz,{d:1.1});floor(x0,x1,lz,z1,{d:1.1,wood:[1.0,.8,.62]});
+solid(x0-.4,x0,D-.1,Y,z0,9.05);solid(x0-.4,x0,D-.1,Y,10.3,z1);solid(x0-.4,x0,D-.1,-.1,9.05,10.3);solid(x0-.4,x0,2.3,Y,9.05,10.3);solid(x0-.4,x0,Y,h,z0,10.45);solid(x0-.4,x0,Y,h,11.55,z1);solid(x0-.4,x0,Y+2.15,h,10.45,11.55);solid(x0,x1,D-.1,h,z1,z1+.4);
+at(T(0,D,0),()=>{floor(x0,x1,LOW.foot-.02,lz,{d:1.1});floor(x0,x1,lz,z1,{d:1.1,wood:[1.0,.8,.62]});});
+// крыльцо у двери в игровую: площадка на высоте зала и ступени вниз, к сцене
+porch(K,Q,LOW.west,-1,x0);
 // портал: толстая рама, полосы, вывеска
-for(const x of[-11.62,8.5]){const F=boxAt('hull',x,2.95,8.02,[.3,5.9,.62],{c:C.yel,a:.4,b:.03});rivets(F.z,.06,.3,.024);rivets(F.Z,.06,.3,.02);}
-boxAt('hull',-11.87,3.3,8.15,[.34,6.7,.42],{c:C.red,a:.45,b:.02,d:.6}); // угол между залом и пристройкой: раньше тут была щель наружу
+for(const x of[-11.62,8.5]){const F=boxAt('hull',x,(5.9+D)/2,8.02,[.3,5.9-D,.62],{c:C.yel,a:.4,b:.03});rivets(F.z,.06,.3,.024);rivets(F.Z,.06,.3,.02);}
+boxAt('hull',-11.87,(6.65+D)/2,8.15,[.34,6.65-D,.42],{c:C.red,a:.45,b:.02,d:.6}); // угол между залом и пристройкой: раньше тут была щель наружу
 {const F=boxAt('hull',-1.56,6.02,8.02,[20.42,.34,.66],{c:C.yel,a:.4,b:.03});rivets(F.z,.06,.3,.024);}
 // балки потолка и трубы
 for(const z of[9.9,13.2,16.4])boxAt('hull',(x0+x1)/2,h-.14,z,[w,.28,.22],{c:z===13.2?C.org:C.dark,a:.4,b:.02,d:.7});
@@ -30,17 +42,17 @@ win(WL,4);win(WU,5);
 const late=stageHall(K,{C,mug});
 // ═════════ верхний ярус ═════════
 grateFloor(x0,bx,7.56,lz,Y);rail(bx,7.56,bx,lz,Y);rail(bx,lz,x1,lz,Y,{k:2});rail(x1,lz,x1,17.27,Y,{k:1});
-boxAt('hull',(x0+x1)/2,Y-.1,(lz+z1)/2,[w,.17,z1-lz],{c:C.dark,a:.5,b:0,d:.3});{const F=boxAt('hull',x1+.02,Y-.12,(lz+z1)/2,[.1,.26,z1-lz+.06],{c:C.org,a:.4,b:.015}).X;rivets(F,.05,.3,.018);}for(const z of[lz+.02,17.2]){boxAt('hull',x1-.02,(Y-.2)/2,z,[.2,Y-.2,.2],{c:C.org,a:.45,b:.02,d:.5});solid(x1-.12,x1+.08,0,Y-.2,z-.1,z+.1);}boxAt('hull',x1-.02,(Y+h)/2,lz+.02,[.16,h-Y,.16],{c:C.org,a:.45,b:.02,d:.5});solid(x1-.1,x1+.06,Y,h,lz-.06,lz+.1);{const F=boxAt('hull',(x0+x1)/2,Y-.12,lz+.03,[w,.26,.1],{c:C.org,a:.4,b:.015}).z;rivets(F,.05,.3,.018);at(chain(T(-7.2,Y-.12,lz-.022),RY(PI)),()=>decal('stripe',7.2,.17));}
+boxAt('hull',(x0+x1)/2,Y-.1,(lz+z1)/2,[w,.17,z1-lz],{c:C.dark,a:.5,b:0,d:.3});{const F=boxAt('hull',x1+.02,Y-.12,(lz+z1)/2,[.1,.26,z1-lz+.06],{c:C.org,a:.4,b:.015}).X;rivets(F,.05,.3,.018);}for(const z of[lz+.02,17.2]){boxAt('hull',x1-.02,(Y-.2+D)/2,z,[.2,Y-.2-D,.2],{c:C.org,a:.45,b:.02,d:.5});solid(x1-.12,x1+.08,D,Y-.2,z-.1,z+.1);}boxAt('hull',x1-.02,(Y+h)/2,lz+.02,[.16,h-Y,.16],{c:C.org,a:.45,b:.02,d:.5});solid(x1-.1,x1+.06,Y,h,lz-.06,lz+.1);{const F=boxAt('hull',(x0+x1)/2,Y-.12,lz+.03,[w,.26,.1],{c:C.org,a:.4,b:.015}).z;rivets(F,.05,.3,.018);at(chain(T(-7.2,Y-.12,lz-.022),RY(PI)),()=>decal('stripe',7.2,.17));}
 {let x=x0;while(x<x1-.05){const q=Math.min(x1-x,rr(.2,.29));boxAt('wood',x+q/2,Y-.012,(lz+z1)/2+.04,[q-.006,.024,z1-lz-.08],{c:[rr(.88,1.05),rr(.66,.8),rr(.48,.6)],b:.003,f:'YxX',d:1});x+=q;}}
 at(chain(T(x0,Y-.19,lz),RX(H)),()=>panels(w,z1-lz,[],{pal:[C.dark,C.dark,C.grey],d:.7,mx:2.6,my:2.4}));solid(x0,x1,Y-.2,Y,lz,z1);
-at(T(2.9,0,17.9),stairs);K.ramps.push({ax:0,a0:2.75,a1:x1,b0:17.28,b1:18.52,y0:0,y1:Y}); // лестница вдоль южной стены, уже в восточной половине
+at(T(UPX,D,17.9),()=>stairs({n:24,l:UPX-x1,h:Y-D}));K.ramps.push({ax:0,a0:UPX-.14,a1:x1,b0:17.28,b1:18.52,y0:D,y1:Y}); // лестница вдоль южной стены, уже в восточной половине
 for(const z of[9.4,12.9])at(T(x0,Y-.18,z),()=>extrude('hull',[[0,0],[1.4,0],[1.3,-.12],[.12,-1.0],[0,-1.0]],.07,{c:C.org,a:.5,d:.7}));
 // ═════════ мебель ═════════
 const cushy=(x,y,z,c,s=.42,q=0)=>at(chain(T(x,y,z),RZ(q),RX(-.4)),()=>cushion(c,s));
 const bean=(x,z,ry,c)=>at(chain(T(x,0,z),RY(ry)),()=>{lathe('leather',[[0,0],[.34,0],[.45,.1],[.44,.24],[.3,.34],[0,.36]],20,{c,a:.45});at(chain(T(0,.42,-.2),RX(-.35)),()=>soft('leather',[.72,.56,.32],.15,{c,a:.45}));solid(-.38,.38,0,.4,-.4,.38);seat(0,.4,.08,0);});
 const low=(r,hh=.36)=>{cyl('wood',r,.05,30,{c:wood,d:1.3});at(T(0,-hh,0),()=>{range(3,i=>{const a=i*2.09;rod('wood',[Math.cos(a)*r*.7,0,Math.sin(a)*r*.7],[Math.cos(a)*r*.5,hh,Math.sin(a)*r*.5],.028,8,{c:[.6,.42,.32]});});});solid(-r*.8,r*.8,-hh,.05,-r*.8,r*.8);};
 const spider=(pts,y0)=>{for(let i=0;i<pts.length-1;i++){const P=hang(pts[i],pts[i+1],.26,.006,{n:18,c:'#d8cba8'});P.forEach((p,k)=>{if(k%2)at(T(p[0],p[1]-.045,p[2]),()=>lathe('glow',[[0,-.03],[.02,-.015],[.022,0],[.01,.025]],6,{c:pick(['#ffc890','#ffc890','#ffb0b8','#ffe0b0']),a:.42}));});}void y0;};
-at(wall.W(x0+.1,1.75,14.55),()=>at(RZ(.03),()=>decal('tour',.62,.87)));at(wall.W(x0+.1,1.75,11.75),()=>at(RZ(-.03),()=>decal('nocat',.55,.77)));
+at(wall.W(x0+.1,1.0,14.55),()=>at(RZ(.03),()=>decal('tour',.62,.87)));at(wall.W(x0+.1,.95,11.75),()=>at(RZ(-.03),()=>decal('nocat',.55,.77)));
 // ─── наверху ───
 at(T(0,Y,0),()=>{
   flat(-8.3,16.6,-.08,'wRug2',3.4,3.4,.008);flat(-4.7,17.3,.3,'rug',1.9,1.9,.008);
@@ -65,7 +77,7 @@ at(T(0,Y,0),()=>{
 // ─── балкон к жилому отсеку ───
 at(T(0,Y,0),()=>{for(const z of[10.35,11.65])boxAt('hull',-12.2,1.08,z,[.5,2.16,.12],{c:C.yel,a:.4,b:.015});boxAt('hull',-12.2,2.2,11,[.5,.12,1.42],{c:C.yel,a:.4,b:.015});at(chain(T(x0+.08,2.52,11),RY(H)),()=>decal('wOts',1.4,.7,{mat:'glowU'}));light('area',[x0+.3,2.1,11],'#a8e0d8',10,{d:[1,-.6,0],u:[0,0,1],sx:1.2,sy:.2});
   at(T(-11.68,0,9.0),()=>{plant(.18,.34,C.org,{n:20,l:.85,w:.11,up:1.0,dr:1.2});solid(-.18,.18,0,.7,-.18,.18);});});
-cage(x0+.06,2.5,11.0,H,'#ffcf9c',24);cage(x0+.06,5.7,13.4,H,'#ffcf9c',18);
+cage(x0+.06,2.2,12.6,H,'#ffcf9c',24);cage(x0+.06,5.7,13.4,H,'#ffcf9c',18);
 garland([bx,4.95,8.2],[bx,4.95,lz],.4,10);
 K.puff(-11.8,6.1,9.1,[1,-.3,0],{k:.4});
 clubHall(K,Q);

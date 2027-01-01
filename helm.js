@@ -123,15 +123,15 @@ function worldList(H,pick,close){const o=el('div','pov hwl'),x=btn('Закрыт
 class Chart{
   constructor(ctx,H){Object.assign(this,{ctx,H,k:'i',kind:'nav',title:'Стол штурмана',lock:false,zone:'n',a:0,b:0,n:0,z:1});}
   stand(){const h=this.H.M.holo;return[h.x,3.5,h.z+1.72,0];}
-  open(body,tools){this.root=el('div','hlm');body.append(this.root);this.g=el('div','hgs');const d=el('div');this.f=el('i');d.append(el('span','','Прыжок'),el('em'));d.lastChild.append(this.f);this.g.append(d);this.root.append(this.g);this.bB=btn('Подать энергию',()=>this.push(),'go');tools.append(btn('Выбрать планету',()=>this.pick()),this.bB);this.a=0;}
-  close(){this.pov=null;}
+  open(body,tools){this.root=el('div','hlm');body.append(this.root);this.g=el('div','hgs');const d=el('div');this.f=el('i');d.append(el('span','','Прыжок'),el('em'));d.lastChild.append(this.f);this.g.append(d);this.root.append(this.g);this.bB=btn('Подать энергию',()=>this.solo?this.ctx.enter(this.H):this.push(),'go');tools.append(btn('Выбрать планету',()=>this.pick()),this.bB);this.a=0;}
+  close(){this.pov=null;this.solo=undefined;}
   pick(){if(this.pov){this.pov.remove();this.pov=null;return;}if(this.H.J)return;this.pov=worldList(this.H,i=>{this.H.aim(i);this.pick();},()=>this.pick());this.root.append(this.pov);}
   push(){this.n++;this.fl=1;this.ctx.Snd.fx('zap',null,.6);}
-  key(c,d){if(!d)return;if(c==='Escape'&&this.pov)this.pick();if(c==='KeyT')this.pick();if(c==='Space'&&!this.bB.disabled)this.push();}
+  key(c,d){if(!d)return;if(c==='Escape'&&this.pov)this.pick();if(c==='KeyT')this.pick();if(c==='Space'&&!this.bB.disabled&&!this.pov)this.bB.click();}
   ptr(k,e){if(k==='down')this.dr=[e.clientX,this.a];else if(k==='move'&&this.dr)this.a=cl(this.dr[1]-(e.clientX-this.dr[0])*.005,-1.1,1.1);else this.dr=null;}
   self(){const s=this.stand();return{q:{p:[s[0],s[1],s[2]],r:[0,-.3],s:0},sp:0,fp:1,m:()=>({a:this.pose()})};}
   pose(){return{k:'use',lean:.24,hp:.10,R:{p:[-.26,1.03,.56],n:[0,-1,0],f:[.15,-.1,1],grip:'flat'},L:{p:[.26,1.03,.56],n:[0,-1,0],f:[-.15,-.1,1],grip:'flat'}};}
   peer(){return{a:this.pose()};}
-  update(dt){if(P.mode!==this)return;const H=this.H,p=at('h')[0],J=H.J,ok=p&&H.tgt>=0&&!J&&H.ch<1;P.eph={k:'i',b:this.n};this.bB.disabled=!ok;this.f.style.width=(J?100:H.ch*100)+'%';this.f.classList.toggle('ok',H.ch>=1);say(J?'Летим к планете «'+WORLDS[J.to].n+'»':H.tgt<0?'Выберите планету: она появится над столом':!p?'Курс: '+WORLDS[H.tgt].n+'. Нужен капитан у штурвала':H.ch>=1?'Двигатель готов, капитан может прыгать':(p.n||'Капитан')+' держит курс. Подавайте энергию'+(this.ctx.TOUCH?'':': пробел'));}
+  update(dt){if(P.mode!==this)return;const H=this.H,p=at('h')[0],J=H.J,lone=!p&&!J,ok=lone||p&&H.tgt>=0&&!J&&H.ch<1;P.eph={k:'i',b:this.n};this.bB.disabled=!ok;if(this.solo!==lone){this.solo=lone;this.bB.textContent=lone?'Встать к штурвалу':'Подать энергию';}this.f.style.width=(J?100:H.ch*100)+'%';this.f.classList.toggle('ok',H.ch>=1);say(J?'Летим к планете «'+WORLDS[J.to].n+'»':H.tgt<0?'Выберите планету, к которой полетит корабль':!p?'Курс: '+WORLDS[H.tgt].n+'. Чтобы полететь, встаньте к штурвалу':H.ch>=1?'Двигатель готов, капитан может прыгать':(p.n||'Капитан')+' держит курс. Подавайте энергию'+(this.ctx.TOUCH?'':': пробел'));}
   cam(cam,dt,t){const h=this.H.M.holo,s=this.stand(),r=s[2]-h.z+(cam.aspect<1?.95:.15),a=this.a,rt=(this.ctx.rattle||0)*(this.ctx.calm?.2:1);cam.up.set(0,1,0);cam.position.set(h.x+Math.sin(a)*r,5.62+Math.sin(t*37)*.01*rt,h.z+Math.cos(a)*r);cam.lookAt(h.x,h.y+.66+Math.sin(t*31)*.006*rt,h.z);}
 }

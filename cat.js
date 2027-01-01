@@ -1,6 +1,6 @@
 // Гайка, корабельная кошка: живёт по общим часам, поэтому у обоих игроков она в одном месте. Спит, лежит, моется, ест, пьёт,
 // точит когти, потягивается, смотрит в окно, носится, запрыгивает на диваны. Её можно гладить, кормить и звать.
-import * as THREE from 'three';import {CatRig} from './catrig.js';import {along} from './nav.js';import {P,pub} from './play.js';import SPOT from './catspots.js';
+import {LOW,inClub} from './zones.js';import * as THREE from 'three';import {CatRig} from './catrig.js';import {along} from './nav.js';import {P,pub} from './play.js';import SPOT from './catspots.js';
 const PI=Math.PI,v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),h1=n=>{const x=Math.sin(n*91.7+3.1)*43758.5453;return x-Math.floor(x);};
 const SLOT=38,T1=v3(),T2=v3(),T3=v3();
 // срезает углы пути, не дальше 35 см от поворота
@@ -10,11 +10,11 @@ export class Cat{
     this.S=[];this.food(M,W);this.hook();}
   // места собираются, когда готова карта проходов: иначе у двух игроков списки были бы разные и кошка оказалась бы в разных местах
   spots(){const{K,crowd}=this,M=K.marks,used=new Set();for(const l of crowd.L)for(const q of[l.c.home,...l.c.go])if(q.seat!==undefined)used.add(q.seat);
-    const bd=M.catbed,bw=M.catbowl,wt=M.catwater,ps=M.catpost,S=this.S;const add=(k,p,yaw,o={})=>S.push({k,p,yaw,...o});
-    add('curl',[bd[0],bd[1]+.01,bd[2]],.8,{hop:1});add('curl',[bd[0],bd[1]+.01,bd[2]],2.4,{hop:1});add('eat',[bw[0],0,bw[2]-.20],PI);add('drink',[wt[0],0,wt[2]-.20],PI);add('reach',[ps[0]-.24,0,ps[2]],-PI/2);add('loaf',[ps[0],ps[1]+.03,ps[2]],PI,{hop:1});add('wash',[bw[0]+.7,0,bw[2]-.6],2.6);
+    const bd=M.catbed,bw=M.catbowl,wt=M.catwater,ps=M.catpost,S=this.S,Y=LOW.y;const add=(k,p,yaw,o={})=>S.push({k,p,yaw,...o});
+    add('curl',[bd[0],bd[1]+.01,bd[2]],.8,{hop:1});add('curl',[bd[0],bd[1]+.01,bd[2]],2.4,{hop:1});add('eat',[bw[0],Y,bw[2]-.20],PI);add('drink',[wt[0],Y,wt[2]-.20],PI);add('reach',[ps[0]-.24,Y,ps[2]],-PI/2);add('loaf',[ps[0],ps[1]+.03,ps[2]],PI,{hop:1});add('wash',[bw[0]+.7,Y,bw[2]-.6],2.6);
     // свободные мягкие места: на них кошка спит, лежит и моется
     K.seats.forEach((s,i)=>{const m=SPOT[i];if(used.has(i)||!m)return;const e=this.N.closest(s[0]-Math.sin(s[3])*-.6,s[1]-.5,s[2]+Math.cos(s[3])*.6,1.2);if(!e||s[1]-e.y>.60)return;const r=h1(i*3.3);add(r<.35?'curl':r<.6?'loaf':r<.8?'wash':'sit',[m[0],m[1]+.004,m[2]],m[3],{hop:1,seat:i,spot:1,free:m[4],ex:e});});
-    for(const[x,z,k,y]of[[-9.6,3.4,'sit',0],[-6.6,3.0,'wash',0],[2.6,3.9,'long',0],[-3.2,4.6,'loaf',0],[-1.2,-4.6,'watch',0],[7.6,1.6,'beg',PI/2-2.4],[-13.4,2.4,'watch',.5],[-7.2,13.6,'long',0],[-6.0,17.7,'watch',PI],[15.6,4.6,'watch',-PI/2],[-16.2,-1.8,'sit',.4],[-9.0,6.6,'hunt',1.2],[1.6,1.6,'hunt',-1]]){const c=this.N.closest(x,0,z,1.4);if(c)add(k,[c.x,c.y,c.z],y);}
+    for(const[x,z,k,y]of[[-9.6,3.4,'sit',0],[-6.6,3.0,'wash',0],[2.6,3.9,'long',0],[-3.2,4.6,'loaf',0],[-1.2,-4.6,'watch',0],[7.6,1.6,'beg',PI/2-2.4],[-13.4,2.4,'watch',.5],[-8.6,14.6,'long',0],[-6.0,17.7,'watch',PI],[15.6,4.6,'watch',-PI/2],[-16.2,-1.8,'sit',.4],[-9.5,7.6,'hunt',1.2],[1.6,1.6,'hunt',-1]]){const c=this.N.closest(x,inClub(x,z)?Y:0,z,1.4);if(c)add(k,[c.x,c.y,c.z],y);}
     if(this.pi>=S.length)this.pi=0;}
   food(M,W){const bw=M.catbowl;
     // корм в миске: горка, которая тает

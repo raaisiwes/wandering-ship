@@ -1,6 +1,6 @@
 // Мелочи, из-за которых бар кажется обжитым: рамы и стёкла, иллюминаторы, нос корабля за окном,
 // уголок художника, танцпол, гнездо на мостках, шкафы и скафандры в коридоре.
-import {chain,T,RX,RY,RZ} from './kit.js';import {cabinet} from './rooms.js';
+import {chain,T,RX,RY,RZ} from './kit.js';import {cabinet} from './rooms.js';import {LOW} from './zones.js';
 const PI=Math.PI,H=PI/2;
 export function details(K,{C,panels,wall,cage,mug,crate}){
 const{at,box,boxAt,quad,soft,lathe,cyl,tube,pipe,along,rod,hang,ring,extrude,on,rivet,rivets,decal,light,solid,seat,bottle,puff,pick,rr,R,grid}=K;
@@ -103,9 +103,9 @@ flat(5.25,-5.85,.3,'splash',1.2,1.2);flat(4.4,-5.6,2,'splash',.7,.7);
 at(wall.N(8.72,1.98,-7.84),()=>at(RZ(.05),()=>decal('draw2',.5,.375)));at(wall.N(8.66,1.52,-7.84),()=>at(RZ(-.07),()=>decal('draw1',.5,.375)));at(wall.N(9.22,1.72,-7.84),()=>at(RZ(.03),()=>decal('draw3',.5,.375)));
 // подзорная труба
 at(chain(T(6.05,0,-5.75),RY(.35)),()=>{for(let i=0;i<3;i++){const a=i*2.09+.5;rod('wood',[Math.cos(a)*.38,0,Math.sin(a)*.38],[Math.cos(a)*.04,1.12,Math.sin(a)*.04],.016,6,{c:[.8,.6,.42]});}at(T(0,1.12,0),()=>cyl('metal',.05,.1,10,{c:C.brass}));at(chain(T(0,1.28,.25),RX(-H+.2)),()=>lathe('metal',[[0,0],[.028,0],[.03,.06],[.04,.08],[.04,.36],[.05,.38],[.05,.68],[.065,.7],[.065,.95],[.055,.95],[.05,.86],[0,.85]],16,{c:C.brass,a:.35}));solid(-.2,.2,0,1.2,-.2,.2);});
-// танцпол и зеркальный шар
-at(T(-.45,0,5.05),()=>{boxAt('hull',0,.012,0,[2.56,.024,2.56],{c:C.dark,a:.5,b:.008});const c=['#ff5c84','#4ff0dc','#ffb347','#8f77ff'];range(16,i=>{const x=i%4,z=Math.floor(i/4);boxAt('glowJ',-.93+x*.62,.026,-.93+z*.62,[.57,.012,.57],{c:c[(x+z*3)%4],a:.24+.1*((x*5+z*3)%3),b:0,f:'Y'});});light('area',[0,.08,0],'#ff7aa0',60,{d:[0,1,0],sx:2.3,sy:2.3});for(const s of[-1,1]){boxAt('hull',s*1.3,.03,0,[.05,.05,2.66],{c:C.yel,a:.4});boxAt('hull',0,.03,s*1.3,[2.66,.05,.05],{c:C.yel,a:.4});}});
-K.marks.disco=[-.45,3.35,5.05];rod('metal',[-.45,3.6,5.05],[-.45,6.7,5.05],.008,5,{c:C.steel,d:.3});K.group('disco',()=>{const n=9;for(let j=0;j<n;j++){const a0=-H+PI*j/n,a1=-H+PI*(j+1)/n,am=(a0+a1)/2,m=Math.max(4,Math.round(20*Math.cos(am)));for(let i=0;i<m;i++){const b=i*2*PI/m;at(chain(RY(b),RX(-am),T(0,0,.24)),()=>box('metal',[2*PI*.24*Math.cos(am)/m-.006,.24*PI/n-.006,.02],{c:'#dfe6ea',a:.02,b:0,f:'Z'}));}}cyl('plain',.03,.3,8,{c:C.black});});
+// свет танцпола (сами плитки мигают в extras.js) и зеркальный шар над ним, под потолком клуба
+for(const[x,z,a,b,c,w]of[[-1.2,8.7,4.4,3.0,'#ff6a9a',80],[-1.2,12.1,4.4,3.0,'#8a6aff',64],[4.5,8.0,6.2,1.5,'#4fe0d0',46]])light('area',[x,LOW.y+.08,z],c,w,{d:[0,1,0],sx:a,sy:b});
+K.marks.disco=[-1.2,3.7,10.4];rod('metal',[-1.2,3.95,10.4],[-1.2,6.6,10.4],.008,5,{c:C.steel,d:.3});K.group('disco',()=>{const n=9;for(let j=0;j<n;j++){const a0=-H+PI*j/n,a1=-H+PI*(j+1)/n,am=(a0+a1)/2,m=Math.max(4,Math.round(20*Math.cos(am)));for(let i=0;i<m;i++){const b=i*2*PI/m;at(chain(RY(b),RX(-am),T(0,0,.24)),()=>box('metal',[2*PI*.24*Math.cos(am)/m-.006,.24*PI/n-.006,.02],{c:'#dfe6ea',a:.02,b:0,f:'Z'}));}}cyl('plain',.03,.3,8,{c:C.black});});
 at(T(11.2,0,7.42),()=>{for(const[y,h]of[[0,.85],[.87,.6]]){const F=boxAt('hull',0,y+h/2,0,[.5,h,.4],{c:'#2b2a2c',a:.35,b:.02}).z;for(const q of(h>.7?[.2,-.18]:[0]))on(F,0,q,0,()=>{at(RX(H),()=>{lathe('plain',[[0,.004],[.05,.012],[.13,.03],[.15,.01]],20,{c:'#101012',a:.5});});ring('metal',.155,.01,22,5,{c:C.brass});});}solid(-.26,.26,0,1.5,-.22,.22);});
 // игровой автомат и автомат с сухпаем
 K.marks.arcades=[];[2.15,3.12,4.09].forEach((z,i)=>at(chain(T(11.4,0,z),RY(-H)),()=>cabinet(K,i,C)));

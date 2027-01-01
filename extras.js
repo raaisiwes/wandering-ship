@@ -1,7 +1,7 @@
 // Прохожие и публика танцпола: дети, подростки, компании, танцующая толпа. Их много, поэтому всё считает видеокарта:
 // движения один раз снимаются с настоящего скелета (hero.js) в таблицу, а дальше каждый человек это одна строка из шести чисел.
 // Кто где гуляет, зависит только от общих часов, поэтому оба игрока видят одно и то же.
-import * as THREE from 'three';import {modelOf,heroParts,PERS,lit,moves} from './hero.js';import {along} from './nav.js';import {LINES,WHO} from './lines.js';import {SAFE,U} from './look.js';import {zoneOf} from './zones.js';import {P} from './play.js';import {DO} from './crowd.js';import {FINE} from './friend.js';
+import * as THREE from 'three';import {modelOf,heroParts,PERS,lit,moves} from './hero.js';import {along} from './nav.js';import {LINES,WHO} from './lines.js';import {SAFE,U} from './look.js';import {zoneOf,LOW,inClub} from './zones.js';import {P} from './play.js';import {DO} from './crowd.js';import {FINE} from './friend.js';
 const PI=Math.PI,FPS=15,TAIL=6,v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=(x,a,b)=>x<a?a:x>b?b:x,h1=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
 export const KIDS=['kid1','kid2','kid3','teen1','teen2'],GROWN=['rave1','rave2','rave3','rave4','rave5'];
 export const names=low=>low?['rave1','rave3','kid1','kid2','teen2','rave2','rave5','teen1','mech1']:['rave1','rave3','mech1','kid1','kid2','rave2','teen2','teen1','mech2','rave5','kid3','rave4'];
@@ -38,34 +38,38 @@ class Cast{ // одна модель: три уровня подробности
   flush(){for(const L of this.L){if(!L)continue;L.g.instanceCount=L.n;for(const m of L.ms)m.visible=L.n>0;if(L.n)for(const q of L.q){q.clearUpdateRanges();q.addUpdateRange(0,L.n*4);q.needsUpdate=true;}L.n=0;}}
 }
 // ─── танцпол ───
-export const FLOOR={x0:-2.75,x1:6.05,z0:.35,z1:7.55,posts:[[2.4,4.15],[2.4,7.05]],ring:[1.55,2.35,1.15],pod:[-.45,5.05,1.33]}; // ring: круг для того, кто солирует; pod: старый помост
+// пол клуба ниже зала. Танцпол буквой «Г»: большая часть между сценами и полоса вправо вдоль ступеней. R: его прямоугольники [x0,x1,z0,z1], ring: круг для того, кто солирует
+const D0=LOW.y+.016;
+export const FLOOR={x0:-3.6,z0:7.1,R:[[-3.6,1.2,7.1,13.7],[-3.6,7.8,7.1,8.9]],ring:[-1.6,12.2,1.1],mid:[6,3],
+  beams:[[-3.1,6.1,9.0,-.6,11.6],[-1.2,6.1,13.6,-2.4,8.4],[.9,6.1,9.0,3.2,8.0],[-3.1,6.1,13.6,-.4,9.6],[3.4,6.1,8.7,-2.6,12.4],[.9,6.1,13.6,.2,12.6],[5.4,6.1,8.7,5.4,8.0],[7.4,6.1,8.7,.0,8.2]]};
+const onF=(x,z,m=0)=>FLOOR.R.some(r=>x>r[0]+m&&x<r[1]-m&&z>r[2]+m&&z<r[3]-m);
 const PAL=['#ff2f74','#1fd6c8','#ff9a2a','#7a4cff'].map(c=>new THREE.Color(c));
 const GLPAL=`vec3 pal(float i){i=mod(i,4.);return ${PAL.map((c,i)=>(i<3?'i<'+(i+1)+'.?':'')+'vec3('+[c.r,c.g,c.b].map(v=>v.toFixed(3)).join()+')').join(':')};}`;
 class Dance{
-  constructor(w,low){const q=FLOOR,cx=(q.x0+q.x1)/2,cz=(q.z0+q.z1)/2,W=q.x1-q.x0,D=q.z1-q.z0;this.u={uB:{value:0},uP:{value:0},uOn:{value:1}};
-    const g=new THREE.PlaneGeometry(W,D).rotateX(-PI/2);this.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...this.u,uTime:U.uTime},polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,vertexShader:'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+  constructor(w,low){const q=FLOOR,[A,B]=q.R;this.u={uB:{value:0},uP:{value:0},uOn:{value:1}};
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([A,[A[1],B[1],B[2],B[3]]].flatMap(r=>[r[0],0,r[2],r[1],0,r[2],r[1],0,r[3],r[0],0,r[3]]),3));g.setIndex([0,2,1,0,3,2,4,6,5,4,7,6]);this.m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...this.u,uTime:U.uTime},polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,vertexShader:'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
       fragmentShader:SAFE+`uniform float uB,uP,uTime;varying vec3 w;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
 ${GLPAL}
-float lit1(vec2 c,float b,float s){float r=length((c-vec2(7.,6.))*vec2(1.,1.)),x;if(s<1.)x=step(.5,fract((c.x+c.y-b)*.25));else if(s<2.)x=mod(c.x+c.y+b,2.);else if(s<3.)x=smoothstep(1.4,0.,abs(mod(r-b*1.,6.)-3.));else x=step(.58,h(c+floor(b)*3.1));return x;}
+float lit1(vec2 c,float b,float s){float r=length(c-vec2(${q.mid.map(v=>v.toFixed(1)).join()})),x;if(s<1.)x=step(.5,fract((c.x+c.y-b)*.25));else if(s<2.)x=mod(c.x+c.y+b,2.);else if(s<3.)x=smoothstep(1.4,0.,abs(mod(r-b*1.,6.)-3.));else x=step(.58,h(c+floor(b)*3.1));return x;}
 void main(){vec2 p=(w.xz-vec2(${q.x0.toFixed(3)},${q.z0.toFixed(3)}))/.6,c=floor(p),f=abs(fract(p)-.5);float b=floor(uB),s=mod(floor(uB/32.),4.),k=fract(uB);float on=mix(lit1(c,b-1.,s),lit1(c,b,s),smoothstep(0.,.18,k));
 float e=max(f.x,f.y),fw=max(fwidth(p.x),fwidth(p.y)),in_=1.-smoothstep(.465-fw,.465+fw*.5,e),gl=1.-smoothstep(.0,.62,length(fract(p)-.5));vec3 col=pal(c.x*3.+c.y+floor(uB/8.));
 vec3 a=mix(vec3(.010,.009,.013),col*(.05+on*(.16+.36*gl)*(.62+.55*uP)),in_);a+=vec3(.05,.05,.06)*(1.-smoothstep(.0,.035+fw,abs(e-.47)))*.5;
-vec2 q=(w.xz-vec2(${cx.toFixed(3)},${cz.toFixed(3)}));float ed=min(${(W/2).toFixed(3)}-abs(q.x),${(D/2).toFixed(3)}-abs(q.y));a=mix(vec3(.9,.16,.42)*(.55+.5*uP),a,smoothstep(.045,.06,ed));a=mix(a*vec3(.05),a,smoothstep(.0,.012,ed));
+float ed=max(${[A,B].map(r=>`min(min(w.x-(${r[0].toFixed(3)}),${r[1].toFixed(3)}-w.x),min(w.z-${r[2].toFixed(3)},${r[3].toFixed(3)}-w.z))`).join()});a=mix(vec3(.9,.16,.42)*(.55+.5*uP),a,smoothstep(.045,.06,ed));a=mix(a*vec3(.05),a,smoothstep(.0,.012,ed));
 gl_FragColor=vec4(a,1.);
 #include <colorspace_fragment>
-}`}));this.m.position.set(cx,.016,cz);this.m.raycast=()=>{};w.add(this.m);
+}`}));this.m.position.set(0,D0,0);this.m.raycast=()=>{};w.add(this.m);
     // лучи с потолка
     const n=low?4:8,seg=low?8:14,pg=new THREE.InstancedBufferGeometry(),pt=[],I=[],R=[];for(let j=0;j<=5;j++)for(let i=0;i<=seg;i++)pt.push(i/seg*PI*2,j/5,0);for(let j=0;j<5;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i;I.push(a,a+1,a+seg+2,a,a+seg+2,a+seg+1);}
-    const p0=[],cc=[];for(let i=0;i<n;i++){const u=(i%(n/2)+.5)/(n/2),s=i<n/2?0:1;p0.push(q.x0+W*u,5.9,s?q.z1+.2:q.z0+.1,i*2.4);const k=PAL[i%4];cc.push(k.r,k.g,k.b);R.push([q.x0+W*(1-u),s?q.z0+D*.35:q.z0+D*.65]);}
+    const p0=[],cc=[];for(let i=0;i<n;i++){const[x,y,z,a,b]=q.beams[i];p0.push(x,y,z,i*2.4);const k=PAL[i%4];cc.push(k.r,k.g,k.b);R.push([a,b]);}
     pg.setAttribute('position',new THREE.Float32BufferAttribute(pt,3));pg.setIndex(I);pg.setAttribute('p0',new THREE.InstancedBufferAttribute(new Float32Array(p0),4));pg.setAttribute('p1',new THREE.InstancedBufferAttribute(new Float32Array(R.flat()),2));pg.setAttribute('cc',new THREE.InstancedBufferAttribute(new Float32Array(cc),3));pg.instanceCount=n;
-    this.b=new THREE.Mesh(pg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{...this.u,uTime:U.uTime},vertexShader:'attribute vec4 p0;attribute vec2 p1;attribute vec3 cc;uniform float uTime;varying float s,e,y;varying vec3 c;void main(){float t=uTime;vec3 q=vec3(p1.x+sin(t*.9+p0.w)*2.4,.03,p1.y+cos(t*.7+p0.w*1.7)*1.9),d=normalize(q-p0.xyz),x=normalize(cross(d,vec3(0.,0.,1.)+d*.01)),z=cross(d,x);float L=(p0.y-.03)/max(.2,-d.y);s=position.y;vec3 n=x*cos(position.x)+z*sin(position.x),w=p0.xyz+d*L*s+n*(.05+.075*L*s);y=w.y;e=abs(dot(n,normalize(cameraPosition-w)));c=cc;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+    this.b=new THREE.Mesh(pg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{...this.u,uTime:U.uTime},vertexShader:'attribute vec4 p0;attribute vec2 p1;attribute vec3 cc;uniform float uTime;varying float s,e,y;varying vec3 c;void main(){float t=uTime;vec3 q=vec3(p1.x+sin(t*.9+p0.w)*1.5,'+(D0+.014).toFixed(3)+',p1.y+cos(t*.7+p0.w*1.7)*1.1),d=normalize(q-p0.xyz),x=normalize(cross(d,vec3(0.,0.,1.)+d*.01)),z=cross(d,x);float L=(p0.y-('+(D0+.014).toFixed(3)+'))/max(.2,-d.y);s=position.y;vec3 n=x*cos(position.x)+z*sin(position.x),w=p0.xyz+d*L*s+n*(.05+.075*L*s);y=w.y;e=abs(dot(n,normalize(cameraPosition-w)));c=cc;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
       fragmentShader:SAFE+'uniform float uP;varying float s,e,y;varying vec3 c;void main(){float a=pw(e,1.8)*(1.-s*.75)*smoothstep(0.,.04,s)*smoothstep(1.,.9,s);gl_FragColor=vec4(c*a*(.10+.09*uP),1.);}'}));this.b.frustumCulled=false;this.b.renderOrder=17;this.b.raycast=()=>{};w.add(this.b);this.bt=0;this.last=0;}
   // цвет плитки под ногами: таким светом подсвечены танцующие
-  tile(x,z,o){const q=FLOOR,cx=Math.floor((x-q.x0)/.6),cz=Math.floor((z-q.z0)/.6),b=Math.floor(this.bt),i=(((cx*3+cz+Math.floor(this.bt/8))%4)+4)%4,s=Math.floor(this.bt/32)%4;let k;if(s===0)k=(((cx+cz-b)*.25%1)+1)%1>=.5?1:0;else if(s===1)k=((cx+cz+b)%2+2)%2;else if(s===2){const r=Math.hypot(cx-7,cz-6);k=Math.max(0,1-Math.abs((((r-b)%6)+6)%6-3)/1.4);}else k=.45;return o.copy(PAL[i]).multiplyScalar(.30+.55*k*(.7+.5*this.u.uP.value));}
+  tile(x,z,o){const q=FLOOR,cx=Math.floor((x-q.x0)/.6),cz=Math.floor((z-q.z0)/.6),b=Math.floor(this.bt),i=(((cx*3+cz+Math.floor(this.bt/8))%4)+4)%4,s=Math.floor(this.bt/32)%4;let k;if(s===0)k=(((cx+cz-b)*.25%1)+1)%1>=.5?1:0;else if(s===1)k=((cx+cz+b)%2+2)%2;else if(s===2){const r=Math.hypot(cx-q.mid[0],cz-q.mid[1]);k=Math.max(0,1-Math.abs((((r-b)%6)+6)%6-3)/1.4);}else k=.45;return o.copy(PAL[i]).multiplyScalar(.30+.55*k*(.7+.5*this.u.uP.value));}
   update(dt,t,cb,show){this.bt=cb&&cb[2]?cb[1]*4:t*2.1;const p=cb?cb[0]:Math.max(0,1-(this.bt%1)*2.2);this.u.uB.value=this.bt%1024;this.u.uP.value+=(p-this.u.uP.value)*Math.min(1,dt*22);this.m.visible=this.b.visible=show;}
 }
 // по танцполу и сквозь компании жители напрямик не ходят; веса одни и те же у всех, поэтому и пути у обоих игроков одинаковые
-export const AVOID=[[FLOOR.x0,FLOOR.x1,FLOOR.z0,FLOOR.z1,.8],[29.4,32.4,10.1,13.1,1.5],[19.3,21.3,4.8,6.9,1.5],[2.7,4.7,-4.3,-2.3,1.5],[-21.7,-19.7,12.9,14.9,1.5],[8.0,10.0,12.4,14.4,1.5]];
+export const AVOID=[...FLOOR.R.map(r=>[...r,.8]),[-.6,2.6,2.3,5.5,.5],[5.7,7.5,3.9,5.4,1.2],[29.4,32.4,10.1,13.1,1.5],[19.3,21.3,4.8,6.9,1.5],[2.7,4.7,-4.3,-2.3,1.5],[-21.7,-19.7,12.9,14.9,1.5]];
 // ─── люди ───
 export class Extras{
   constructor(ctx,K,crowd){Object.assign(this,{ctx,K,crowd,P:[],C:new Map(),J:[],T:{value:0},low:ctx.low,fr:new THREE.Frustum(),sp:new THREE.Sphere(v3(),1.1),rr:0,near_:null});const w=this.w=ctx.world;this.dance=new Dance(w,ctx.low);
@@ -79,16 +83,16 @@ export class Extras{
   // ── расстановка, когда готова сетка проходов
   plan(){const N=this.crowd.nav,M=this.K.marks,low=this.low,snap=(x,y,z,r=.9)=>{const n=N.closest(x,y,z,r);return n?[n.x,n.y,n.z]:null;};
     // 1. толпа на танцполе
-    const q=FLOOR,spots=[],max=low?17:38,own=[[-1.6,4.6],[-.4,5.6],[.45,4.9],[.9,5.7]];for(let i=0;i<1600&&spots.length<max;i++){const x=q.x0+.35+h1(i*2.1+5)*(q.x1-q.x0-.7),z=q.z0+.35+h1(i*3.7+9)*(q.z1-q.z0-.7),d=low?1.15:.86;if(q.posts.some(p=>Math.hypot(p[0]-x,p[1]-z)<.62)||own.some(p=>Math.hypot(p[0]-x,p[1]-z)<.66)||Math.hypot(q.ring[0]-x,q.ring[1]-z)<q.ring[2]+.25||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<d)||!N.closest(x,0,z,.35))continue;spots.push([x,z]);}
-    const pod=(x,z)=>Math.abs(x-q.pod[0])<q.pod[2]&&Math.abs(z-q.pod[1])<q.pod[2]?.06:.016,all=['dance1','dance2','dance3','dance4','dance5','dance8','bounce',...(low?[]:['dance6','dance7'])];
+    const q=FLOOR,spots=[],max=low?17:38,own=[[-1.7,9.5],[-.5,10.5],[.35,9.7],[.6,10.7]];for(let i=0;i<2400&&spots.length<max;i++){const x=q.x0+h1(i*2.1+5)*11.4,z=q.z0+h1(i*3.7+9)*6.6,d=low?1.15:.78;if(!onF(x,z,.35)||own.some(p=>Math.hypot(p[0]-x,p[1]-z)<.66)||Math.hypot(q.ring[0]-x,q.ring[1]-z)<q.ring[2]+.25||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<d)||!N.closest(x,LOW.y,z,.35))continue;spots.push([x,z]);}
+    const all=['dance1','dance2','dance3','dance4','dance5','dance8','bounce',...(low?[]:['dance6','dance7'])];
     // вокруг солиста стоит свой круг
-    const R=low?5:8;for(let i=0;i<R;i++){const a=i/R*PI*2+.3,x=q.ring[0]+Math.sin(a)*(q.ring[2]+.12),z=q.ring[1]+Math.cos(a)*(q.ring[2]+.12);for(let j=spots.length-1;j>=0;j--)if(Math.hypot(spots[j][0]-x,spots[j][1]-z)<.7)spots.splice(j,1);this.person(GROWN[i%5],{k:'dance',b:[x,pod(x,z),z,a],say:'rave',list:['bounce','cheer','dance3','bounce','dance1'],per:13});}
-    this.person('rave3',{k:'dance',b:[q.ring[0],.016,q.ring[1],0],say:'rave',list:low?['dance8','dance5','dance4']:['dance8','dance7','dance5','dance6'],per:22,spin:1,top:'#d9a23a',low:'#2c2a34',hair:'#b0508a'});
-    spots.forEach(([x,z],i)=>this.person(GROWN[(i*3+(i>>2))%5],{k:'dance',b:[x,pod(x,z),z,Math.atan2(x-1.6,z-8.4)+(h1(i+77)-.5)*1.5],say:'rave',list:[0,1,2,3].map(j=>all[Math.floor(h1(i*5.3+j*1.7)*all.length)]),per:14+h1(i)*9}));
+    const R=low?5:8;for(let i=0;i<R;i++){const a=i/R*PI*2+.3,x=q.ring[0]+Math.sin(a)*(q.ring[2]+.12),z=q.ring[1]+Math.cos(a)*(q.ring[2]+.12);for(let j=spots.length-1;j>=0;j--)if(Math.hypot(spots[j][0]-x,spots[j][1]-z)<.7)spots.splice(j,1);this.person(GROWN[i%5],{k:'dance',b:[x,D0,z,a],say:'rave',list:['bounce','cheer','dance3','bounce','dance1'],per:13});}
+    this.person('rave3',{k:'dance',b:[q.ring[0],D0,q.ring[1],0],say:'rave',list:low?['dance8','dance5','dance4']:['dance8','dance7','dance5','dance6'],per:22,spin:1,top:'#d9a23a',low:'#2c2a34',hair:'#b0508a'});
+    spots.forEach(([x,z],i)=>this.person(GROWN[(i*3+(i>>2))%5],{k:'dance',b:[x,D0,z,Math.atan2(x+.4,z-10.2)+(h1(i+77)-.5)*1.5],say:'rave',list:[0,1,2,3].map(j=>all[Math.floor(h1(i*5.3+j*1.7)*all.length)]),per:14+h1(i)*9}));
     // 2. компании, которые стоят, болтают и танцуют своим кругом
     const ring=(c,y,r,L,o={})=>{L.forEach((m,i)=>{const a=(i+.5)/L.length*PI*2+(o.a||0),s=snap(c[0]+Math.sin(a)*r,y,c[1]+Math.cos(a)*r,.45);if(!s)return;this.person(m,{k:o.k||'chat',b:[s[0],s[1],s[2],Math.atan2(s[0]-c[0],s[2]-c[1])],c0:c,n:L.length,i,...o.o,...(o.each?o.each(i):{})});});};
     ring([30.9,11.6],0,1.12,low?['teen2','teen1','teen2']:['teen1','teen2','teen1','teen2','kid3'],{k:'dance',o:{list:['bounce','dance2','bounce','dance3','cheer'],per:11}});this.person('teen1',{k:'dance',b:[30.9,0,11.6,0],list:low?['dance8','dance4']:['dance8','dance7','dance4'],per:17,spin:1,t:0});
-    ring([20.3,5.85],0,.62,low?['rave2','rave4']:['rave2','rave4','rave1'],{a:.6});if(!low){ring([3.7,-3.3],0,.60,['rave5','rave1','rave4'],{a:1});ring([-20.7,13.9],0,.58,['rave3','rave2'],{a:.2});ring([9.0,13.4],0,.6,['rave2','rave3','rave5'],{a:2});}
+    ring([20.3,5.85],0,.62,low?['rave2','rave4']:['rave2','rave4','rave1'],{a:.6});if(!low){ring([3.7,-3.3],0,.60,['rave5','rave1','rave4'],{a:1});ring([-20.7,13.9],0,.58,['rave3','rave2'],{a:.2});ring([6.6,4.6],0,.6,['rave2','rave3','rave5'],{a:2});}
     // рисуют и смотрят картины в мастерской
     const E=M.easels&&M.easels[1];if(E){for(const[m,dx,dz,c,o]of[['kid2',-1.35,1.35,'draw',{}],['teen2',.95,1.55,'arms',{}]].slice(0,low?1:2)){const s=snap(E.x+dx,3.8,E.z+dz,.8);if(s)this.person(m,{k:'stand',b:[...s,Math.atan2(s[0]-E.x,s[2]-E.z)],list:[c,'idle',c,c],per:8,...o});}}
     // у гаражей: двое чинят машины вместе с Дизелем и Искрой, ребята смотрят
@@ -96,8 +100,8 @@ export class Extras{
     bay('mech2',21.35,24.0,20.3,24.0,['fix','fix','hips','fix'],{top:'#4a5a62',low:'#3a4a44'});bay('mech1',27.35,25.2,26.4,25.2,['crouch','fix','crouch','arms'],{top:'#8a4a2c',low:'#8a4a2c'});
     if(!low){bay('kid1',16.2,26.0,13.9,25.0,['point','idle','point','jump']);bay('teen1',16.55,25.1,13.9,24.8,['arms','hips','talk','idle']);}
     // 3. гуляют: круговые маршруты с остановками
-    const H=[[-3.6,-4.2],[1.0,-4.6],[3.2,-1.2],[9.2,1.2],[-4.0,1.2],[-8.9,-4.9]],ST=[[14.4,5.6],[19.2,6.4],[25.2,5.2],[31.2,6.6],[32.4,12.0],[26.2,12.2],[20.4,12.4],[17.9,10.9],[14.2,12.3]],G=[[27.6,22.6],[14.6,22.6],[9.6,21.9]],Wd=[[8.8,15.6],[1.2,16.9],[-2.4,15.1]],C4=[[-15.2,4.2],[-21.0,4.4]];
-    const kidOK=p=>p.p.every(([x,y,z])=>{const o=zoneOf(x,y+.3,z);return o!=='w'&&o!=='g'&&o!=='s';}),route=(pts,kid)=>{const V=pts.map(([x,z,w=6,c='idle',lx,lz,y=0])=>{const s=snap(x,y,z,1.3);return s&&{p:s,w,c,l:lx===undefined?null:[lx,lz]};}).filter(Boolean),L=[];let t=0;for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length],p=N.path(a.p,b.p);if(!p||p.len<.5||kid&&!kidOK(p))return null;L.push({a,p});}return L;};
+    const H=[[-3.6,-4.2],[1.0,-4.6],[3.2,-1.2],[9.2,1.2],[-4.0,1.2],[-8.3,-3.4]],ST=[[14.4,5.6],[19.2,6.4],[25.2,5.2],[31.2,6.6],[32.4,12.0],[26.2,12.2],[20.4,12.4],[17.9,10.9],[14.2,12.3]],G=[[27.6,22.6],[14.6,22.6],[9.6,21.9]],Wd=[[8.8,15.6],[1.2,16.9],[-2.4,15.1]],C4=[[-15.2,4.2],[-21.0,4.4]];
+    const kidOK=p=>p.p.every(([x,y,z])=>{const o=zoneOf(x,y+.3,z);return o!=='w'&&o!=='g'&&o!=='s';}),route=(pts,kid)=>{const V=pts.map(([x,z,w=6,c='idle',lx,lz,y=inClub(x,z)?LOW.y:0])=>{const s=snap(x,y,z,1.3);return s&&{p:s,w,c,l:lx===undefined?null:[lx,lz]};}).filter(Boolean),L=[];let t=0;for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length],p=N.path(a.p,b.p);if(!p||p.len<.5||kid&&!kidOK(p))return null;L.push({a,p});}return L;};
     const group=(ms,v,pts,kid,o={})=>{const L=route(pts,kid);if(!L)return;let t=0;for(const s of L){s.t0=t;t+=s.a.w;s.t1=t;t+=s.p.len/v;}const ph=h1(this.P.length*7.7)*t;ms.forEach((m,i)=>this.person(m,{k:'walk',L,len:t,v,ph,i,n:ms.length,side:ms.length>1?[-.30,.32,0][i%3]:0,late:[0,.18,.75][i%3],...o}));this.R=(this.R||0)+1;};
     const f=M.fount,shop=i=>{const s=M.shops[i];return[s.o[0]+(i===4||i>7?-.9:0),s.o[2]+(i<4?1.2:i<8&&i>4?-1.2:0),7,'talk',s.c[0],s.c[2]];};
     // дети и подростки: торговый ряд, фонтан, холл, ангар (не бары и не сцена)
@@ -108,9 +112,9 @@ export class Extras{
     // догонялки вокруг фонтана
     {const r=2.35,pts=[];for(let i=0;i<8;i++){const a=i/8*PI*2;pts.push([f[0]+Math.sin(a)*r,f[2]+Math.cos(a)*r,i===0?4.5:0,i===0?'laugh':'run']);}group(low?['kid2','kid1']:['kid1','kid2','kid3'],2.5,[...pts,...pts.map((p,i)=>i?p:[p[0],p[1],0,'run'])],1,{run:1,side:0,late:undefined});}
     // взрослые: холл, торговый ряд, клуб, коридор, ангар
-    group(['rave1','rave4'],1.15,[[H[0][0],H[0][1],8,'talk'],[9.3,3.0,6,'talk'],shop(2),[G[0][0],G[0][1],9,'hips',25.5,24.6],[9.0,12.0,8,'talk']],0);
-    group(['rave3'],1.3,[[Wd[0][0],Wd[0][1],9,'bounce',4.4,11],[H[3][0],H[3][1],5,'idle'],[C4[0][0],C4[0][1],5,'idle'],[C4[1][0],C4[1][1],7,'idle'],[-4.1,13.9,9,'arms',-7.2,11]],0);
-    if(!low){group(['rave2','rave5'],1.1,[[Wd[2][0],Wd[2][1],10,'cheer',-7.2,11],shop(8),[ST[5][0],ST[5][1],7,'laugh'],[H[1][0],H[1][1],8,'talk']],0);group(['rave4'],1.25,[[G[1][0],G[1][1],11,'hips',13.5,24.6],[G[2][0],G[2][1],6,'arms',7.5,24.6],shop(6),[-10.2,3.9,6,'idle']],0);group(['rave1','rave2','rave3'],1.05,[[ST[7][0],ST[7][1],9,'talk',16,9],[H[2][0],H[2][1],6,'laugh'],[10.4,11.2,8,'talk']],0);}
+    group(['rave1','rave4'],1.15,[[H[0][0],H[0][1],8,'talk'],[9.3,3.0,6,'talk'],shop(2),[G[0][0],G[0][1],9,'hips',25.5,24.6],[9.6,9.7,8,'talk']],0);
+    group(['rave3'],1.3,[[Wd[0][0],Wd[0][1],9,'bounce',4.4,11],[H[3][0],H[3][1],5,'idle'],[C4[0][0],C4[0][1],5,'idle'],[C4[1][0],C4[1][1],7,'idle'],[-4.3,14.3,9,'arms',-7.2,12]],0);
+    if(!low){group(['rave2','rave5'],1.1,[[Wd[2][0],Wd[2][1],10,'cheer',-7.2,11],shop(8),[ST[5][0],ST[5][1],7,'laugh'],[H[1][0],H[1][1],8,'talk']],0);group(['rave4'],1.25,[[G[1][0],G[1][1],11,'hips',13.5,24.6],[G[2][0],G[2][1],6,'arms',7.5,24.6],shop(6),[-10.2,3.9,6,'idle']],0);group(['rave1','rave2','rave3'],1.05,[[ST[7][0],ST[7][1],9,'talk',16,9],[H[2][0],H[2][1],6,'laugh'],[8.1,11.7,8,'talk']],0);}
     for(const p of this.P){p.li={d:v3(0,1,0),c:new THREE.Color(1,1,1),rd:v3(0,.5,-1),rc:new THREE.Color(.5,.3,.8),a:1,on:0};if(p.k!=='walk'&&p.b){p.x=p.b[0];p.y=p.b[1];p.z=p.b[2];p.yaw=p.b[3];}}}
   go(p,c,u=0){if(p.c===c)return;p.o=p.c;p.ou=p.u;p.mix=1;p.c=c;p.u=u;}
   // одна фраза за раз; кто говорит, тот остановился и смотрит на игрока
@@ -123,8 +127,8 @@ export class Extras{
     p.q=null;along(s.p,(x-s.t1)*p.v,o);const sd=p.side||0;p.tx=o[0]+Math.cos(o[3])*sd;p.tz=o[2]-Math.sin(o[3])*sd;p.ty=o[1];if(sd&&(p.n&1023)!==-1&&!this.crowd.nav.at(Math.round((p.tx-this.crowd.nav.x0)/.32),Math.round((p.tz-this.crowd.nav.z0)/.32),p.ty)){p.tx=o[0];p.tz=o[2];}p.ya=o[3];this.go(p,p.run?'run':'walk',p.u);p.u+=p.v*dt/(p.cast.D[p.c]*p.cast.leg*p.sc);p.st=0;}
   update(dt,t,vis,cam,me,PV,cb){const now=performance.now();this.T.value=t;
     if(this.J.length){const j=this.J[0];while(performance.now()-now<(this.ctx.dev&&this.ctx.dev.fast?40:2.2)){const r=j.g.next();if(r.done){this.J.shift();const c=new Cast(j.n,r.value,this.low,this.w,this.T),n=PERS[j.n];c.D={walk:CYC[n.walk],run:CYC[n.run]};this.C.set(j.n,c);break;}}}
-    if(!this.P.length){if(this.crowd.nav.ready&&this.C.size){this.plan();}this.dance.update(dt,t,cb,vis([1,1,3]));return;}
-    const T=this.crowd.now(),low=this.low,fk=FINE.k||1,far=(low?20:36)*Math.max(.6,fk),k1=low?0:2.4*fk,k2=(low?3.2:7.5)*fk,cp=cam.position;this.dance.update(dt,t,cb,vis([1,1,3])||vis([1,1,7.4]));this.fr.setFromProjectionMatrix(PV);let sn=0,lk=0;const W=me&&me.w,talk=this.sayer;
+    if(!this.P.length){if(this.crowd.nav.ready&&this.C.size){this.plan();}this.dance.update(dt,t,cb,vis([0,0,10]));return;}
+    const T=this.crowd.now(),low=this.low,fk=FINE.k||1,far=(low?20:36)*Math.max(.6,fk),k1=low?0:2.4*fk,k2=(low?3.2:7.5)*fk,cp=cam.position;this.dance.update(dt,t,cb,vis([0,0,10])||vis([0,0,7.5]));this.fr.setFromProjectionMatrix(PV);let sn=0,lk=0;const W=me&&me.w,talk=this.sayer;
     this.P.forEach((p,i)=>{const c=p.cast||(p.cast=this.C.get(p.m));if(!c)return;const say=p.say&&typeof p.say==='object'&&t<p.say.till;
       // далёких и невидимых считаем редко: им нужно только место
       const d0=Math.hypot(p.x-cp.x,p.z-cp.z);if(p.seen===0&&(i+this.rr)%8&&p.sk<1){p.sk+=dt;return;}const d=dt+(p.seen===0?p.sk||0:0);p.sk=0;

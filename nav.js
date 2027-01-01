@@ -1,5 +1,5 @@
 // Где можно пройти: сетка по полу всех помещений и путь по ней. Не зависит от three.js, поэтому проверяется в Node.
-import {Walker} from './walk.js';
+import {Walker} from './walk.js';import {LOW} from './zones.js';
 const S=.32,NX=512,H=4; // шаг сетки, ширина ключа, этажей в одной клетке
 export class Nav{
   // seed: точки, откуда растёт сетка; ban(x,y,z): куда жителям нельзя; box: границы
@@ -10,7 +10,7 @@ export class Nav{
     this.all=this.w.C;this.q=[];for(const p of seed){const n=this.add(p[0],p[1],p[2]);if(n)this.q.push(n);}}
   near(x,z){return this.hash.get(Math.floor(x/2)*1000+Math.floor(z/2))||[];}
   free(x,y,z,R=.21){for(const b of this.near(x,z)){if(b.y1<=y+.36||b.y0>=y+1.75)continue;const dx=x-b.x,dz=z-b.z,u=dx*b.c+dz*b.s,v=-dx*b.s+dz*b.c,du=Math.max(0,Math.abs(u)-b.hx),dv=Math.max(0,Math.abs(v)-b.hz);if(du*du+dv*dv<R*R)return false;}return true;}
-  add(x,y,z){const i=Math.round((x-this.x0)/S),j=Math.round((z-this.z0)/S);if(i<0||j<0||i>=this.nx||j>=this.nz)return null;const cx=this.x0+i*S,cz=this.z0+j*S;this.w.C=this.near(cx,cz);const g=this.w.floor(cx,cz,y);this.w.C=this.all;if(g<-.1||Math.abs(g-y)>.27)return null;
+  add(x,y,z){const i=Math.round((x-this.x0)/S),j=Math.round((z-this.z0)/S);if(i<0||j<0||i>=this.nx||j>=this.nz)return null;const cx=this.x0+i*S,cz=this.z0+j*S;this.w.C=this.near(cx,cz);const g=this.w.floor(cx,cz,y);this.w.C=this.all;if(g<LOW.y-.1||Math.abs(g-y)>.27)return null;
     const k=i+j*NX;let a=this.cell.get(k);if(a)for(const n of a)if(Math.abs(n.y-g)<.5)return n.v||!n.ok?null:n;const wide=this.free(cx,g,cz),ok=(wide||this.free(cx,g,cz,.08))&&!this.w.under(cx,cz,g)&&!this.ban(cx,g,cz),n={i,j,x:cx,y:g,z:cz,v:0,ok,t:wide?0:5,w:0,id:this.N.length};if(!a)this.cell.set(k,a=[]);if(a.length<H)a.push(n);this.N.push(n);return ok?n:null;}
   at(i,j,y){const a=this.cell.get(i+j*NX);if(a)for(const n of a)if(n.ok&&Math.abs(n.y-y)<.5)return n;return null;}
   // растит сетку не дольше ms за раз; true, когда готова
