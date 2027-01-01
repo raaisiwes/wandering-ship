@@ -45,7 +45,7 @@ export const DO={
   gun:()=>t=>{const u=t%3.2,r=u<.16?Math.sin(u/.16*PI)*.05:0;return{d:{k:'blaster',off:1},a:{k:'use',lean:.10,tw:.18,hp:.02,feet:{L:[.13,0,.16,.2],R:[-.14,0,-.16,-.6]},R:{p:[-.10,1.36+r*.4,.34-r],t:[0,1,.05],f:[.12,0,1],tool:'hold',grip:'trig'},L:{p:[.0,1.34+r*.3,.52-r],n:[-.6,.5,-.4],f:[-.4,.1,.9],grip:'wrap'}}};}
 };
 export class Crowd{
-  constructor(ctx,K,X){Object.assign(this,{ctx,K,X,L:[],puffs:null,t:0,off:0});const w=ctx.world,M=K.marks,cab=(x,y,z)=>y>3.4&&x<-12.3&&z<-3.0||z>19.9&&(x<1.5||z>27.6||x>34.4)||x<-23&&Math.abs(x-M.ring.x)<3.1&&Math.abs(z-M.ring.z)<3.1;
+  constructor(ctx,K,X){Object.assign(this,{ctx,K,X,L:[],puffs:null,t:0,off:0});const w=ctx.world,M=K.marks,cab=(x,y,z)=>y>3.4&&x<-12.3&&x>-19.5&&z<-3.0||z>19.9&&(x<1.5||z>27.6||x>34.4)||x<-23&&Math.abs(x-M.ring.x)<3.1&&Math.abs(z-M.ring.z)<3.1;
     this.nav=new Nav(K,[[-1,0,3.2]],cab,[-34.4,39.4,-20.6,28]);this.cast(M);
     const n=ctx.low?30:64,g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);this.pa=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);this.pb=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);g.setAttribute('a',this.pa);g.setAttribute('b',this.pb);g.instanceCount=n;this.n=n;this.i=0;for(let i=0;i<n;i++)this.pb.array[i*4+3]=-99;
     // дым: мягкие клубы, рвутся и тают
