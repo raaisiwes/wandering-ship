@@ -337,7 +337,7 @@ const V3=new THREE.Vector3(),E1=new THREE.Euler(),Q1=new THREE.Quaternion(),V1=n
 
 let last=0,T0=0,stepAt=0,mute=false;
 // присел к кошке: подходит ближе, опускается и смотрит на неё
-function squat(dt,t){const on=me.on&&me.pet>t&&cat&&me.sit===null&&pair.slot===null&&!P.mode;me.duck=(me.duck||0)+((on?me.duckTo:combat&&combat.on&&combat.dn?.80:0)-(me.duck||0))*(1-Math.exp(-dt*6));if(me.duck<.002)me.duck=0;if(!on){me.pour=0;return;}
+function squat(dt,t){const on=me.on&&me.pet>t&&cat&&me.sit===null&&pair.slot===null&&!P.mode;me.duck=(me.duck||0)+((on?me.duckTo:combat&&combat.on?combat.dn?.80:combat.mv.duck:0)-(me.duck||0))*(1-Math.exp(-dt*(combat&&combat.on&&!combat.dn?15:6)));if(me.duck<.002)me.duck=0;if(!on){me.pour=0;return;}
   const w=me.w,q=me.pour?K.marks.catbowl:cat.p,dx=q[0]-w.x,dz=q[2]-w.z,d=Math.hypot(dx,dz)||1,go=d-(q[1]-w.y>.3?.66:.50);if(Math.abs(go)>.05){const s=Math.max(-1,Math.min(1,go*2.4));w.step(dt,dx/d*s,dz/d*s,false,false);}else w.vx=w.vz=0;
   const a=1-Math.exp(-dt*4);me.yaw+=wrap(Math.atan2(-dx,-dz)-me.yaw)*a;me.pitch+=(Math.atan2(q[1]+.17-(w.y+me.eye-me.duck),Math.max(.25,d-.2))-me.pitch)*a;}
 function move(dt){
@@ -345,7 +345,7 @@ function move(dt){
   if(joy){const l=Math.hypot(joy.dx,joy.dy);if(l>.14){x+=joy.dx;z-=joy.dy;}run=l>.96;}const l=Math.hypot(x,z);if(l>1){x/=l;z/=l;}
   if(P.mode||me.pet>ctx.now||tele&&tele.busy||combat.busy||combat.on&&(combat.dn||combat.held||combat.hud.menu)){jumpQ=false;if(combat.on&&combat.dn&&!combat.held)me.w.step(dt,0,0,false,false);return;}if(combat.on)run=combat.gait(run,l);if(pair.st||pair.slot!==null){hold2=l>.4||jumpQ?hold2+dt+(jumpQ?1:0):0;jumpQ=false;if(hold2>.4){hold2=0;pair.slot!==null?getUp():pair.stop();me.cut=true;}return;}
   if(me.sit!==null){if(l>.4||jumpQ)stand();jumpQ=false;return;}
-  if(tipsy.on&&l>.1&&!combat.on){const[a,k]=tipsy.drift(),ca=Math.cos(a)*k,sa=Math.sin(a)*k,x0=x;x=x0*ca+z*sa;z=z*ca-x0*sa;}const c=Math.cos(me.yaw),s=Math.sin(me.yaw),w=me.w;w.step(dt,x*c-z*s,-x*s-z*c,run,jumpQ);jumpQ=false;for(const p of crowd.L)if(!p.s&&p.q&&!p.up&&Math.abs(w.y-p.p[1])<1){const dx=w.x-p.p[0],dz=w.z-p.p[2],d=Math.hypot(dx,dz);if(d<.5&&d>.001){w.x+=dx/d*(.5-d);w.z+=dz/d*(.5-d);}}
+  if(tipsy.on&&l>.1&&!combat.on){const[a,k]=tipsy.drift(),ca=Math.cos(a)*k,sa=Math.sin(a)*k,x0=x;x=x0*ca+z*sa;z=z*ca-x0*sa;}const c=Math.cos(me.yaw),s=Math.sin(me.yaw),w=me.w;if(combat.on){combat.mv.step(dt,x*c-z*s,-x*s-z*c,jumpQ);jumpQ=false;}w.step(dt,x*c-z*s,-x*s-z*c,run,jumpQ);jumpQ=false;for(const p of crowd.L)if(!p.s&&p.q&&!p.up&&Math.abs(w.y-p.p[1])<1){const dx=w.x-p.p[0],dz=w.z-p.p[2],d=Math.hypot(dx,dz);if(d<.5&&d>.001){w.x+=dx/d*(.5-d);w.z+=dz/d*(.5-d);}}
   const gr=!away&&(w.climb||w.y>.12||(w.y>-.05&&w.x<8.35&&w.z>3&&w.z<5.4));me.gr=gr;me.run=run&&l>.3;if(w.landed>1.5)Snd.stepSound(gr,1.6);
 }
 const view={x:-19,y:1.6,z:4.2},O=new THREE.Vector3(),D=new THREE.Vector3();

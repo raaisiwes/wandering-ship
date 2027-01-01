@@ -143,6 +143,13 @@ FX.g2=(t,o,v)=>{thud(t,.62*v,420,.6,.20,o);thud(t,.34*v,2100,.7,.09,o);beep(t,17
 FX.g3=(t,o,v)=>{beep(t,1900,210,.16*v,.26,'sawtooth',filt('lowpass',3600,1.6,o));beep(t,940,120,.14*v,.34,'triangle',o);thud(t,.40*v,3000,.6,.10,o);};
 FX.g4=(t,o,v)=>{beep(t,190,520,.24*v,.11,'sine',o);thud(t,.30*v,600,.8,.10,o);beep(t+.05,880,1320,.05*v,.10,'triangle',o);};
 FX.reload=(t,o,v)=>{thud(t,.16*v,1500,2.6,.05,o);thud(t+.16,.10*v,700,2,.06,o);};FX.loaded=(t,o,v)=>{thud(t,.22*v,1900,2.4,.045,o);beep(t+.03,700,900,.05*v,.06,'triangle',o);};FX.dry=(t,o,v)=>{thud(t,.12*v,2600,3,.03,o);};
+// движения в бою: двойной прыжок, кувырок, рывок, замах, кулак, удар о землю
+FX.hop2=(t,o,v)=>{beep(t,260,620,.10*v,.13,'sine',o);thud(t,.20*v,900,.6,.12,o);};
+FX.roll=(t,o,v)=>{thud(t,.20*v,620,.7,.22,o);thud(t+.16,.24*v,240,.7,.14,o);thud(t+.30,.12*v,900,.9,.10,o);};
+FX.dash=(t,o,v)=>{thud(t,.34*v,1700,.45,.20,o);beep(t,900,210,.06*v,.20,'sawtooth',filt('lowpass',1500,1,o));};
+FX.swing=(t,o,v)=>{thud(t+.02,.20*v,1250,.55,.13,o);};
+FX.fist=(t,o,v)=>{thud(t,.62*v,210,.7,.16,o);thud(t,.30*v,1500,.8,.06,o);beep(t,150,60,.22*v,.12,'sine',o);beep(t+.01,1700,1500,.05*v,.10,'triangle',o);};
+FX.pound=(t,o,v)=>{thud(t,.95*v,120,.6,.48,o);beep(t,92,30,.46*v,.46,'sine',o);thud(t,.34*v,800,.5,.24,o);for(let i=0;i<6;i++)thud(t+.10+i*.06+Math.random()*.05,.06*v,1000+Math.random()*2200,2,.05,o);};
 FX.pew=(t,o,v)=>{beep(t,760,250,.12*v,.16,'triangle',o);thud(t,.08*v,1800,1.2,.06,o);};FX.lob=(t,o,v)=>{thud(t,.34*v,260,.8,.16,o);beep(t,240,420,.10*v,.22,'sine',o);};
 FX.bang=(t,o,v)=>{thud(t,.85*v,170,.6,.55,o);thud(t,.42*v,900,.5,.28,o);beep(t,120,34,.34*v,.42,'sine',o);for(let i=0;i<4;i++)thud(t+.12+i*.07+Math.random()*.04,.07*v,1600+Math.random()*1800,2.5,.05,o);};
 FX.wreck=(t,o,v)=>{thud(t,.44*v,360,.7,.20,o);for(let i=0;i<7;i++){const f=1100+Math.random()*2400;beep(t+.02+i*.045+Math.random()*.03,f,f*.94,.055*v,.13,'triangle',o);}beep(t,620,110,.10*v,.30,'square',filt('lowpass',1500,1,o));};

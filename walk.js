@@ -34,7 +34,7 @@ export class Walker{
         if(this.y<=.02&&mx<=.1&&this.climb){this.climb=false;}
         else{this.climb=true;this.vy=0;this.ground=false;this.vx=this.vz=0;const o=this.y;this.y=Math.max(0,Math.min(L.y+.02,this.y+Math.max(-1,Math.min(1,mx*1.3))*1.9*dt));this.x+=(L.x-.34-this.x)*Math.min(1,dt*10);this.z+=(L.z-this.z)*Math.min(1,dt*6);this.dist+=Math.abs(this.y-o)*1.4;return;}
       }else if(this.climb)this.climb=false;}
-    const a=Math.min(1,dt*(this.ground?12:3));this.vx+=(mx*sp-this.vx)*a;this.vz+=(mz*sp-this.vz)*a;
+    const a=Math.min(1,dt*(this.ground?12:this.airk||3));if(this.drive){this.vx=this.drive[0];this.vz=this.drive[1];}else{this.vx+=(mx*sp-this.vx)*a;this.vz+=(mz*sp-this.vz)*a;} // drive: рывок, кувырок или подкат в бою ведёт сам (moves.js)
     if(jump&&this.ground){this.vy=3.5*(this.light?1.05:1);this.ground=false;this.jumped=1;}
     const ox=this.x,oz=this.z;let nx=ox+this.vx*dt,nz=oz+this.vz*dt;
     if(this.under(nx,nz,this.y)&&!this.under(ox,oz,this.y)){if(!this.under(nx,oz,this.y))nz=oz;else if(!this.under(ox,nz,this.y))nx=ox;else{nx=ox;nz=oz;}}

@@ -87,7 +87,7 @@ export class Foes{
   shadow(x,z,r,y=.012){if(this.sk>=this.sh.instanceMatrix.count)return;M2.makeScale(r*2.6,1,r*2.6).setPosition(x,y+this.sk*.0006,z);this.sh.setMatrixAt(this.sk++,M2);}
   // нарисовать робота e: k вид, x y z место, a куда лицом, sp скорость, s состояние, st сколько в нём, f вспышка, ph путь
   draw(e,t){const K=kind(e.k),F=[Math.max(0,e.f||0),e.s===2?Math.min(1,e.st*2.2)*(.6+.4*Math.sin(t*26)):0,e.g?.85:0],w=e.wob||0,z=(e.big||1)*(K.boss?1:.97+.06*hash(e.i)),R=this.R||(this.R=new THREE.Matrix4()),ph=e.ph||0,sp=Math.min(1,(e.sp||0)/K.sp),bob=Math.sin(ph*2);let y=0,rx=0,rz=0;
-    if(e.s===0){y=0;}if(e.f>0){rx=-.18*e.f;rz=(hash(e.i+Math.floor(t*20))-.5)*.2*e.f;}
+    if(e.s===0){y=0;}if(e.s===4&&!K.boss){rx=-.30+.10*Math.sin(t*11+e.i);rz=.26*Math.sin(t*8.3+e.i*2);}if(e.f>0){rx=-.18*e.f;rz=(hash(e.i+Math.floor(t*20))-.5)*.2*e.f;}
     M.compose(P.set(e.x,e.y+y,e.z),Q.setFromEuler(E.set(rx,e.a,rz,'YXZ')),S.setScalar(z));R.copy(M);const b=(p,...a)=>this.put(p,R,...a);void w;
     if(e.k===0){const at=e.s===3?Math.sin(Math.min(1,e.st*4)*PI)*.35:e.s===2?-.12:0,h=K.h+.05*Math.abs(bob)*sp;b('s_body',0,h,at,.16*sp+at*.5,0,.13*bob*sp,F);b('s_drill',0,h-.13,.27+at,0,0,t*(e.s===2||e.s===3?40:12)+e.i,F);for(const s of[-1,1]){const q=Math.sin(ph*2+(s>0?PI:0))*sp;b('s_foot',s*.13,.27+Math.max(0,Math.cos(ph*2+(s>0?PI:0)))*.10*sp,q*.16,q*.6,0,0,F);}}
     else if(e.k===1){const l=(e.sp||0)*.07;b('j_body',0,.95+.012*Math.sin(t*5+e.i),0,l,0,.05*Math.sin(t*1.7+e.i),F);b('j_wheel',0,.265,0,ph*3.4,0,0,F);const kick=e.s===3?Math.max(0,1-e.st*5)*.14:0;b('j_gun',.44,1.02,.02-kick,e.ap||0,0,0,F);}
