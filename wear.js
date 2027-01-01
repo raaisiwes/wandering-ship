@@ -44,11 +44,11 @@ export const WEAR=[
 export const SLOT=['Голова','Лицо','Шея','Спина','Куртка','Штаны','Обувь'];
 WEAR.forEach((w,i)=>{w.i=i+1;});export const wearOk=o=>Array.isArray(o)&&o.length===7?o.map((v,s)=>{const w=WEAR[(v|0)-1];return w&&w.s===s?w.i:0;}):null;
 export const faceAt=h=>HD[h.name]||DF;
-const HD={hero:{t:.152,r:.114,ey:.040,ez:.106},guy:{t:.190,r:.130,ey:.056,ez:.124}},DF={t:.165,r:.120,ey:.046,ez:.112};
+const HD={hero:{t:.152,r:.114,ey:.040,ez:.106},guy:{t:.1805,r:.1235,ey:.053,ez:.118,fr:.042,bk:.024}},DF={t:.165,r:.120,ey:.046,ez:.112};
 // одеть фигуру: o — семь чисел, fp — вид из своих глаз (голова и шея прячутся)
 export class Dress{
   constructor(h){this.h=h;this.k='';this.g=[];this.d=HD[h.name]||DF;}
   set(o,fp){const k=(o?o.join():'')+(fp?'f':'');if(k===this.k)return;this.k=k;for(const g of this.g){g.parent&&g.parent.remove(g);g.traverse(m=>m.geometry&&m.geometry.dispose());}this.g=[];const h=this.h,B=h.B,D=this.d;for(let s=0;s<3;s++){const w=o&&WEAR[o[4+s]-1],t=h.tint[s];if(w){const c=new THREE.Color(w.c);t.set(c.r,c.g,c.b,s===1?13:17);}else t.set(0,0,0,0);}if(!o)return;
-    for(let s=0;s<4;s++){const w=WEAR[o[s]-1];if(!w||fp&&s<3)continue;const g=new THREE.Group();w.b(g);if(s===0){const k=D.r/.115;g.scale.setScalar(k);g.position.set(0,D.t-.155*k,.002);B.head.add(g);}else if(s===1){g.position.set(0,D.ey,D.ez);g.scale.setScalar(D.r/.118);B.head.add(g);}else{const n=B.neck.at,c=B.chest.at,k=B.neck.at.y/1.45;g.position.set(0,n.y-c.y-.012,n.z-c.z);g.scale.setScalar(k);B.chest.add(g);}g.traverse(m=>{m.frustumCulled=false;});this.g.push(g);}}
+    for(let s=0;s<4;s++){const w=WEAR[o[s]-1];if(!w||fp&&s<3)continue;const g=new THREE.Group();w.b(g);if(s===0){const k=D.r/.115;g.scale.setScalar(k);g.position.set(0,D.t-.155*k,.002);B.head.add(g);}else if(s===1){g.position.set(0,D.ey,D.ez);g.scale.setScalar(D.r/.118);B.head.add(g);}else{const n=B.neck.at,c=B.chest.at,k=B.neck.at.y/1.45;g.position.set(0,n.y-c.y-.012,n.z-c.z+(s===2?D.fr||0:-(D.bk||0)));g.scale.setScalar(k);B.chest.add(g);}g.traverse(m=>{m.frustumCulled=false;});this.g.push(g);}}
   update(t,sp){for(const g of this.g)g.userData.up&&g.userData.up(t,sp);}
 }
