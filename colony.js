@@ -1,6 +1,6 @@
 // Планета «Синька»: кратер с синей пылью и база «Выдох» с маленьким баром. Отдельный мир в стороне от корабля (ноль базы в x=420).
 // Работает и в Node: тот же код отдаёт геометрию в Blender (tools/export.mjs … colony). Живое (небо, двери, маски, зверьки) в planet.js.
-import {kit,chain,T,RX,RY,RZ} from './kit.js';import {C,panelsOf,wall} from './panels.js';import {neon} from './neon.js';import {telepad} from './telepad.js';import {robot} from './casino-map.js';
+import {kit,chain,T,RX,RY,RZ} from './kit.js';import {C,panelsOf,wall} from './panels.js';import {neon} from './neon.js';import {telepad} from './telepad.js';
 const PI=Math.PI,H=PI/2,range=(n,f)=>{for(let i=0;i<n;i++)f(i);};
 export const OX=420,BASE={x0:-7,x1:7,z:4.6,h:4,vx:9.6,vz:1.25,vh:2.75,dx:9.47},BARAT=[OX+2.2,0,-6.3],LOOK=[31,-15];
 // откуда светит большая планета с кольцами: и для расчёта света, и для неба
@@ -166,5 +166,4 @@ K.group('ymill',()=>{lathe('hull',[[0,-.1],[.17,-.1],[.19,.06],[.1,.2],[0,.24]],
 K.group('ybeacon',()=>{lathe('glow',[[.05,0],[.06,.05],[.04,.11],[0,.13]],10,{c:'#ff4a3a',a:.6});});
 // «Странствующий борт» на орбите: виден маленьким, но узнаётся по силуэту
 K.group('yship',()=>{lathe('hull',[[0,-2.6],[.42,-2.3],[.62,-1.2],[.66,.6],[.5,1.7],[.22,2.3],[0,2.4]],8,{c:C.org,a:.5});for(const s of[-1,1]){boxAt('hull',s*.95,-.1,-.2,[.9,.16,1.8],{c:C.teal,a:.5,b:.03});at(chain(T(s*1.35,-1.4,-.1)),()=>lathe('hull',[[0,-.6],[.24,-.5],[.26,.6],[.16,.9],[0,.95]],8,{c:C.cream,a:.5}));at(chain(T(s*1.35,-2.0,-.1)),()=>lathe('glow',[[0,-.28],[.18,0],[.16,.04]],8,{c:'#8ae0ff',a:.8}));}boxAt('hull',0,.5,.75,[.55,1.1,.45],{c:C.cream,a:.45,b:.05});range(3,i=>boxAt('glow',0,.2+i*.3,.98,[.4,.12,.02],{c:'#ffd9a0',a:.7,b:0}));});
-robot(K,'ry_',{a:'#2f6fa8',b:'#7a3a6a',trim:'#d8a03a',eye:'#7af0ff'});
 return K;}

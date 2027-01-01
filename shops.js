@@ -1,5 +1,5 @@
-// Торговый ряд: десять роботов-продавцов, покупки за болты, подарки второму игроку, примерка, вещи для каюты и шкаф.
-import * as THREE from 'three';import {P,pub,el,btn,earn,say} from './play.js';import {Robot,DRINKS} from './robots.js';import {WEAR,SLOT,wearOk} from './wear.js';import {SELLER} from './home-map.js';import {prop} from './props.js';
+// Торговый ряд: десять разных продавцов, покупки за болты, подарки второму игроку, примерка, вещи для каюты и шкаф.
+import * as THREE from 'three';import {P,pub,el,btn,earn,say} from './play.js';import {Man,DRINKS} from './bar.js';import {WEAR,SLOT,wearOk} from './wear.js';import {prop} from './props.js';
 const PI=Math.PI,V=new THREE.Vector3(),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,pick=a=>a[Math.floor(Math.random()*a.length)];
 // еда, игрушки и цветы в руку: продолжают список напитков бара, поэтому второй игрок видит их так же
 const HOLD0=DRINKS.length,HOLD=[
@@ -39,11 +39,21 @@ export class Home{
     if(this.g.robot)this.g.robot.rotation.z=.05*Math.sin(t*2.2)*(t%9<3?1:0);if(this.g.moon)this.g.moon.rotation.y=t*.05;}
 }
 // ───────── продавец ─────────
-class Seller extends Robot{
-  constructor(ctx,i,q){super(ctx,'v'+i+'_',{arms:[[-.27,1.0,.02],[.27,1.0,.02]],eye:SELLER[i][2]});this.q=q;this.i=i;const k=q.k;this.g.position.set(k[0],0,k[2]);this.yaw=this.g.rotation.y=k[3];this.wave=0;this.tk={id:'s_'+q.id,p:[k[0],0,k[2]],r:2.7,h:-.12};ctx.talkers.push(this.tk);}
-  update(dt,vis,t){this.g.visible=vis;if(!vis)return;const C=this.ctx,tk=C.talkOf(),[a,b]=this.arms,me=C.cam.position,d=Math.hypot(me.x-this.g.position.x,me.z-this.g.position.z);if(tk&&tk.l===this.tk&&t<tk.till-.6)this.talk=t+.12;if(d<4&&!this.hi){this.hi=true;this.wave=t+1.8;C.Snd.fx('robo',[this.g.position.x,1.4,this.g.position.z],.5);}if(d>7)this.hi=false;
-    const s=Math.sin(t*1.6+this.i);if(t<this.wave)b.g.set(.42,1.42+.02,.14+.10*Math.sin(t*12));else if(t<(this.giv||0))b.g.set(.10,1.08,.52);else b.g.set(.26,.98+.012*s,.34);if((t+this.i*3)%14<4&&t>(this.giv||0))a.g.set(-.18+.14*Math.sin(t*4.2),1.0,.42+.05*Math.cos(t*4.2));else a.g.set(-.26,.98-.012*s,.34);
-    this.solve(dt);if(d<6)this.gaze(dt,me);else this.gaze(dt,V.copy(this.g.position).add({x:Math.sin(this.yaw+.5*Math.sin(t*.3+this.i))*3,y:1.4,z:Math.cos(this.yaw+.5*Math.sin(t*.3+this.i))*3}));this.mood=t<(this.giv||0)+2||t<this.wave?'happy':'ok';this.head.position.y=1.27+.012*Math.sin(t*2.1+this.i);this.face(t);}
+// кто за каким прилавком и что любит держать в руке
+const WHOS={food:['seld','burger'],bake:['sela','donut'],wear:['selb'],shoe:['sele'],toys:['selc','plush','#d8c8d8,#ffffff,bunny'],art:['self','pbrush'],tech:['selg','wrench'],green:['selh','flowers'],star:['seli'],pets:['selj','plush','#c97a3a,#f0dcc0,bear']};
+export const SELLERS=Object.values(WHOS).map(q=>q[0]);
+class Seller extends Man{
+  constructor(ctx,i,q){const w=WHOS[q.id];super(ctx,w[0]);this.ct=q.id==='bake'?1.03:q.id==='star'?1.06:.97;this.q=q;this.i=i;this.it=w[1]&&{k:w[1],c:w[2],h:'L',off:1};const k=q.k;ctx.world.add(this.g);{const z=q.id==='bake'?.16:q.id==='food'?.10:0;this.g.position.set(k[0]+Math.sin(k[3])*z,q.id==='bake'?.25:0,k[2]+Math.cos(k[3])*z);}/* хозяйка «Пышки» стоит на ящике: витрина высокая */this.g.rotation.y=k[3];this.wave=0;this.tk={id:'s_'+q.id,p:[k[0],0,k[2]],r:2.7,h:1.55};ctx.talkers.push(this.tk);}
+  update(dt,vis,t){const up=this.ready(vis);this.show(vis);if(!vis)return;const C=this.ctx,G=this.g.position,me=C.cam.position,d=Math.hypot(me.x-G.x,me.z-G.z),tk=this.tk,sp=tk.say&&t<tk.say.till?tk.say:tk.say=null;if(d<4&&!this.hi){this.hi=true;this.wave=t+1.8;C.Snd.fx('hop',[G.x,1.4,G.z],.35);}if(d>7)this.hi=false;if(!up)return;
+    const hy=this.hy,ct=this.ct,fl=(s,a,b)=>({p:[s*a,ct,b],n:[0,-1,.05],f:[-s*.25,0,1],tool:'palm',grip:'flat'}),s=Math.sin(t*1.3+this.i),u=t*.8+this.i*4.3,k=(Math.floor(u/10)*3+this.i)%4,q=u%10;let a,it=null,at=d<6?me.toArray():[G.x+3*Math.sin(this.g.rotation.y+.5*Math.sin(t*.3+this.i)),1.4,G.z+3*Math.cos(this.g.rotation.y+.5*Math.sin(t*.3+this.i))],w=t<this.wave?1:0;
+    if(t<(this.giv||0))a={k:'use',R:{p:[-.10,ct+.14,.50],n:[.2,.9,-.1],f:[0,.15,1],tool:'palm',grip:'flat'},L:fl(1,.24,.46),lean:.16,hp:-.05};
+    else if(w)a={k:'use',L:fl(1,.24,.46),lean:.05};
+    else if(sp)a={k:'use',R:{p:[-.24-.05*s,hy-.44+.03*Math.sin(t*3),.33],n:[.25,.55,-.3],f:[-.1,.35,1],tool:'palm',grip:'flat'},L:fl(1,.24,.46),lean:.06,hp:.03*Math.sin(t*2.6)};
+    else if(k===0&&this.it){it=this.it;a={k:'use',L:{p:[.11,hy-.36,.33],t:[.05,1,0],tool:'hold'},R:{p:[-.22,ct,.46],n:[0,-1,0],f:[.25,0,1],tool:'palm',grip:'flat'},hp:q<6?.16:0};if(q<6)at=null;}
+    else if(k===1){const e=t*2.2;a={k:'use',R:{p:[-.10+.16*Math.sin(e),ct,.48+.05*Math.cos(e)],n:[0,-1,0],f:[.15,0,1],tool:'palm',grip:'flat'},L:fl(1,.25,.46),lean:.14,hp:.14};if(q<5)at=null;}
+    else if(k===2)a={k:this.i%2?'hips':'arms'};
+    else a={k:'use',R:fl(-1,.25,.47),L:fl(1,.25,.47),lean:.13+.01*s,hp:-.06};
+    this.draw(dt,t,{a,w,at:at||undefined,d:it||undefined,tk:sp?sp.lv?sp.lv():.34+.4*Math.sin(t*17):0});}
 }
 // ───────── прилавок: список товаров, примерка ─────────
 // где стоит покупатель, когда примеряет: [x,z] от фасада магазина; лицом к выходу, за спиной полки

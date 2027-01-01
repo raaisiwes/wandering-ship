@@ -1,4 +1,4 @@
-// Зал «Чёрная дыра»: пять машин, рулетка с роботом-крупье, общий джекпот с монетами из воронки. Деньги местные, правила в casino-math.js.
+// Зал «Чёрная дыра»: пять машин, рулетка с крупье, общий джекпот с монетами из воронки. Деньги местные, правила в casino-math.js.
 import * as THREE from 'three';import {SAFE,U} from './look.js';import {P,pub,say,el,btn,earn,at,nameOf} from './play.js';import * as C from './casino-math.js';import {Drums,mod} from './drums.js';
 const F='Rus,Rubik,"Trebuchet MS",sans-serif',FD='Dirt,Rus,"Trebuchet MS",sans-serif',TAU=Math.PI*2,cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=cl(x);return 1-(1-x)**3;},V=new THREE.Vector3(),V2=new THREE.Vector3(),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S1=new THREE.Vector3();
 const txt=(g,s,x,y,z,c='#fff',al='center',w=700)=>{g.font=`${w} ${z}px ${F}`;g.textAlign=al;g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(3,z*.17);g.strokeStyle='#120c16';g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y);};

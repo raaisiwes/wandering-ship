@@ -1,7 +1,7 @@
 // Смысл игры: бар это лобби, главное на арене. Вдвоём отбиваемся от роботов, победили босса: корабль летит к следующей планете, в каюте новая игрушка, за болты сильнее оружие, и снова в бой.
 // Здесь страница «Арена» (J): бой, оружейная, мелкие поручения жителей, коллекция игрушек; табло у портала на мостике и встреча победителей. Сам бой в combat.js.
 // Поручения считаются из номера, поэтому у обоих одинаковые и не кончаются; по сети ходят только номера, счёт и номер рейса.
-import * as THREE from 'three';import {P,pub,earn,el,btn} from './play.js';import {DRINKS} from './robots.js';import {WHO} from './lines.js';import {PLACES} from './travel.js';import {WORLDS,VOY,disc} from './helm.js';import {bag,rng,toy,toyGeo,drawToy} from './toys.js';import {prop} from './props.js';import {ZN} from './zones.js';
+import * as THREE from 'three';import {P,pub,earn,el,btn} from './play.js';import {DRINKS} from './bar.js';import {WHO} from './lines.js';import {PLACES} from './travel.js';import {WORLDS,VOY,disc} from './helm.js';import {bag,rng,toy,toyGeo,drawToy} from './toys.js';import {prop} from './props.js';import {ZN} from './zones.js';
 import {Board} from './board.js';import {GUNS,BOOST} from './guns.js';import {BOSSES} from './foes.js';
 const tele0=C=>{const p=C.K.marks.tele0.p;return[p[0],p[1]+1.9,p[2]];},$=i=>document.getElementById(i),PI=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),V=new THREE.Vector3(),pick=a=>a[Math.floor(Math.random()*a.length)];
 const pl=(n,a,b,c)=>{const q=n%100,r=n%10;return n+' '+(q>10&&q<20?c:r===1?a:r>1&&r<5?b:c);};
@@ -9,7 +9,7 @@ const pl=(n,a,b,c)=>{const q=n%100,r=n%10;return n+' '+(q>10&&q<20?c:r===1?a:r>1
 const FOLK=['beard','smoke','mira','rita','gek','stil','plush','bosun','punk','alien','cherry','baron','vera','doc','pilot'];
 const BARS={bar:['в главном баре',0],cafe:['в кафе «Невесомость»',8],fang:['в баре «Пасть»',13],top:['в баре «Выше некуда»',15],ecl:['в баре «Затмение»',14]};
 let MENU=null;const menu=()=>MENU||(MENU=DRINKS.map((d,i)=>({i,b:i<7?'bar':['cafe','fang','top','ecl'].find(k=>d[k]),d})).filter(q=>q.b&&!/^(cig|cigar|hook|plush)$/.test(q.d.k)));
-const THANKS=['Спасибо! Выручаете','Вот это сервис! Держите болты','Ещё тёплое! Ну вы даёте','Ровно то, о чём мечталось','Быстрее, чем робот-бармен. Ему не говорите','За ваше здоровье, хозяева!','Лучший бар в этой галактике, честно'];
+const THANKS=['Спасибо! Выручаете','Вот это сервис! Держите болты','Ещё тёплое! Ну вы даёте','Ровно то, о чём мечталось','Быстрее, чем Шестерёнкин. Ему не говорите','За ваше здоровье, хозяева!','Лучший бар в этой галактике, честно'];
 const CHEER=['Чемпионы вернулись! Наливайте им за счёт бара','Я видел бой на экране. Вы звери!','Роботы теперь боятся слова «бар»','За победителей! До дна!','Мои болты были на вас. Ну, почти все','Арена ваша! Наш бар гордится','Покажите ещё раз, как вы его в котёл!','Кто тут лучшие? Вы тут лучшие!'];
 const NEED=['Мне бы «$»','Хозяева, хочется «$»','Умираю, хочу «$»','Если не трудно, принесите «$»'];
 // ── игры и всё остальное. k: какое событие считать; n: сколько нужно; max: засчитать лучший результат; at: место на карте; r: болты; duo: только вдвоём
