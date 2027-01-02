@@ -88,7 +88,7 @@ function table(h,A,v){const id=h.toFixed(3)+'|'+v;if(CACHE[id])return CACHE[id];
     const m=x[OFF.m];if(m>.05){const at=wr(circ(U0)-PI-th-x[OFF.e+1]),to=Math.abs(at)<1.25?at*.8:-.55;Rm[1]+=((to-Rm[0])*(2*PI*2.6)**2-2*.85*2*PI*2.6*Rm[1])*dt;Rm[0]+=Rm[1]*dt;X[o+OFF.hd+1]+=Rm[0]*m;}else Rm=[0,0,0];
   }
   return CACHE[id]={X,Y,W,N,T,end:Y[N-1]};}
-export const ACT=66,R0=i=>i>1?.80:.92,HALL=[PI-.12,PI+.75,PI+.42,PI-.42,PI,PI/2+.35,-PI/2-.35,-PI*.75,PI*.75,-.55,.55]; // длина номера, с; куда смотрит каждая артистка: в зал и к своим столикам
+export const ACT=66,R0=i=>i<4?.68:.80,HALL=[PI-.6,PI/2+.3,-PI+.7,-PI/2-.3,-PI*.75,PI*.75,-.55,.55]; // длина номера, с; куда смотрит каждая артистка: в зал и к своим столикам
 const at=(B,u)=>{const f=cl(u*HZ,0,B.N-1.001),i=Math.floor(f),k=f-i,o=i*NP,g=(k0,j)=>{const a=o+OFF[k0]+j;return B.X[a]+(B.X[a+NP]-B.X[a])*k;},v=(n,dz=0)=>[g(n,0),g(n,1),g(n,2)-dz];return{g,v,y:B.Y[i]+(B.Y[i+1]-B.Y[i])*k,w:B.W[i]};};
 // танец на полу: короткий шаг под музыку, большая связка с поворотом, ещё одна, шаг. Связка начинается и кончается лицом к залу, поэтому переходы без рывков
 const D5=['dance5',6.2],D6=['dance6',5.66],D7=['dance7',6.66],D8=['dance8',8.2],BIG=[[D8,D6],[D7,D5],[D6,D7],[D5,D6],[D6,D8],[D5,D7],[D7,D6],[D6,D5]];

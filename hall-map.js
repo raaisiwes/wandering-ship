@@ -81,7 +81,7 @@ export function gallery(K,{C,rail,stairs,grateFloor}){const{at,boxAt,light,tube,
   void lathe;}
 
 // ═════════ колонна, стойка, полки ═════════
-export function bar(K,{C,mug,lamp}){const{at,box,boxAt,soft,lathe,cyl,tube,pipe,rod,ring,rivets,rivet,on,decal,light,solid,seat,bottle,pick,rr,R}=K,mid=f=>at(T(X,0,Z),f),DKP=['#3c2a5c','#46306a','#332650'];
+export function bar(K,{C,mug,lamp}){const{at,box,boxAt,soft,lathe,cyl,tube,pipe,rod,ring,rivets,rivet,on,decal,light,solid,seat,bottle,pick,rr,R}=K,mid=f=>at(T(X,0,Z),f),DKP=['#5a3a94','#65439f','#4c3284'];
   // колонна до потолка: ржавая обшивка, пояса, оранжевые полосы
   mid(()=>{lathe('hull',[[.98,0],[.98,3.2]],32,{c:RUST2,a:.5,d:.5});lathe('hull',[[.92,3.1],[.92,9.25]],32,{c:RUST,a:.62,d:1.1});lathe('hull',[[.92,9.2],[1.08,9.55],[1.55,10.35],[1.95,11]],32,{c:RUST2,a:.5,d:.8});
     for(const[y,h,r]of[[3.3,.26,1.02],[5.45,.3,1.03],[7.3,.18,.99],[9.15,.34,1.05]]){lathe('hull',[[.9,y-h/2],[r,y-h/2],[r,y+h/2],[.9,y+h/2]],32,{c:'#4a302c',a:.55,d:.8});range(20,i=>{const a=i*PI/10;at(chain(RY(a),T(0,y,r)),()=>at(RX(H),()=>cyl('metal',.026,.022,6,{c:'#8b8074',a:.5,b:0,d:.3})));});}});

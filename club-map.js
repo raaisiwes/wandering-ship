@@ -1,9 +1,9 @@
-// Клуб, восточная половина: сцена «Трилистник» на три шеста, столики, бар «Затмение», лестница на балкон. Проёмы: в зал (север) и к магазинам (восток).
-import {chain,T,RX,RY,RZ} from './kit.js';import {STAGE,TRI,outline3} from './stage-map.js';import {neon} from './neon.js';import {LOW} from './zones.js';import {porch,UPX} from './wing.js';const PI=Math.PI,H=PI/2;
+// Клуб, восточная половина: круглый островок, столики, бар «Затмение», лестница на балкон. Проёмы: в зал (север) и к магазинам (восток).
+import {chain,T,RX,RY,RZ} from './kit.js';import {island} from './isl-map.js';import {neon} from './neon.js';import {LOW} from './zones.js';import {porch,UPX} from './wing.js';const PI=Math.PI,H=PI/2;
 export const CLUB={x0:-2.5,x1:11.5,z0:8.3,z1:18.6,h:6.6,lz:14.3,sx:8.4,cz:11.6}; // sx: где кончается проём в зал, cz: проём к магазинам
 export const ECL={x:7.95,hx:2.95,y:1.13,zf:15.6,back:16.45};
 export function clubHall(K,Q){
-const{C,panels,wall,mug,floor,cage,garland}=Q,{at,box,boxAt,soft,lathe,cyl,tube,rod,ring,grid,extrude,pipe,on,rivets,decal,light,solid,seat,bottle,pick,rr,R,hang}=K,{plant,octo,cushion,flat}=K.toys,{deck,disc,head,tub,round,set,stool,led,VIO,PLUM,NAVY,BR}=K.club,range=(n,f)=>{for(let i=0;i<n;i++)f(i);};
+const{C,panels,wall,mug,floor,cage,garland}=Q,{at,box,boxAt,soft,lathe,cyl,tube,rod,ring,grid,extrude,pipe,on,rivets,decal,light,solid,seat,bottle,pick,rr,R,hang}=K,{plant,octo,cushion,flat}=K.toys,{tub,round,set,stool,led,VIO,PLUM,NAVY,BR}=K.club,range=(n,f)=>{for(let i=0;i<n;i++)f(i);};
 K.reseed(5700);K.clean=.4;const{x0,x1,z0,z1,h,lz,sx,cz}=CLUB,w=x1-x0,D=LOW.y,low=f=>at(T(0,D,0),f),tail=Q.tail=[],late=f=>{const n=K.seats.length;f();tail.push(...K.seats.splice(n));},NIGHT='#1d2440',GOLD='#ffb45a';
 // ═════════ коробка ═════════
 at(wall.S(x1,D,z1),()=>panels(w,h-D,[],{mx:2.6,pal:[C.dark,C.grey,C.teal,C.dark]}));
@@ -21,32 +21,13 @@ for(const z of[cz-1.62,cz+1.62])at(T(x1-.1,D,z),()=>{const h=CLUB.h-D,F=boxAt('h
 range(190,()=>{const x=rr(x0+.3,x1-.4),z=rr(z0+.3,z1-.3),s=R();if([9.9,13.2,16.4].some(q=>Math.abs(z-q)<.16))return;boxAt('glow',x,h-.03,z,[.018+.022*s*s,.01,.018+.022*s*s],{f:'y',b:0,c:pick(['#ffe8c8','#cfe0ff','#ffffff','#ffd0a0']),a:.35+.4*s});});
 // мягкий свет без видимого источника
 light('area',[4.4,6.3,11.4],'#8a78ff',95,{d:[0,-1,0],sx:9,sy:5});light('area',[-1.2,6.2,11.2],'#ffb0a0',46,{d:[0,-1,0],sx:2.4,sy:5});light('area',[9.6,6.2,11.4],'#ffc890',58,{d:[0,-1,0],sx:3,sy:5});light('area',[1.0,6.2,16.3],'#ffb890',44,{d:[0,-1,0],sx:5,sy:2.6});
-// ═════════ сцена «Трилистник» ═════════
-const SY=STAGE.y,DH=STAGE.deck,TX=TRI.x,TZ=TRI.z;
-at(T(TX,D,TZ),()=>{deck(outline3,[NIGHT,'#35305c','#24465a'],[GOLD,'#5ff0dc']);
-  for(const k of[0,2,4])at(T(Math.sin(k*PI/3)*TRI.d,0,-Math.cos(k*PI/3)*TRI.d),()=>disc(TRI.r,0,DH));disc(1.3,0,DH);
-  // латунная звезда в досках посередине
-  at(chain(T(0,.0045+DH,0),RX(-H)),()=>{for(const r of[.5,.56])ring('metal',r,.007,40,4,{c:BR,a:.25});range(6,i=>at(RZ(i*PI/3),()=>extrude('metal',[[0,.42],[.045,.12],[0,.05],[-.045,.12]],.006,{c:i%2?BR:'#c8b088',a:.25,d:.6})));});
-  // ступени с юга, со стороны бара
-  at(T(0,0,1.33),()=>range(3,i=>{const F=boxAt('hull',0,(.75-i*.25)/2,.13+i*.26,[1.2,.75-i*.25,.26],{c:'#2a2530',a:.35,b:.015,d:.6});boxAt('glowJ',0,.75-i*.25-.03,.262+i*.26,[1.1,.016,.008],{c:GOLD,a:.45,b:0});rivets(F.Z,.05,.3,.013);solid(-.6,.6,0,.75-i*.25,i*.26,.26+i*.26);}));});
-// кольцевая ферма с прожекторами, в середине висит планета
-at(T(TX,5.72,TZ),()=>{for(const[r,y]of[[2.32,0],[2.02,0],[2.17,.24]])at(chain(T(0,y,0),RX(H)),()=>ring('metal',r,.021,54,6,{c:C.steel,a:.4}));range(30,i=>{const a=i*PI/15,b=(i+.5)*PI/15,q=(r,g,y)=>[Math.cos(g)*r,y,Math.sin(g)*r];rod('metal',q(2.32,a,0),q(2.17,b,.24),.008,4,{c:C.steel,d:.3});rod('metal',q(2.02,a,0),q(2.17,b,.24),.008,4,{c:C.steel,d:.3});rod('metal',q(2.02,a,0),q(2.32,a,0),.008,4,{c:C.steel,d:.3});});
-  range(6,i=>{const a=i*PI/3+.52;rod('metal',[Math.cos(a)*2.17,.24,Math.sin(a)*2.17],[Math.cos(a)*2.17,.86,Math.sin(a)*2.17],.012,5,{c:C.dark,d:.3});});at(chain(T(0,-.05,0),RX(H)),()=>ring('glowJ',2.17,.014,54,6,{c:GOLD,a:.45}));
-  at(T(0,-.62,0),()=>{rod('metal',[0,.3,0],[0,1.45,0],.012,6,{c:C.steel});const n=9,m=18,r=.36;range(n,j=>range(m,i=>{const a=PI*(j+.5)/n-H,b=i*2*PI/m,cw=2*PI*r*Math.cos(a)/m;at(chain(RY(b),RZ(a),T(r,0,0),RY(H)),()=>boxAt('metal',0,0,0,[Math.max(.02,cw*.93),PI*r/n*.93,.012],{f:'Z',b:0,c:pick(['#c8c4d8','#a8a4c0','#e0dce8','#8a88b0']),a:.08,d:.8}));}));
-    lathe('hull',[[0,-r+.012],...range2(9).map(j=>{const a=-H+PI*(j+1)/10;return[Math.cos(a)*(r-.012),Math.sin(a)*(r-.012)];}),[0,r-.012]],18,{c:'#17141c',a:.2,d:.3});
-    at(chain(RZ(.42),RX(H)),()=>{ring('glowJ',.58,.013,48,6,{c:GOLD,a:.5});ring('metal',.52,.009,48,5,{c:BR,a:.25});ring('metal',.64,.009,48,5,{c:BR,a:.25});});range(3,i=>{const b=i*2.094,e=chain(RZ(.42),RY(b));at(e,()=>rod('metal',[r,0,0],[.64,0,0],.007,5,{c:BR,d:.3}));});});});
-function range2(n){return[...Array(n)].map((_,i)=>i);}
-{const G=SY+.9,P=STAGE.poles.slice(4).map(p=>[p[0],G,p[1]]),q=(a,r=2.17)=>[TX+Math.sin(a)*r,5.6,TZ-Math.cos(a)*r];
-  head(q(-.62),P[0],'#ffd8a8',170);head(q(.62),P[0],'#c0ccff',130);head(q(1.55),P[1],'#a8f0e0',150);head(q(2.75),P[1],'#ffc4a0',120);head(q(-1.55),P[2],'#ffb0c0',150);head(q(-2.75),P[2],'#c8b0ff',120);head([4.4,6.2,8.75],[4.4,G,9.6],'#ffe0b8',70);}
 // ═════════ столики ═════════
 late(()=>{
 // три столика переехали в главный зал, к решётке: оттуда видно весь клуб
 set(-1.9,2.55,0,[[-2.62,2.22],[-1.18,2.22]],{g:[[.6,'#54c0b2'],[4.4,'#d8a860']],l:'#ff9ac8'});
 low(()=>{
-set(2.55,15.5,6,[[1.78,15.3],[2.35,16.27]],{g:[[3.4,'#c86a90'],[1.9,'#d8a860']],l:'#a8c0ff',c:'#ffb45a'});
-set(2.35,9.95,4,[[1.66,9.5],[1.72,10.45]],{g:[[2.9,'#54c0b2'],[4.9,'#a86ad8']],c:'#ffb45a'});
-set(6.95,9.95,4,[[7.68,9.5],[7.72,10.5]],{g:[[5.6,'#d8a860'],[.5,'#c86a90']],c:'#ffb45a'});
-set(8.5,13.1,5,[[9.25,13.14],[8.8,13.85]],{g:[[.2,'#d8a860'],[1.4,'#54c0b2']],l:'#ffd0a0',c:'#5ff0dc'});
+set(2.55,15.5,2,[[1.78,15.3],[2.35,16.27]],{g:[[3.4,'#c86a90'],[1.9,'#d8a860']],l:'#a8c0ff',c:'#ffb45a'});
+});island(K,{C,mug},1,6);low(()=>{ // шесть табуретов островка стоят на номерах мест прежних столиков
 // высокий столик у стены
 round(11.0,14.05,{h:1.04,r:.33,l:'#ffb070',g:[[2.4,'#e0a040'],[4.4,'#c86a90']]});stool(10.36,14.0,H,PLUM);
 // ═════════ диван под балконом и чайный столик ═════════

@@ -93,7 +93,13 @@ float d=dot(n,l)*.5+.5,k=vK<.5?1.:0.;float a=smoothstep(.50,.535,d),b=smoothstep
 vec3 sh=mix(vec3(.27,.21,.25),vec3(.58,.50,.51),b);sh=mix(sh,vec3(1.),a);if(vK<1.5)sh*=mix(vec3(1.),vec3(1.10,.86,.80),smoothstep(.44,.50,d)*(1.-smoothstep(.52,.60,d)));sh=mix(sh,vec3(1.),k*.30);
 float e=dot(n,v);if(hr){float hb=dot(n,nz(v*.55+l+vec3(0.,.75,0.))),lm=dot(c,vec3(.33));c*=1.+.9*smoothstep(.88,.96,hb)*smoothstep(.008,.035,lm);}if(vK>6.5)c*=1.+.5*step(.90,dot(n,nz(v*.6+l+vec3(0.,.7,0.))));
 vec3 hv=nz(l+v);if(vK>1.5&&vK<2.5)c*=1.+.30*smoothstep(.84,.87,d);
-if(vK>2.5&&vK<3.5){float ry=reflect(-v,n).y;c*=mix(.72,1.30,smoothstep(-.15,.25,ry));c+=vec3(.42,.38,.33)*smoothstep(.90,.93,dot(n,hv));}if(vK>3.5&&vK<4.5)c=c*(1.+.5*smoothstep(.90,.93,dot(n,hv)))+vec3(.045,.05,.065)*smoothstep(.955,.97,dot(n,hv));
+if(vK>2.5&&vK<3.5){float ry=reflect(-v,n).y;c*=mix(.72,1.30,smoothstep(-.15,.25,ry));
+#ifdef INST
+c+=vec3(.42,.38,.33)*(fT.w>.01?.10:.26)*smoothstep(.90,.95,dot(n,hv));
+#else
+c+=vec3(.16,.145,.13)*smoothstep(.90,.95,dot(n,hv));
+#endif
+}if(vK>3.5&&vK<4.5)c=c*(1.+.5*smoothstep(.90,.93,dot(n,hv)))+vec3(.045,.05,.065)*smoothstep(.955,.97,dot(n,hv));
 c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.90);
 float rm=(hr?.35:1.)*smoothstep(.66,.72,1.-(hr?abs(e):e));vec3 rd=mix(nz(vec3(-.3,.5,-1.)),uRd,uOn),rc=mix(vec3(.30,.17,.50),uRc*.55,uOn);
 c=c*sh*KEY*mix(vec3(1.08,.98,.90),mix(vec3(1.),uLc,.38)*uA*1.02,uOn)+rc*rm*smoothstep(-.1,.4,dot(n,rd))*.62*(1.-k*.5);

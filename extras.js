@@ -1,7 +1,7 @@
 // Прохожие и публика танцпола: дети, подростки, компании, танцующая толпа. Их много, поэтому всё считает видеокарта:
 // движения один раз снимаются с настоящего скелета (hero.js) в таблицу, а дальше каждый человек это одна строка из шести чисел.
 // Кто где гуляет, зависит только от общих часов, поэтому оба игрока видят одно и то же.
-import * as THREE from 'three';import {modelOf,heroParts,PERS,lit,moves} from './hero.js';import {along} from './nav.js';import {LINES,WHO} from './lines.js';import {SAFE,U} from './look.js';import {zoneOf,LOW,inClub} from './zones.js';import {P} from './play.js';import {DO} from './crowd.js';import {FINE} from './friend.js';import {HALL as HP,GUESTS} from './hallplan.js';
+import * as THREE from 'three';import {modelOf,heroParts,PERS,lit,moves} from './hero.js';import {along} from './nav.js';import {LINES,WHO} from './lines.js';import {SAFE,U} from './look.js';import {zoneOf,LOW,inClub} from './zones.js';import {P} from './play.js';import {DO} from './crowd.js';import {FINE} from './friend.js';import {ISL,ISLG,HALL as HP,GUESTS} from './hallplan.js';
 const PI=Math.PI,FPS=15,TAIL=6,v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=(x,a,b)=>x<a?a:x>b?b:x,h1=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
 export const KIDS=['kid1','kid2','kid3','teen1','teen2'],GROWN=['rave1','rave2','rave3','rave4','rave5'];
 export const names=low=>low?['rave1','rave3','kid1','kid2','teen2','rave2','rave5','teen1','mech1']:['rave1','rave3','mech1','kid1','kid2','rave2','teen2','teen1','mech2','rave5','kid3','rave4'];
@@ -43,9 +43,9 @@ class Cast{ // одна модель: три уровня подробности
   flush(){for(const L of this.L){if(!L)continue;L.g.instanceCount=L.n;for(const m of L.ms)m.visible=L.n>0;if(L.n)for(const q of L.q){q.clearUpdateRanges();q.addUpdateRange(0,L.n*4);q.needsUpdate=true;}L.n=0;}}
 }
 // ─── танцпол ───
-// пол клуба ниже зала. Танцпол буквой «Г»: большая часть между сценами и полоса вправо вдоль ступеней. R: его прямоугольники [x0,x1,z0,z1], ring: круг для того, кто солирует
+// пол клуба ниже зала. Танцпол буквой «Г»: большая часть между островками и полоса вправо вдоль ступеней. R: его прямоугольники [x0,x1,z0,z1], ring: круг для того, кто солирует
 const D0=LOW.y+.016;
-export const FLOOR={x0:-3.6,z0:7.1,R:[[-3.6,1.2,7.1,13.7],[-3.6,7.8,7.1,8.9]],ring:[-1.6,12.2,1.1],mid:[6,3],
+export const FLOOR={x0:-3.0,z0:7.1,R:[[-3.0,1.8,7.1,13.7],[-3.0,6.6,7.1,8.9]],ring:[-.8,12.2,1.1],mid:[6,3],
   beams:[[-3.1,6.1,9.0,-.6,11.6],[-1.2,6.1,13.6,-2.4,8.4],[.9,6.1,9.0,3.2,8.0],[-3.1,6.1,13.6,-.4,9.6],[3.4,6.1,8.7,-2.6,12.4],[.9,6.1,13.6,.2,12.6],[5.4,6.1,8.7,5.4,8.0],[7.4,6.1,8.7,.0,8.2]]};
 const onF=(x,z,m=0)=>FLOOR.R.some(r=>x>r[0]+m&&x<r[1]-m&&z>r[2]+m&&z<r[3]-m);
 const PAL=['#ff2f74','#1fd6c8','#ff9a2a','#7a4cff'].map(c=>new THREE.Color(c));
@@ -91,7 +91,7 @@ export class Extras{
   // ── расстановка, когда готова сетка проходов
   plan(){const N=this.crowd.nav,M=this.K.marks,low=this.low,snap=(x,y,z,r=.9)=>{const n=N.closest(x,y,z,r);return n?[n.x,n.y,n.z]:null;};
     // 1. толпа на танцполе
-    const q=FLOOR,spots=[],max=low?17:38,own=[[-1.7,9.5],[-.5,10.5],[.35,9.7],[.6,10.7]];for(let i=0;i<2400&&spots.length<max;i++){const x=q.x0+h1(i*2.1+5)*11.4,z=q.z0+h1(i*3.7+9)*6.6,d=low?1.15:.78;if(!onF(x,z,.35)||own.some(p=>Math.hypot(p[0]-x,p[1]-z)<.66)||Math.hypot(q.ring[0]-x,q.ring[1]-z)<q.ring[2]+.25||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<d)||!N.closest(x,LOW.y,z,.35))continue;spots.push([x,z]);}
+    const q=FLOOR,spots=[],max=low?17:38,own=[[-1.7,9.5],[-.5,10.5],[.35,9.7],[.6,10.7],[-.9,8.3],[3.2,8.1]];for(let i=0;i<2400&&spots.length<max;i++){const x=q.x0+h1(i*2.1+5)*11.4,z=q.z0+h1(i*3.7+9)*6.6,d=low?1.15:.78;if(!onF(x,z,.35)||own.some(p=>Math.hypot(p[0]-x,p[1]-z)<.66)||Math.hypot(q.ring[0]-x,q.ring[1]-z)<q.ring[2]+.25||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<d)||!N.closest(x,LOW.y,z,.35))continue;spots.push([x,z]);}
     const all=['dance1','dance2','dance3','dance4','dance5','dance8','bounce',...(low?[]:['dance6','dance7'])];
     // вокруг солиста стоит свой круг
     const R=low?5:8;for(let i=0;i<R;i++){const a=i/R*PI*2+.3,x=q.ring[0]+Math.sin(a)*(q.ring[2]+.12),z=q.ring[1]+Math.cos(a)*(q.ring[2]+.12);for(let j=spots.length-1;j>=0;j--)if(Math.hypot(spots[j][0]-x,spots[j][1]-z)<.7)spots.splice(j,1);this.person(GROWN[i%5],{k:'dance',b:[x,D0,z,a],say:'rave',list:['bounce','cheer','dance3','bounce','dance1'],per:13});}
@@ -115,11 +115,13 @@ export class Extras{
     if(!low){duo(-13.9,0,.9,['rave1','rave5'],.8);by('rave2',-20.3,0,-3.9,-20.7,-6,['hips','laugh','cheer','idle']);duo(-13.9,0,12.6,['rave4','rave2'],.3);duo(-26.2,0,12.6,['rave4','rave1'],1.2);by('rave2',-32.2,0,10.2,-28.85,6.55,['cheer','bounce','laugh','cheer']);
       duo(23.0,3.8,-11.6,['mech2','rave4'],.4);by('rave5',-15.6,3.8,-.15,-16,-2.1,['hips','idle','laugh','arms']);duo(-14.5,3.8,11.0,['rave3','rave1'],.2);duo(-20.9,0,5.0,['rave2','rave5'],1.5);duo(0,0,-10.7,['rave4','rave1'],.9);duo(-9.5,3.8,-4.4,['rave5','rave3'],.1);duo(-4.3,3.8,4.4,['rave1','rave4'],2.1);duo(9.6,3.8,-6.6,['rave2','rave5'],.7);duo(34.6,0,21.6,['mech1','rave4'],.5);}
     // 2а. главный холл: гости за круглой стойкой, на диванах под балконом и у подиумов
-    const sit=(m,i,o={})=>{const q=this.K.seats[i],b=q[1]>.6&&q[1]<1?'b':'s',n=low?SUB[m]||m:m;if(!q||!(SAT[n]||'').includes(b)||low&&this.sat.size>6)return;this.sat.add(i);this.person(m,{k:'seat',b:[q[0],q[1]-.02,q[2],q[3]+PI],list:[b+'talk',b+'lean',b+'laugh',b+'lean'],tc:b+'talk',fy:q[1]<1?0:3.8,per:7,h:.95,say:'hall',...o});};
-    GUESTS.forEach(([m,i])=>sit(m,i));
+    const sit=(m,i,o={})=>{const q=this.K.seats[i],fl=q[1]>3?3.8:q[2]>8.2?LOW.y:0,b=q[1]-fl>.6&&q[1]-fl<1?'b':'s',n=low?SUB[m]||m:m;if(!q||!(SAT[n]||'').includes(b)||low&&this.sat.size>6)return;this.sat.add(i);this.person(m,{k:'seat',b:[q[0],q[1]-.02,q[2],q[3]+PI],list:[b+'talk',b+'lean',b+'laugh',b+'lean'],tc:b+'talk',fy:fl,per:7,h:.95,say:'hall',...o});};
+    GUESTS.forEach(([m,i])=>sit(m,i));if(!low)ISLG.forEach(([m,i])=>sit(m,i));
     const fan=(m,i,x,z,list)=>{const[px,pz]=HP.pods[i];by(m,x,0,z,px,pz,list);};
     fan('rave3',2,-4.5,3.0,['cheer','hips','arms','cheer']);fan('rave1',1,7.1,-7.2,['cheer','bounce','hips','laugh']);
     if(!low){fan('rave5',3,6.9,2.3,['arms','cheer','hips','idle']);fan('rave4',3,5.5,3.3,['hips','cheer','laugh','bounce']);fan('rave2',0,-4.2,-11.2,['cheer','bounce','arms','cheer']);fan('rave5',1,4.0,-11.1,['hips','arms','cheer','idle']);fan('rave2',2,-7.0,2.7,['bounce','cheer','laugh','hips']);}
+    // клуб: зрители у подиумов
+    const cfan=(m,i,x,z,list)=>{const[px,pz]=ISL.pods[i];by(m,x,LOW.y,z,px,pz,list);};cfan('rave4',0,-7.0,7.9,['cheer','bounce','hips','cheer']);cfan('rave2',2,8.0,11.15,['cheer','arms','bounce','laugh']);if(!low){cfan('rave5',1,-9.9,11.6,['hips','cheer','arms','idle']);cfan('rave1',3,10.15,12.5,['cheer','laugh','bounce','hips']);}
     // 3. гуляют: круговые маршруты с остановками
     const H=[[-5.7,-3.9],[.3,-10.0],[9.4,-5.9],[8.9,2.2],[.4,2.2],[-8.9,-8.0]],ST=[[14.4,5.6],[19.2,6.4],[25.2,5.2],[31.2,6.6],[32.4,12.0],[26.2,12.2],[20.4,12.4],[17.9,10.9],[14.2,12.3]],G=[[27.6,22.6],[14.6,22.6],[9.6,21.9]],Wd=[[8.8,15.6],[1.2,16.9],[-2.4,15.1]],C4=[[-15.2,4.2],[-21.0,4.4]];
     const kidOK=p=>p.p.every(([x,y,z])=>{const o=zoneOf(x,y+.3,z);return o!=='w'&&o!=='g'&&o!=='s'&&o!=='h';}),route=(pts,kid)=>{const V=pts.map(([x,z,w=6,c='idle',lx,lz,y=inClub(x,z)?LOW.y:0])=>{const s=snap(x,y,z,1.3);return s&&{p:s,w,c,l:lx===undefined?null:[lx,lz]};}).filter(Boolean),L=[];let t=0;for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length],p=N.path(a.p,b.p);if(!p||p.len<.5||kid&&!kidOK(p))return null;L.push({a,p});}return L;};

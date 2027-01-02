@@ -1,6 +1,6 @@
 // Кольцо больших экранов под потолком главного холла и экраны на колонне бара. Все картинки лежат на одном листе,
 // движение, смену кадров и помехи считает видеокарта: рисуется всё за один вызов.
-import * as THREE from 'three';import {SAFE,U,cone} from './look.js';import {HALL,pol} from './hallplan.js';
+import * as THREE from 'three';import {SAFE,U,cone} from './look.js';import {HALL,ISL,pol} from './hallplan.js';
 const W=512,H=288,PI=Math.PI,F='Rubik,"Trebuchet MS",sans-serif',INK='#120c16',h1=n=>{const x=Math.sin(n*127.1+3.7)*43758.5453;return x-Math.floor(x);};
 const fill=(g,c,f)=>{g.fillStyle=c;g.beginPath();f();g.fill();},inkd=(g,w,f)=>{g.strokeStyle=INK;g.lineWidth=w;g.lineJoin='round';g.beginPath();f();g.stroke();};
 // фигура с чернильным контуром
@@ -47,6 +47,11 @@ void main(){vec2 p=v;float n=floor(k.x+.5),L=step(.5,k.y),ring=step(n,15.);
   gl_FragColor=vec4((c*1.28+.010)*sl*(.5+.5*e.x*e.y)*(.25+.75*uA),1.);}`}));
     this.m.frustumCulled=false;this.m.raycast=()=>{};ctx.world.add(this.m);
     // лучи прожекторов над подиумами
-    const C=K.marks.podCones,[cg,cm]=cone(.16,1.20,C[0][1]-HALL.podY,'#a24cff',.085);this.c=new THREE.InstancedMesh(cg,cm,C.length);C.forEach((p,i)=>this.c.setMatrixAt(i,new THREE.Matrix4().makeTranslation(...p)));this.c.frustumCulled=false;this.c.renderOrder=17;this.c.raycast=()=>{};ctx.world.add(this.c);}
+    const C=K.marks.podCones,[cg,cm]=cone(.16,1.20,C[0][1]-HALL.podY,'#a24cff',.26);this.c=new THREE.InstancedMesh(cg,cm,C.length);C.forEach((p,i)=>this.c.setMatrixAt(i,new THREE.Matrix4().makeTranslation(...p)));this.c.frustumCulled=false;this.c.renderOrder=17;this.c.raycast=()=>{};ctx.world.add(this.c);
+    {const P=[],uv=[],a=[],I=[];let k=0;for(const v of K.marks.islscr){if(v.i===ISL.scr.name)continue;const o=k,s=ISL.scr,n=ctx.low?6:12,l=v.i===(v.n?2:0)?1:0;for(let j=0;j<=n;j++){const q=v.a0+(v.a1-v.a0)*j/n;for(const t of[0,1]){P.push(v.X+Math.cos(q)*(v.r+.022),v.y+(t?s.y1:s.y0),v.Z+Math.sin(q)*(v.r+.022));uv.push(1-j/n,t);a.push(1+v.n*6+v.i,l);k++;}}for(let j=0;j<n;j++){const b=o+j*2;I.push(b,b+1,b+2,b+1,b+3,b+2);}}
+      const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));q.setAttribute('a',new THREE.Float32BufferAttribute(a,2));q.setIndex(I);this.m2=new THREE.Mesh(q,this.m.material);
+      const L=K.marks.islCones,[g2,m2]=cone(.16,.95,ISL.lamp-ISL.y-ISL.podY,'#a24cff',.26);this.c2=new THREE.InstancedMesh(g2,m2,L.length);L.forEach((p,i)=>this.c2.setMatrixAt(i,new THREE.Matrix4().makeTranslation(...p)));this.c2.renderOrder=17;for(const m of[this.m2,this.c2]){m.frustumCulled=false;m.raycast=()=>{};ctx.world.add(m);}}}
+  // островки клуба: те же картинки и лучи, видны вместе с клубом
+  club(v){this.m2.visible=this.c2.visible=v;}
   update(T,vis){this.m.visible=this.c.visible=vis;this.T.value=T%7200;}
 }
