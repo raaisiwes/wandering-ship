@@ -47,7 +47,7 @@ export function island(K,{C,mug},n,first){const{at,boxAt,lathe,cyl,tube,pipe,rod
       // спина кольца: рёбра, их видно снизу, от стойки
       for(const q of[.25,.5,.75]){const a=a0+q*2*PI/S.n;at(chain(RY(-H-a),T(0,0,-(S.r-.12))),()=>boxAt('hull',0,(S.y0+S.y1)/2,.02,[.2,S.y1-S.y0,.04],{c:q===.5?RUST2:'#4a3346',a:.5,b:.01,d:.5}));}});
     // табуреты
-    const stool=(d,i)=>out(d*PI/180,ISL.seat,()=>{cyl('metal',.19,.03,18,{c:'#4a4650',a:.5,b:.008});cyl('metal',.03,.6,8,{c:C.steel});at(chain(T(0,.24,0),RX(H)),()=>ring('metal',.16,.011,20,5,{c:BR,d:.4}));at(T(0,.6,0),()=>{cyl('metal',.16,.03,16,{c:C.dark});at(T(0,.03,0),()=>lathe('leather',[[0,0],[.18,0],[.205,.03],[.205,.06],[.17,.09],[0,.1]],20,{c:['#6a2434','#33406a','#4a2f5e','#6a3a26'][(i+n)%4],a:.45}));});solid(-.16,.16,0,.7,-.16,.16);seat(0,.72,0,PI);});
+    const stool=(d,i)=>out(d*PI/180,ISL.seat,()=>{cyl('metal',.19,.03,18,{c:'#4a4650',a:.5,b:.008});cyl('metal',.03,.6,8,{c:C.steel});at(chain(T(0,.24,0),RX(H)),()=>ring('metal',.16,.011,20,5,{c:BR,d:.4}));rod('metal',[-.16,.24,0],[.16,.24,0],.008,5,{c:BR,d:.3});rod('metal',[0,.24,-.16],[0,.24,.16],.008,5,{c:BR,d:.3});at(T(0,.6,0),()=>{cyl('metal',.16,.03,16,{c:C.dark});at(T(0,.03,0),()=>lathe('leather',[[0,0],[.18,0],[.205,.03],[.205,.06],[.17,.09],[0,.1]],20,{c:['#6a2434','#33406a','#4a2f5e','#6a3a26'][(i+n)%4],a:.45}));});solid(-.16,.16,0,.7,-.16,.16);seat(0,.72,0,PI);});
     STOOLS.slice(0,first).forEach((d,i)=>stool(d,i));K.later(()=>STOOLS.slice(first).forEach((d,i)=>stool(d,i+first)));
     range(4,i=>at(RY(i*PI/4),()=>{solid(-.28,.28,0,2.75,-.66,.66);}));solid(-.45,.45,2.7,ISL.top,-.45,.45);
   });void rivet;void RZ;}

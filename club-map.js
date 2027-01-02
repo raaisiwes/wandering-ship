@@ -1,5 +1,5 @@
 // Клуб, восточная половина: круглый островок, столики, бар «Затмение», лестница на балкон. Проёмы: в зал (север) и к магазинам (восток).
-import {chain,T,RX,RY,RZ} from './kit.js';import {island} from './isl-map.js';import {neon} from './neon.js';import {LOW} from './zones.js';import {porch,UPX} from './wing.js';const PI=Math.PI,H=PI/2;
+import {chain,T,RX,RY,RZ} from './kit.js';import {island} from './isl-map.js';import {neon} from './neon.js';import {LOW} from './zones.js';import {CLUBPAL} from './hallplan.js';import {porch,UPX} from './wing.js';const PI=Math.PI,H=PI/2;
 export const CLUB={x0:-2.5,x1:11.5,z0:8.3,z1:18.6,h:6.6,lz:14.3,sx:8.4,cz:11.6}; // sx: где кончается проём в зал, cz: проём к магазинам
 export const ECL={x:7.95,hx:2.95,y:1.13,zf:15.6,back:16.45};
 export function clubHall(K,Q){
@@ -7,8 +7,8 @@ const{C,panels,wall,mug,floor,cage,garland}=Q,{at,box,boxAt,soft,lathe,cyl,tube,
 K.reseed(5700);K.clean=.4;const{x0,x1,z0,z1,h,lz,sx,cz}=CLUB,w=x1-x0,D=LOW.y,low=f=>at(T(0,D,0),f),tail=Q.tail=[],late=f=>{const n=K.seats.length;f();tail.push(...K.seats.splice(n));},NIGHT='#1d2440',GOLD='#ffb45a';
 // ═════════ коробка ═════════
 at(wall.S(x1,D,z1),()=>panels(w,h-D,[],{mx:2.6,pal:[C.dark,C.grey,C.teal,C.dark]}));
-at(wall.E(x1,D,z0),()=>panels(z1-z0,h-D,[[cz-1.3-z0,-D,cz+1.3-z0,3-D]],{mx:2.6}));
-at(wall.N(x0,5.9,z0),()=>panels(sx-x0,h-5.9,[],{my:3}));at(wall.N(sx,D,z0),()=>panels(x1-sx,h-D,[],{mx:2.4}));
+at(wall.E(x1,D,z0),()=>panels(z1-z0,h-D,[[cz-1.3-z0,-D,cz+1.3-z0,3-D]],{mx:2.6,pal:CLUBPAL}));
+at(wall.N(x0,5.9,z0),()=>panels(sx-x0,h-5.9,[],{my:3,pal:CLUBPAL}));at(wall.N(sx,D,z0),()=>panels(x1-sx,h-D,[],{mx:2.4,pal:CLUBPAL}));
 at(chain(T(x0,h,z0),RX(H)),()=>panels(w,z1-z0,[],{pal:[C.dark,NIGHT,C.dark,C.grey],d:.6,mx:3.4,my:3.2}));
 low(()=>{floor(x0,LOW.x1,LOW.foot-.02,8,{d:1.1});floor(x0,x1,8,lz,{d:1.1});floor(x0,x1,lz,z1,{d:1.1,wood:[1.0,.8,.62]});});porch(K,Q,LOW.east,1,x1);
 solid(x0,x1,D-.1,h,z1,z1+.4);solid(x1,x1+.3,D-.1,h,z0,cz-1.3);solid(x1,x1+.3,D-.1,h,cz+1.3,z1);solid(x1,x1+.3,3,h,cz-1.3,cz+1.3);solid(x1,x1+.3,D-.1,-.1,cz-1.3,cz+1.3);solid(sx-.05,sx+.25,D-.1,6,7.7,8.36);
@@ -20,7 +20,7 @@ for(const z of[cz-1.62,cz+1.62])at(T(x1-.1,D,z),()=>{const h=CLUB.h-D,F=boxAt('h
 // звёзды на потолке
 range(190,()=>{const x=rr(x0+.3,x1-.4),z=rr(z0+.3,z1-.3),s=R();if([9.9,13.2,16.4].some(q=>Math.abs(z-q)<.16))return;boxAt('glow',x,h-.03,z,[.018+.022*s*s,.01,.018+.022*s*s],{f:'y',b:0,c:pick(['#ffe8c8','#cfe0ff','#ffffff','#ffd0a0']),a:.35+.4*s});});
 // мягкий свет без видимого источника
-light('area',[4.4,6.3,11.4],'#8a78ff',95,{d:[0,-1,0],sx:9,sy:5});light('area',[-1.2,6.2,11.2],'#ffb0a0',46,{d:[0,-1,0],sx:2.4,sy:5});light('area',[9.6,6.2,11.4],'#ffc890',58,{d:[0,-1,0],sx:3,sy:5});light('area',[1.0,6.2,16.3],'#ffb890',44,{d:[0,-1,0],sx:5,sy:2.6});
+light('area',[4.4,6.3,11.4],'#9656ff',145,{d:[0,-1,0],sx:9,sy:5});light('area',[-1.2,6.2,11.2],'#ff7ab8',46,{d:[0,-1,0],sx:2.4,sy:5});light('area',[9.6,6.2,11.4],'#ff9a80',44,{d:[0,-1,0],sx:3,sy:5});light('area',[1.0,6.2,16.3],'#c070ff',56,{d:[0,-1,0],sx:5,sy:2.6});
 // ═════════ столики ═════════
 late(()=>{
 // три столика переехали в главный зал, к решётке: оттуда видно весь клуб

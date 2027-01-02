@@ -11,8 +11,8 @@ const poles=ISL.pods,D=LOW.y,low=f=>at(T(0,D,0),f),VIO='#4a3a6e',PLUM='#5c2f52',
 // ═════════ островок, подиумы, прожекторы ═════════
 K.marks.spots=[];const head=(p,q,c,w=0,an=.42)=>{const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]];at(T(...p),()=>{K.along([0,0,0],d,()=>{lathe('hull',[[.05,-.17],[.1,-.14],[.118,.07],[.107,.07],[0,.03]],16,{c:C.black,a:.35});at(T(0,.045,0),()=>cyl('glow',.097,.01,16,{c,a:.5,b:0}));});rod('metal',[0,0,0],[0,.16,0],.012,5,{c:C.dark,d:.3});});if(w)light('spot',[p[0],p[1]-.05,p[2]],c,w,{d,an,r:.09});K.marks.spots.push({p,q,c});};
 K.marks.islscr=[];K.marks.islCones=[];podiums2(K,{C});
-for(const[i,[x,z]]of ISL.pods.entries()){const s=x<0?1:-1;head([x+s*1.5,6.25,z-1.3],[x,ISL.y+1.3,z],['#ffc4dc','#bfe0ff','#ffd8b0','#a8f0e0'][i],110);head([x+s*.4,6.25,z+1.7],[x,ISL.y+1.3,z],['#c0ccff','#ffbcd8','#dcc0ff','#ffc4a0'][i],70);}
-light('area',[-7.2,6.4,11.4],'#8a78ff',105,{d:[0,-1,0],sx:8,sy:5});light('area',[-7.2,5.9,7.6],'#ff9ab8',22,{d:[0,-.6,1],sx:3.6,sy:.6});
+for(const[i,[x,z]]of ISL.pods.entries()){const s=x<0?1:-1;for(const[a,b]of[[x+s*1.5,z-1.3],[x+s*.4,z+1.7]]){rod('metal',[a,6.2,b],[a,6.62,b],.018,7,{c:C.steel,d:.5});at(T(a,6.56,b),()=>cyl('hull',.07,.05,14,{c:C.dark,a:.4,b:.006,d:.5}));}head([x+s*1.5,6.25,z-1.3],[x,ISL.y+1.3,z],['#ffc4dc','#bfe0ff','#ffd8b0','#a8f0e0'][i],110);head([x+s*.4,6.25,z+1.7],[x,ISL.y+1.3,z],['#c0ccff','#ffbcd8','#dcc0ff','#ffc4a0'][i],70);}
+light('area',[-7.2,6.4,11.4],'#9656ff',150,{d:[0,-1,0],sx:8,sy:5});light('area',[-6.6,6.35,16.4],'#9656ff',70,{d:[0,-1,0],sx:8,sy:3});light('area',[-7.2,5.9,7.6],'#ff7ab8',26,{d:[0,-.6,1],sx:3.6,sy:.6});
 // ═════════ столики ═════════
 const late=[],keep=f=>{const n=K.seats.length;f();late.push(...K.seats.splice(n));};
 const tub=(x,z,ax,az,c)=>at(chain(T(x,0,z),RY(Math.atan2(ax-x,az-z))),()=>{range(4,i=>at(T(Math.cos(i*H+.8)*.24,0,Math.sin(i*H+.8)*.24),()=>lathe('metal',[[0,0],[.018,0],[.026,.1],[0,.1]],8,{c:BR})));lathe('leather',[[0,.09],[.32,.09],[.35,.14],[.35,.36],[.32,.43],[.2,.455],[0,.46]],22,{c,a:.4});

@@ -1,5 +1,5 @@
 // Клуб, западная половина: внизу сцена, столики и бар (stage-map.js), над баром лаунж с панорамным окном. Восточная половина в club-map.js.
-import {chain,T,RX,RY,RZ} from './kit.js';import {stageHall} from './stage-map.js';import {clubHall} from './club-map.js';import {LOW} from './zones.js';const PI=Math.PI,H=PI/2;
+import {chain,T,RX,RY,RZ} from './kit.js';import {stageHall} from './stage-map.js';import {clubHall} from './club-map.js';import {LOW} from './zones.js';import {CLUBPAL} from './hallplan.js';const PI=Math.PI,H=PI/2;
 export const UPX=3.7; // откуда начинается лестница из клуба на балкон
 export const WING={x0:-12,x1:-2.5,z0:8.3,z1:18.6,h:6.6,y:3.8,lz:14.3,bx:-10.4};
 // крыльцо у проёма в стене wallX: площадка до a[0], ступени до a[1], поперёк a[2]..a[3]; s: куда смотрит стена (-1 западная, 1 восточная)
@@ -16,10 +16,10 @@ const{at,box,boxAt,soft,lathe,cyl,tube,pipe,rod,hang,ring,extrude,rivets,decal,l
 const range=(n,f)=>{for(let i=0;i<n;i++)f(i);},{x0,x1,z0,z1,h,y:Y,lz,bx}=WING,w=x1-x0,D=LOW.y;K.reseed(5100);K.clean=.4;
 const wood=[.86,.66,.5];
 // ═════════ коробка ═════════
-at(wall.W(x0,D,z1),()=>panels(z1-z0,h-D,[[z1-11.55,Y-D,z1-10.45,Y-D+2.15],[z1-10.3,-D,z1-9.05,2.3-D]],{mx:2.6}));
+at(wall.W(x0,D,z1),()=>panels(z1-z0,h-D,[[z1-11.55,Y-D,z1-10.45,Y-D+2.15],[z1-10.3,-D,z1-9.05,2.3-D]],{mx:2.6,pal:CLUBPAL}));
 const WL=[-10.6,-4.4,D+.95,D+2.85],WU=[-10.9,-3.6,4.62,6.2];
-at(wall.S(x1,D,z1),()=>panels(w,h-D,[[x1-WL[1],WL[2]-D,x1-WL[0],WL[3]-D],[x1-WU[1],WU[2]-D,x1-WU[0],WU[3]-D]],{mx:2.4}));
-at(wall.N(x0,5.9,z0),()=>panels(w,h-5.9,[],{my:3}));
+at(wall.S(x1,D,z1),()=>panels(w,h-D,[[x1-WL[1],WL[2]-D,x1-WL[0],WL[3]-D],[x1-WU[1],WU[2]-D,x1-WU[0],WU[3]-D]],{mx:2.4,pal:CLUBPAL}));
+at(wall.N(x0,5.9,z0),()=>panels(w,h-5.9,[],{my:3,pal:CLUBPAL}));
 at(chain(T(x0,h,z0),RX(H)),()=>panels(w,z1-z0,[],{pal:[C.dark,C.grey,C.dark,C.teal],d:.6,mx:3.4,my:3.2}));
 solid(x0-.4,x0,D-.1,Y,z0,9.05);solid(x0-.4,x0,D-.1,Y,10.3,z1);solid(x0-.4,x0,D-.1,-.1,9.05,10.3);solid(x0-.4,x0,2.3,Y,9.05,10.3);solid(x0-.4,x0,Y,h,z0,10.45);solid(x0-.4,x0,Y,h,11.55,z1);solid(x0-.4,x0,Y+2.15,h,10.45,11.55);solid(x0,x1,D-.1,h,z1,z1+.4);
 at(T(0,D,0),()=>{floor(x0,x1,LOW.foot-.02,lz,{d:1.1});floor(x0,x1,lz,z1,{d:1.1,wood:[1.0,.8,.62]});});

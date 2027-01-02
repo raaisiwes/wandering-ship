@@ -103,7 +103,7 @@ function garland(a,b,sag,n){const P=hang(a,b,sag,.008,{n:n*2,c:'#1c1d1f'});for(l
 {const g=(a,b,y=6.2)=>{const p=[Math.cos(a)*11,Math.sin(a)*11+HALL.z],q=[Math.cos(b)*11,Math.sin(b)*11+HALL.z];garland([p[0],y,p[1]],[q[0],y,q[1]],.5,8);};g(3.55,4.05);g(4.3,4.71);g(4.71,5.12);g(5.38,5.85);}
 
 // мягкая подсветка без видимого источника: объём потолка и пола
-light('area',[0,9.9,HALL.z],'#a95cff',230,{d:[0,-1,0],sx:17,sy:17,mood:1});light('area',[0,9.8,HALL.z],'#ffb090',75,{d:[0,-1,0],sx:15,sy:15,mood:1});light('area',[0,6.3,HALL.z],'#8a4cff',95,{d:[0,1,0],sx:12,sy:12,mood:1});
+light('area',[0,9.9,HALL.z],'#a04cff',310,{d:[0,-1,0],sx:17,sy:17,mood:1});light('area',[0,9.8,HALL.z],'#ff9a80',48,{d:[0,-1,0],sx:15,sy:15,mood:1});light('area',[0,6.3,HALL.z],'#8a4cff',120,{d:[0,1,0],sx:12,sy:12,mood:1});for(const s of[-1,1])light('area',[s*9.7,8.6,-1],'#a04cff',62,{d:[0,-1,0],sx:3.4,sy:12,mood:1});
 // фиолетовая заливка стен холла: снизу под балконом и на втором этаже
 range(8,i=>{const a=(22.5+i*45)*PI/180,c=Math.cos(a),s=Math.sin(a),o={d:[c,-.12,s],u:[-s,0,c],sx:5,sy:.5,mood:1,sat:1};if(i<1||i>2)light('area',[c*9,3.15,HALL.z+s*9],'#a04cff',34,o);light('area',[c*8.2,6.25,HALL.z+s*8.2],i%2?'#b04cff':'#8a48ff',46,{...o,d:[c,.1,s],sx:5.5});});light('area',[-11,3.3,1],'#ffcfa0',30,{d:[1,-.2,0],u:[0,0,1],sx:8,sy:.6});light('area',[-17,2.35,4.2],'#ffd9b0',30,{d:[0,-1,0],sx:9,sy:1.2});
 // ═════════ светильники ═════════
