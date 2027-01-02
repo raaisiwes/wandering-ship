@@ -11,12 +11,12 @@ return function panels(w,h,holes=[],o={}){
   const cut=([a,b,c,d])=>{const W=c-a,Hh=d-b;if(W>mx||W>1.5&&W>=Hh&&R()<.35){const m=a+W*rr(.36,.64);cut([a,b,m,d]);cut([m,b,c,d]);}else if(Hh>my||Hh>1.5&&R()<.3){const m=b+Hh*rr(.36,.64);cut([a,b,c,m]);cut([a,m,c,d]);}else out.push([a,b,c,d]);};
   rs.forEach(cut);
   const pal=o.pal||[C.org,C.org,C.teal,C.teal,C.teal,C.grey,C.cream];
-  for(const[a,b,c,d]of out){const W=c-a,Hh=d-b;if(W<.08||Hh<.08)continue;const t=rr(.03,.085),big=W>.7&&Hh>.7,rnd=R(),col=pick(pal),wear=Math.min(.7,.05+.42*Math.pow(R(),2)+(b<.6?.09:0))*(o.clean||1);
+  for(const[a,b,c,d]of out){const W=c-a,Hh=d-b;if(W<.08||Hh<.08)continue;const far=b>=(o.hi??99);const t=rr(.03,.085),big=W>.7&&Hh>.7,rnd=R(),col=pick(pal),wear=Math.min(.7,.05+.42*Math.pow(R(),2)+(b<.6?.09:0))*(o.clean||1);
     at(T((a+c)/2,(b+d)/2,t/2),()=>{
-      const F=box('hull',[W-.02,Hh-.02,t],{b:o.f?0:.012,f:o.f||'xXyYZ',c:col,a:wear,d:o.d??1}).Z;if(!F)return;
-      if(big&&rnd<.62)rivets(F,.055,o.rs||.32,.015);
+      const F=box('hull',[W-.02,Hh-.02,t],{b:o.f||far?0:.012,f:o.f||'xXyYZ',c:col,a:wear,d:o.d??1}).Z;if(!F)return;
+      if(big&&rnd<.62)rivets(F,.055,far?Math.max(1.1,o.rs||0):o.rs||.32,far?.022:.015);
       if(big&&rnd>.86)on(F,0,0,0,()=>{const vw=Math.min(W*.7,1.1),vh=Math.min(Hh*.6,.7);boxAt('hull',0,0,.01,[vw+.08,vh+.08,.03],{b:.006,c:C.dark,a:.5,f:'xXyYZ'});range(6,i=>at(chain(T(0,(i-2.5)*vh/6,.035),RX(.7)),()=>box('metal',[vw,.055,.008],{b:0,c:C.steel,a:.5})));});
-      else if(big&&rnd>.7)range(Math.floor((W-.3)/.16),i=>on(F,-W/2+.2+i*.16+.03,0,0,()=>box('hull',[.07,Hh-.25,.05],{b:.012,c:col,a:wear+.1,f:'xXyYZ'})));
+      else if(big&&rnd>.7)range(Math.floor((W-.3)/.16),i=>on(F,-W/2+.2+i*.16+.03,0,0,()=>box('hull',[.07,Hh-.25,.05],{b:far?0:.012,c:col,a:wear+.1,f:'xXyYZ'})));
       else if(big&&rnd>.42&&rnd<.62&&!o.plain){ // заплатка со сварным швом
         const pw=W*rr(.25,.5),ph=Hh*rr(.25,.5),u=rr(-.2,.2)*W,v=rr(-.2,.2)*Hh,q=rr(-.13,.13);
         on(F,u,v,q,()=>{at(T(0,0,.008),()=>box('hull',[pw,ph,.016],{b:.004,c:pick([C.grey,C.dark,C.org,C.teal,C.yel]),a:rr(.3,.8),f:'xXyYZ'}));

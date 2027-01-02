@@ -1,11 +1,11 @@
-// Второй этаж холла островками: бар «Выше некуда» над главной стойкой, «Мягкая посадка» с диванами, «Дымовая завеса» с кальяном,
-// лестничный пролёт снизу и короткий пролёт с моста. Между островками остаётся воздух: снизу видно потолок, сверху зал и окна.
-import {chain,T,RX,RY,RZ} from './kit.js';const PI=Math.PI,H=PI/2;
+// Второй этаж холла: бар «Выше некуда» в северо-восточном углу балкона, «Дымовая завеса» с кальяном в северо-западном,
+// висячая «Мягкая посадка» на юго-востоке и места у перил с видом на круглый бар. Сам балкон строит hall-map.js.
+import {chain,T,RX,RY,RZ} from './kit.js';import {HALL,pol,deg} from './hallplan.js';const PI=Math.PI,H=PI/2;
 export const Y=3.8;
 const nut=(x,z,r)=>[0,1,2,3,4,5].map(i=>[x+Math.cos(i*PI/3)*r,z+Math.sin(i*PI/3)*r]);
-// островки: контур по часовой, если смотреть сверху (x вправо, z вниз)
-export const UP={bar:{y:Y,at:[8.0,Y,2.9],p:[[5.9,-7.45],[10,-7.45],[10,.6],[5.9,.6]],z0:-1.15,z1:1.1},soft:{y:Y,x:7.5,z:5.6,r:2.1},smoke:{y:Y+.6,x:-4.75,z:-2.9,r:2.3},flight:{x0:3.2,x1:8.6,z0:2.35,z1:3.59},step:{x0:-5.3,x1:-4.2,z0:.6,z1:-.91},tv:[[11.86,Y+1.66,-1.5],[11.86,Y+1.66,5.62]]};
-export const land=[[8.6,2.2],[10,2.2],[10,5.6],[9.6,5.6],[8.55,3.78]]; // площадка лестницы
+// бар стоит под углом: ang поворот, at начало его осей (см. Bar в bar.js); tv экраны на восточной стене
+const NE=-PI/4,fr=q=>[HALL.x+Math.sin(NE)*q,Y,HALL.z+Math.cos(NE)*q];
+export const UP={bar:{y:Y,at:fr(-3.1),ang:NE,z0:-1.15,z1:1.1},soft:{y:Y,x:7.5,z:5.6,r:2.1},smoke:{y:Y+.3,x:-8.2,z:-12.2,r:2.05,ang:PI/4},tv:[[11.86,Y+1.66,-1.5],[11.86,Y+1.66,5.62]]};
 export function decks(K,{C,wall,mug,lamp,rail,stairs,garland}){
 const{at,box,boxAt,quad,soft,lathe,cyl,tube,pipe,rod,hang,ring,extrude,on,rivets,decal,light,solid,seat,pick,rr,R,grid,bottle}=K,{plant,toy,octo,lantern,books,cushion,plate}=K.toys,range=(n,f)=>{for(let i=0;i<n;i++)f(i);};
 K.reseed(15300);const range6=n=>[0,1,2,3,4,5].map(i=>n+i);K.clean=.42;const BR=C.brass,WD=[.62,.44,.32],DK='#2c2a2c',CREAM='#cfc0a0',COR='#b4604a',SEA='#3f706a',PLUM='#5a4468',GOLD='#b08a3a';
@@ -18,14 +18,10 @@ function deck(P,y,{w=.29,tone=WD,rim=C.org,ax=0}={}){const Q=ax?P.map(([x,z])=>[
   P.forEach((p,i)=>{const q=P[(i+1)%P.length],L=Math.hypot(q[0]-p[0],q[1]-p[1]);at(chain(T((p[0]+q[0])/2,y-.1,(p[1]+q[1])/2),RY(Math.atan2(-(q[1]-p[1]),q[0]-p[0]))),()=>{const F=boxAt('hull',0,0,0,[L+.06,.22,.09],{c:rim,a:.45,b:.014,d:.8});for(const f of[F.Z,F.z])range(Math.max(2,Math.floor(L/.42)),j=>K.rivet(f,-L/2+(j+.5)*L/Math.max(2,Math.floor(L/.42)),0,.02));});});}
 const nutSolid=(x,z,r,y)=>range(3,i=>at(chain(T(x,y,z),RY(i*PI/3)),()=>solid(-r/2,r/2,-.18,0,-r*.866,r*.866)));
 const rope=(a,b,r=.022)=>{rod('hull',a,b,r,6,{c:C.dark,a:.6});at(T(...a),()=>cyl('metal',r*1.8,.09,8,{c:C.steel,a:.4,d:.5}));};
-// ═════════ пролёт с пола и площадка ═════════
-at(chain(T(UP.flight.x0,0,(UP.flight.z0+UP.flight.z1)/2),RY(PI)),stairs);K.ramps.push({ax:0,a0:UP.flight.x0,a1:UP.flight.x1,b0:UP.flight.z0,b1:UP.flight.z1,y0:0,y1:Y});
-deck(land,Y,{ax:1});solid(8.55,10,Y-.18,Y,2.2,5.6);rail(9.6,5.6,10,5.6,Y);
-for(const z of[2.42,3.52])rod('hull',[8.52,0,z],[8.52,Y-.2,z],.045,10,{c:C.teal,a:.4});solid(8.46,8.58,0,Y-.2,2.36,2.48);solid(8.46,8.58,0,Y-.2,3.46,3.58);
-at(chain(T(3.0,.006,2.97),RX(-H),RZ(H)),()=>decal('stripe2',1.24,.09,{rep:[0,.8]}));at(chain(T(2.62,.005,2.97),RX(-H),RZ(-H)),()=>decal('arrow',.3,.86));
+rail(9.6,5.6,10,5.6,Y);void stairs;
 // ═════════ островок «Мягкая посадка» ═════════
 {const{x:X,z:Z,r:Q,y}=UP.soft,V=nut(X,Z,Q);deck(V,y,{rim:C.teal});nutSolid(X,Z,Q,y);for(const[i,j,k]of[[1,2,1],[2,3,0],[3,4,2],[4,5,1]])rail(...V[i],...V[j],y,{k});rail(...V[0],...V[1],y,{k:2});
-  rope([V[3][0],y,V[3][1]],[V[3][0],6.95,V[3][1]]);rope([V[4][0],y,V[4][1]],[V[4][0],7.1,V[4][1]]);rope([V[5][0],y,V[5][1]],[V[5][0],7.1,V[5][1]]);rope([V[1][0],y,V[1][1]],[V[1][0],6.58,V[1][1]]);rope([V[2][0],y,V[2][1]],[V[2][0],6.58,V[2][1]]);
+  rope([V[3][0],y,V[3][1]],[V[3][0],10.9,V[3][1]]);rope([V[4][0],y,V[4][1]],[V[4][0],10.9,V[4][1]]);rope([V[5][0],y,V[5][1]],[V[5][0],10.9,V[5][1]]);rope([V[1][0],y,V[1][1]],[V[1][0],9.55,V[1][1]]);rope([V[2][0],y,V[2][1]],[V[2][0],9.55,V[2][1]]);
   range(6,i=>{const a=(i+.5)*PI/3,g=RY(-a);at(chain(T(X,y-.16,Z),g),()=>boxAt('hull',Q*.42,0,0,[Q*.84,.12,.08],{c:'#4a4e52',a:.6,b:.01,d:.6}));});
   at(T(X,y,Z),()=>{at(chain(T(.1,.006,0),RX(-H)),()=>decal('wRug2',2.5,2.5));
     // два дивана углом, спиной к перилам: видно площадку и большой экран на стене
@@ -44,13 +40,8 @@ at(chain(T(3.0,.006,2.97),RX(-H),RZ(H)),()=>decal('stripe2',1.24,.09,{rep:[0,.8]
   garland([V[4][0],y+2.5,V[4][1]],[V[3][0],y+2.5,V[3][1]],.3,6);garland([V[3][0],y+2.5,V[3][1]],[V[2][0],y+2.45,V[2][1]],.3,6);garland([V[4][0],y+2.5,V[4][1]],[V[5][0],y+2.5,V[5][1]],.24,6);}
 function ash(){lathe('metal',[[0,.004],[.05,0],[.055,.02],[.045,.02],[.04,.008],[0,.008]],16,{c:'#7a7268',a:.4});for(const a of[.4,2.2,4.1]){rod('plain',[Math.cos(a)*.012,.012,Math.sin(a)*.012],[Math.cos(a)*.05,.024,Math.sin(a)*.05],.0042,6,{c:'#d8d0c0'});}boxAt('glow',.0135,.014,.006,[.006,.006,.006],{c:'#ff6a1e',a:.5,b:0});}
 // ═════════ островок «Дымовая завеса» ═════════
-{const{x:X,z:Z,r:Q,y}=UP.smoke,V=nut(X,Z,Q),S=UP.step;deck(V,y,{rim:PLUM,tone:[.56,.38,.30]});nutSolid(X,Z,Q,y);for(const[i,j,k]of[[0,1,1],[2,3,0],[3,4,2],[4,5,1],[5,0,2]])rail(...V[i],...V[j],y,{k});rail(S.x1,S.z1,V[1][0],V[1][1],y);rail(V[2][0],V[2][1],S.x0,S.z1,y);
-  rope([V[4][0],y,V[4][1]],[V[4][0],6.72,V[4][1]]);rope([V[5][0],y,V[5][1]],[V[5][0],6.72,V[5][1]]);rope([V[0][0],y,V[0][1]],[V[0][0],7.95,V[0][1]]);rope([V[3][0],y,V[3][1]],[V[3][0],7.95,V[3][1]]);rope([V[1][0],y,V[1][1]],[V[1][0],7.95,V[1][1]]);rod('hull',[V[2][0],y-.12,V[2][1]],[V[2][0]-.1,Y-.1,.62],.03,8,{c:C.dark,a:.5});
-  range(6,i=>{const a=(i+.5)*PI/3;at(chain(T(X,y-.16,Z),RY(-a)),()=>boxAt('hull',Q*.42,0,0,[Q*.84,.12,.08],{c:'#4a4e52',a:.6,b:.01,d:.6}));});
-  // ступени с моста
-  {const n=3,L=(S.z0-S.z1)/n,w=S.x1-S.x0,cx=(S.x0+S.x1)/2;range(n,i=>{const h=Y+.6*(i+1)/n-(i===n-1?.004:0),z=S.z0-L*(i+.5);boxAt('tread',cx,h-.02,z,[w,.04,L+.03],{b:.004,c:'#8c8a86'});boxAt('hull',cx,h-.05,z+L/2+.005,[w,.06,.03],{c:C.yel,a:.55,b:.006,d:.8});});
-    for(const x of[S.x0-.03,S.x1+.03]){at(chain(T(x,Y+.2,(S.z0+S.z1)/2),RY(H)),()=>at(RZ(Math.atan2(.6,S.z0-S.z1)),()=>boxAt('hull',0,0,0,[S.z0-S.z1+.1,.2,.05],{c:PLUM,a:.45,b:.01})));rod('hull',[x,Y+1.02,S.z0],[x,y+1.02,S.z1],.024,8,{c:C.yel,a:.45});solid(x-.03,x+.03,Y-.1,y+1,S.z1,S.z0);}K.ramps.push({ax:1,a0:S.z0,a1:S.z1,b0:S.x0,b1:S.x1,y0:Y,y1:y});}
-  at(T(X,y,Z),()=>{at(chain(T(0,.006,0),RX(-H)),()=>decal('wRug2',2.0,2.0));
+{const{x:X,z:Z,r:Q,y}=UP.smoke,V=nut(X,Z,Q);deck(V,y,{rim:PLUM,tone:[.56,.38,.30]});nutSolid(X,Z,Q,y);V.forEach((p,i)=>{const q=V[(i+1)%6];at(chain(T((p[0]+q[0])/2,Y+.1,(p[1]+q[1])/2),RY(Math.atan2(-(q[1]-p[1]),q[0]-p[0]))),()=>{boxAt('hull',0,0,0,[Q,.2,.05],{c:'#2c2230',a:.4,b:.01,d:.5});for(const s of[-.055,.055])boxAt('glowJ',0,-.05,s,[Q-.1,.022,.014],{c:'#b06aff',a:.5,b:0});});});
+  at(chain(T(X,y,Z),RY(UP.smoke.ang)),()=>{at(chain(T(0,.006,0),RX(-H)),()=>decal('wRug2',2.0,2.0));
     // кольцевой диван с проходом к ступеням; спинки разного цвета
     const c=[PLUM,SEA,COR,GOLD],n=8,st=PI*2*.8/n;range(n,i=>{const a=(PI*2-st*n)/2+st*(i+.5);at(RY(a),()=>at(T(0,0,1.36),()=>at(RY(PI),()=>{const w=2*1.36*Math.tan(st/2),b=2*1.62*Math.tan(st/2);boxAt('wood',0,.09,0,[w,.16,.5],{c:[.5,.35,.27],b:.012});at(T(0,.27,.0),()=>soft('leather',[w-.01,.22,.54],.08,{c:c[i%4],a:.45}));at(chain(T(0,.58,-.27),RX(-.14)),()=>soft('leather',[b-.02,.52,.18],.08,{c:c[(i+2)%4],a:.45}));solid(-w/2,w/2,0,.4,-.27,.27);solid(-b/2,b/2,0,.82,-.4,-.22);})));});
     K.marks.up={smoke:range6(K.seats.length)};K.marks.hookah=K.world(0,.58,0);
@@ -63,15 +54,13 @@ function ash(){lathe('metal',[[0,.004],[.05,0],[.055,.02],[.045,.02],[.04,.008],
     at(T(.27,.34,.12),()=>ash());mug(-.26,.34,.16,'#8a5a80');mug(-.2,.34,-.24,'#4f8a86');at(T(.2,.34,-.25),()=>{plate('#a8c0b8');range(5,i=>puffy(Math.cos(i*1.3)*.04,.035,Math.sin(i*1.3)*.04,.024,.02,.024,['#c8a04a','#b8503a','#8aa04a'][i%3],.4));});
     // фонари под рамой и дымка
     const LT=['#ffb070','#ff8ab0','#b48aff','#7adcc8'];range(4,i=>{const a=i*H+.6,x=Math.cos(a)*1.25,z=Math.sin(a)*1.25,h=1.95+(i%2)*.14;at(T(x,h,z),()=>{rod('cable',[0,.2,0],[0,2.62-h,0],.004,4,{c:'#1c1b1c',d:.3});lathe('metal',[[.02,.2],[.07,.17],[.075,.15],[.07,.15]],12,{c:BR});at(T(0,.08,0),()=>lathe('glow',[[0,-.08],[.06,-.06],[.095,0],[.06,.065],[.03,.08]],14,{c:LT[i],a:.38}));for(let k=0;k<6;k++){const w=k*PI/3;tube('metal',[[Math.cos(w)*.03,.0,Math.sin(w)*.03],[Math.cos(w)*.098,.08,Math.sin(w)*.098],[Math.cos(w)*.05,.155,Math.sin(w)*.05]],.004,4,{c:BR,d:.3});}light('point',[0,.08,0],LT[i],15,{r:.09});});});
-    for(const a of[.6,.6+H])rod('metal',[-Math.cos(a)*1.3,2.62,-Math.sin(a)*1.3],[Math.cos(a)*1.3,2.62,Math.sin(a)*1.3],.016,6,{c:BR,a:.3});for(const a of[.6,2.17,3.74,5.31])rod('cable',[Math.cos(a)*1.2,2.62,Math.sin(a)*1.2],[Math.cos(a)*1.6,2.86,Math.sin(a)*1.6],.004,4,{c:'#1c1b1c',d:.3});});
+    for(const a of[.6,.6+H])rod('metal',[-Math.cos(a)*1.3,2.62,-Math.sin(a)*1.3],[Math.cos(a)*1.3,2.62,Math.sin(a)*1.3],.016,6,{c:BR,a:.3});for(const a of[.6,2.17,3.74,5.31])rod('cable',[Math.cos(a)*1.2,2.62,Math.sin(a)*1.2],[Math.cos(a)*1.1,6.7,Math.sin(a)*1.1],.006,4,{c:'#1c1b1c',d:.3});
+    at(T(0,2.95,1.35),()=>{boxAt('hull',0,0,-.03,[1.72,.76,.05],{c:C.black,a:.35,b:.01});for(const u of[-.7,.7])rod('metal',[u,.36,-.03],[u,3.7,-.03],.01,6,{c:C.steel});at(T(0,0,.004),()=>decal('kSmoke',1.64,.717,{mat:'glowW'}));light('area',[0,-.02,.2],'#a878ff',20,{d:[0,-.3,1],sx:1.4,sy:.4});});});
   K.puff(X,y+1.1,Z,[.02,.5,.02],{k:.16});
-  at(chain(T((V[0][0]+V[1][0])/2+.05,y+.52,(V[0][1]+V[1][1])/2+.03),RY(PI/6*2)),()=>{boxAt('hull',0,0,-.03,[1.72,.76,.05],{c:C.black,a:.35,b:.01});at(T(0,0,.004),()=>decal('kSmoke',1.64,.717,{mat:'glowW'}));light('area',[0,-.02,.2],'#a878ff',16,{d:[0,-.3,1],sx:1.4,sy:.4});});
-  garland([V[4][0],y+2.15,V[4][1]],[V[5][0],y+2.15,V[5][1]],.2,6);garland([V[5][0],y+2.15,V[5][1]],[V[0][0],y+2.3,V[0][1]],.24,6);garland([V[4][0],y+2.15,V[4][1]],[V[3][0],y+2.3,V[3][1]],.24,6);}
+}
 // ═════════ островок с баром «Выше некуда» ═════════
-{const P=UP.bar.p,[x0,z0]=P[0],[x1,z1]=P[2],cx=UP.bar.at[0];deck(P,Y);solid(x0,x1,Y-.18,Y,z0,z1);rail(x0,z0,x0,z1,Y,{k:2});rail(x1,z0,x0,z0,Y,{k:1});rail(x1,-7.5,x1,-5.72,Y,{k:1});
-  range(5,i=>boxAt('hull',(x0+x1)/2,Y-.16,z0+(z1-z0)*(i+.5)/5,[x1-x0-.1,.13,.09],{c:'#4a4e52',a:.6,b:.01,d:.6}));for(const z of[z0+.06,-3.4,z1-.1])rope([x0+.04,Y,z],[x0+.04,z<-6?6.62:7.95,z]);
-  for(const z of[-6.4,-3.0,.3])at(chain(T(x1,Y-.18,z),RY(PI)),()=>extrude('hull',[[0,0],[1.7,0],[1.6,-.12],[.2,-.7],[0,-.7]],.07,{c:C.org,a:.5,d:.7}));
-  at(T(cx,Y,0),()=>{const a=-1.62,b=1.65,L=b-a,mx=(a+b)/2,zc=-5.21,PLAN=[COR,CREAM,SEA,CREAM];
+{const fr0=chain(T(HALL.x,Y,HALL.z),RY(UP.bar.ang),T(0,0,-6));
+  at(fr0,()=>{const a=-1.62,b=1.65,L=b-a,mx=(a+b)/2,zc=-5.21,PLAN=[COR,CREAM,SEA,CREAM];
     // стойка из фюзеляжа: иллюминаторы, полосы, крыло вместо столешницы
     boxAt('hull',mx,.52,zc-.02,[L,1.04,.62],{c:CREAM,a:.42,b:.05,d:1});boxAt('hull',mx,.5,zc+.3,[L,.16,.03],{c:COR,a:.45,b:.008});boxAt('hull',mx,.36,zc+.3,[L,.06,.03],{c:SEA,a:.45,b:.006});boxAt('hull',mx,.06,zc+.27,[L,.12,.06],{c:DK,b:.01});
     range(6,i=>at(T(a+L*(i+.5)/6,.75,zc+.3),()=>{ring('metal',.115,.018,24,6,{c:BR,a:.3});at(RX(H),()=>cyl('glowJ',.1,.012,24,{c:['#ffb060','#ff8a5a'][i%2],a:.2,b:0}));for(let k=0;k<8;k++)at(T(Math.cos(k*PI/4)*.145,Math.sin(k*PI/4)*.145,.004),()=>at(RX(H),()=>cyl('metal',.009,.01,6,{c:C.steel,b:0,d:.3})));}));light('area',[mx,.72,zc+.36],'#ffa060',11,{d:[0,-.4,1],sx:L-.4,sy:.2});
@@ -92,26 +81,25 @@ function ash(){lathe('metal',[[0,.004],[.05,0],[.055,.02],[.045,.02],[.04,.008],
     // парашют над стойкой
     {const N=12,rx=2.05,rz=1.02,z=-5.3,q=(t,s)=>{const w=t*PI*2,sc=1-.05*s*(1-Math.pow(Math.abs(Math.sin(w*N/2)),1.0));return[Math.cos(w)*rx*s*sc,2.30+.42*Math.sqrt(Math.max(0,1-s*s))-.05*(1-Math.abs(Math.sin(w*N/2)))*s*s,z+Math.sin(w)*rz*s*sc];},nr=(t,s,d)=>{const e=1e-3,p=q(t,s),u=q(t+e,s),v=q(t,Math.min(.999,s)-e),A=u.map((x,i)=>x-p[i]),B=v.map((x,i)=>x-p[i]);let n=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]],l=Math.hypot(...n)||1;n=n.map(x=>x/l);if(n[1]*d<0)n=n.map(x=>-x);return n;},CL=[[180,96,74],[207,192,160],[63,112,106],[207,192,160]];
       for(const d of[-1,1])range(N,i=>grid('leather',6,5,(s,t)=>{const u=(i+s)/N,r=.06+.93*t,p=q(u,r),n=nr(u,Math.max(.08,Math.min(.985,r)),d);return{p:[p[0],p[1]+(d>0?.012:0),p[2]],n,u:s*.5,v:t*1.2,c:CL[i%4].map(v=>Math.pow(v/255,2.2)),a:.3};},.9,.9,{d:.8}));
-      at(T(0,2.73,z),()=>cyl('metal',.12,.04,14,{c:BR}));for(const[u,x,zz]of[[.02,b+.02,-5.7],[.12,b+.02,-4.86],[.38,a-.04,-4.86],[.48,a-.04,-5.7],[.62,a-.04,-6.8],[.88,b+.02,-6.8]]){const p=q(u,.99);rod('cable',[p[0],p[1],p[2]],[x,zz<-6.5?1.98:1.1,zz],.006,4,{c:'#d8cba8',d:.3});}rod('hull',[0,2.76,z],[0,4.15,z],.02,6,{c:C.dark});}
+      at(T(0,2.73,z),()=>cyl('metal',.12,.04,14,{c:BR}));for(const[u,x,zz]of[[.02,b+.02,-5.7],[.12,b+.02,-4.86],[.38,a-.04,-4.86],[.48,a-.04,-5.7],[.62,a-.04,-6.8],[.88,b+.02,-6.8]]){const p=q(u,.99);rod('cable',[p[0],p[1],p[2]],[x,zz<-6.5?1.98:1.1,zz],.006,4,{c:'#d8cba8',d:.3});}rod('hull',[0,2.76,z],[0,6.9,z],.02,6,{c:C.dark});}
     // табуреты
     K.marks.up.bar=[0,1,2,3].map(i=>K.seats.length+i);range(4,i=>at(T(-1.15+i*.75,0,-4.05),()=>{cyl('metal',.19,.03,20,{c:'#3a3638',a:.4});cyl('metal',.03,.66,10,{c:C.steel});at(chain(T(0,.24,0),RX(H)),()=>ring('metal',.15,.012,20,6,{c:BR}));at(T(0,.66,0),()=>{lathe('leather',[[0,0],[.18,0],[.205,.03],[.205,.07],[.17,.1],[0,.11]],22,{c:[COR,SEA,GOLD,PLUM][i],a:.4});at(T(0,.012,0),()=>lathe('metal',[[.19,0],[.212,.012],[.19,.024]],22,{c:BR}));});solid(-.14,.14,0,.72,-.14,.14);seat(0,.75,0,PI);}));
     // столик-полка у перил: сидеть лицом к залу
-    {const X=x0-cx+.2,F=boxAt('wood',X,1.06,-2.35,[.3,.045,2.3],{c:[.72,.52,.38],b:.014,d:1.2}).Y;for(const z of[-3.35,-2.35,-1.35])extrudeLeg(X,z);solid(X-.15,X+.15,.9,1.1,-3.5,-1.2);put(F,.02,-.7,()=>mug(0,0,0,GOLD));put(F,-.02,.12,()=>ash());put(F,0,.75,()=>mug(0,0,0,'#c86a8a'));put(F,.01,-.2,()=>lantern('#ffbe80',7));
-      function extrudeLeg(x,z){rod('metal',[x-.13,1.03,z],[x+.1,1.03,z],.012,6,{c:C.steel});rod('metal',[x+.1,1.03,z],[x-.13,.7,z],.012,6,{c:C.steel});}
-      range(3,i=>at(T(X+.46,0,-3.05+i*.7),()=>{cyl('metal',.18,.03,18,{c:C.steel,a:.4});cyl('metal',.03,.62,10,{c:C.steel});at(T(0,.22,0),()=>at(RX(H),()=>ring('metal',.145,.012,18,6,{c:BR})));at(T(0,.62,0),()=>lathe('leather',[[0,0],[.17,0],[.195,.03],[.195,.07],[.16,.1],[0,.11]],20,{c:[SEA,COR,PLUM][i],a:.4}));solid(-.13,.13,0,.68,-.13,.13);seat(0,.71,0,-H);}));}
+    const rest=K.marks.up.rest=[],place=(m,f)=>rest.push([m,f]);
+    place(chain(T(HALL.x,Y,HALL.z),RY(-deg(290)),T(HALL.gal+.34+1.9,0,2.35)),()=>{const X=-1.9,F=boxAt('wood',X,1.06,-2.35,[.3,.045,2.3],{c:[.72,.52,.38],b:.014,d:1.2}).Y;for(const z of[-3.35,-2.35,-1.35])extrudeLeg(X,z);solid(X-.15,X+.15,.9,1.1,-3.5,-1.2);put(F,.02,-.7,()=>mug(0,0,0,GOLD));put(F,-.02,.12,()=>ash());put(F,0,.75,()=>mug(0,0,0,'#c86a8a'));put(F,.01,-.2,()=>lantern('#ffbe80',7));
+      function extrudeLeg(x,z){rod('metal',[x-.29,1.03,z],[x+.1,1.03,z],.012,6,{c:C.steel});rod('metal',[x+.1,1.03,z],[x-.29,.7,z],.012,6,{c:C.steel});}
+      range(3,i=>at(T(X+.46,0,-3.05+i*.7),()=>{cyl('metal',.18,.03,18,{c:C.steel,a:.4});cyl('metal',.03,.62,10,{c:C.steel});at(T(0,.22,0),()=>at(RX(H),()=>ring('metal',.145,.012,18,6,{c:BR})));at(T(0,.62,0),()=>lathe('leather',[[0,0],[.17,0],[.195,.03],[.195,.07],[.16,.1],[0,.11]],20,{c:[SEA,COR,PLUM][i],a:.4}));solid(-.13,.13,0,.68,-.13,.13);seat(0,.71,0,-H);}));});
     // диван к экрану, столик, кресло
-    at(chain(T(-.17,0,-1.42),RY(H)),()=>{boxAt('wood',0,.1,0,[2.16,.12,.7],{c:WD,b:.014});range(3,i=>at(T(-.7+i*.7,.27,.03),()=>soft('leather',[.69,.22,.7],.07,{c:PLUM,a:.45})));at(chain(T(0,.62,-.33),RX(-.16)),()=>range(3,i=>at(T(-.7+i*.7,0,0),()=>soft('leather',[.69,.6,.2],.08,{c:PLUM,a:.45}))));for(const u of[-1,1])at(T(u*1.14,.37,0),()=>soft('leather',[.18,.48,.76],.07,{c:'#4c3a58',a:.5}));for(const u of[-.7,0,.7])seat(u,.39,.06,0);solid(-1.23,1.23,0,.4,-.38,.38);solid(-1.23,1.23,0,.92,-.48,-.28);at(chain(T(.85,.5,-.1),RX(-.4),RZ(.2)),()=>cushion(GOLD,.38));at(chain(T(-.9,.5,-.1),RX(-.4),RZ(-.2)),()=>cushion(SEA,.36));});
+    place(T(9.32,Y,-.08),()=>{at(chain(T(-.17,0,-1.42),RY(H)),()=>{boxAt('wood',0,.1,0,[2.16,.12,.7],{c:WD,b:.014});range(3,i=>at(T(-.7+i*.7,.27,.03),()=>soft('leather',[.69,.22,.7],.07,{c:PLUM,a:.45})));at(chain(T(0,.62,-.33),RX(-.16)),()=>range(3,i=>at(T(-.7+i*.7,0,0),()=>soft('leather',[.69,.6,.2],.08,{c:PLUM,a:.45}))));for(const u of[-1,1])at(T(u*1.14,.37,0),()=>soft('leather',[.18,.48,.76],.07,{c:'#4c3a58',a:.5}));for(const u of[-.7,0,.7])seat(u,.39,.06,0);solid(-1.23,1.23,0,.4,-.38,.38);solid(-1.23,1.23,0,.92,-.48,-.28);at(chain(T(.85,.5,-.1),RX(-.4),RZ(.2)),()=>cushion(GOLD,.38));at(chain(T(-.9,.5,-.1),RX(-.4),RZ(-.2)),()=>cushion(SEA,.36));});
     at(T(.9,0,-1.5),()=>{const F=boxAt('hull',0,.21,0,[.52,.36,.78],{c:C.teal,a:.45,b:.02}).Y;for(const z of[-.3,.3])boxAt('metal',0,.21,z,[.54,.37,.04],{c:BR,a:.35,b:.006});solid(-.26,.26,0,.4,-.39,.39);put(F,-.08,-.2,()=>mug(0,0,0,GOLD));put(F,.1,.02,()=>ash());put(F,-.06,.22,()=>{plate('#a8c0b8');range(9,i=>puffy(rr(-.06,.06),.03+.012*(i%3),rr(-.06,.06),.02,.014,.02,'#c8a860',.5,'plain',7));});});
     at(chain(T(.95,0,-.2),RY(PI-.95)),()=>{at(T(0,.26,.02),()=>soft('leather',[.66,.24,.62],.08,{c:COR,a:.45}));at(chain(T(0,.6,-.28),RX(-.16)),()=>soft('leather',[.66,.6,.18],.08,{c:COR,a:.45}));for(const u of[-1,1])at(T(u*.37,.4,.0),()=>soft('leather',[.14,.3,.6],.06,{c:'#97503e',a:.5}));boxAt('wood',0,.08,0,[.62,.12,.56],{c:WD,b:.012});seat(0,.4,.06,0);solid(-.42,.42,0,.42,-.34,.32);solid(-.42,.42,0,.9,-.44,-.26);});
-    at(T(x0-cx+.32,0,.22),()=>{plant(.18,.32,C.org,{n:24,l:.9,w:.11,up:1.05,dr:1.1});solid(-.19,.19,0,.8,-.19,.19);});
-    at(chain(T(.3,.006,-1.25),RX(-H)),()=>decal('rug',2.3,2.3));
+    at(chain(T(.3,.006,-1.25),RX(-H)),()=>decal('rug',2.3,2.3));});
+    at(T(2.75,0,-5.2),()=>{plant(.18,.32,C.org,{n:24,l:.9,w:.11,up:1.05,dr:1.1});solid(-.19,.19,0,.8,-.19,.19);});
+    // вывеска над стойкой смотрит на гостей и зал
+    at(T(0,3.3,-4.0),()=>{boxAt('hull',0,0,-.03,[2.1,.92,.05],{c:C.black,a:.35,b:.01});for(const u of[-.85,.85])rod('metal',[u,.44,-.03],[u,3.6,-.03],.012,6,{c:C.steel});at(T(0,0,.004),()=>decal('kUp',2.0,.875,{mat:'glowW'}));light('area',[0,-.02,.25],'#6adcff',24,{d:[0,-.3,1],sx:1.8,sy:.5});});
   });
-  // вывеска островка над стойкой смотрит на гостей и зал
-  at(chain(T(x0-.06,Y+2.0,-5.6),RY(-H)),()=>{boxAt('hull',0,0,-.03,[2.1,.92,.05],{c:C.black,a:.35,b:.01});for(const u of[-.85,.85])rod('metal',[u,.44,-.03],[u,.9,-.03],.012,6,{c:C.steel});at(T(0,0,.004),()=>decal('kUp',2.0,.875,{mat:'glowW'}));light('area',[0,-.02,.25],'#6adcff',22,{d:[0,-.3,1],sx:1.8,sy:.5});
-    // с изнанки та же вывеска: гости бара видят не чёрную доску
-    at(chain(T(0,0,-.064),RY(PI)),()=>{decal('kUp',2.0,.875,{mat:'glowW'});light('area',[0,-.02,.22],'#ffb070',14,{d:[0,-.4,1],sx:1.8,sy:.5});});});rod('hull',[x0-.09,Y+2.9,-6.7],[x0-.09,Y+2.9,-4.5],.025,6,{c:C.dark});for(const z of[-6.6,-4.6])rod('hull',[x0-.09,Y+2.9,z],[x0-.09,z<-6?7.4:7.95,z],.016,6,{c:C.dark});
-  for(const x of[-1.0,.1,1.2])lamp(cx+x,Y+1.86,-4.92,Y+2.32,'#ffb870',34,.62);}
-light('area',[7.7,3.52,-3.3],'#ffbf88',85,{d:[0,-1,0],sx:2.4,sy:6.4});light('area',[UP.soft.x,3.5,UP.soft.z],'#ffd0a0',34,{d:[0,-1,0],sx:2.4,sy:2.4});light('area',[UP.smoke.x,4.1,UP.smoke.z],'#ffcfa0',34,{d:[0,-1,0],sx:2.6,sy:2.6});
+  for(const[m,f]of K.marks.up.rest)at(m,f);delete K.marks.up.rest;
+  for(const x of[-1.0,.1,1.2]){const p=at(chain(fr0,T(x,0,-4.92)),()=>K.world(0,0,0));lamp(p[0],Y+1.86,p[2],Y+2.32,'#ffb870',34,.62);}}
 // ═════════ экраны на стене: тот же матч, что и внизу ═════════
 K.marks.tvs=[];for(const[x,y,z]of UP.tv)at(chain(T(x,y,z),RY(-H)),()=>{const w=2.1,h=1.18;boxAt('hull',0,0,.03,[w+.22,h+.22,.1],{c:DK,a:.4,b:.03});for(const s of[-1,1]){boxAt('hull',s*(w/2+.07),0,.07,[.09,h+.24,.06],{c:C.org,a:.45,b:.014});boxAt('hull',0,s*(h/2+.07),.07,[w+.24,.09,.06],{c:C.org,a:.45,b:.014});}for(const s of[-1,1])rod('metal',[s*.3,h/2+.1,.04],[s*.75,h/2+.46,.0],.012,6,{c:C.steel});at(T(0,0,.085),()=>K.marks.tvs.push({m:K.mat().slice(),w,h}));light('area',[0,0,.25],'#8fb8d8',26,{d:[0,-.1,1],sx:w,sy:h});});
 }

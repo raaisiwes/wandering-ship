@@ -97,7 +97,7 @@ function occluders(list){const Z={},far=new Map(plain.map(q=>[q[0],q[2]]));for(c
 const grp=n=>{const g=new THREE.Group();for(const[a,b]of dyn[n])g.add(new THREE.Mesh(a,b));return g;};
 const inst=(n,c,w=world)=>dyn[n].map(([g,m])=>{const q=new THREE.InstancedMesh(g,m,c);q.frustumCulled=false;w.add(q);return q;});
 
-let disco,fans=[],lamps=[],cords,cones,beacons=[],flyby,sky,neb,dst,M4=new THREE.Matrix4(),pane;
+let disco,lamps=[],cords,cones,beacons=[],flyby,sky,neb,dst,M4=new THREE.Matrix4(),pane;
 const SHAPES=[[[0,0],[.036,0],[.04,.012],[.04,.15],[.034,.18],[.014,.215],[.013,.265],[.017,.267],[.017,.285],[0,.285]],[[0,0],[.045,0],[.05,.02],[.05,.09],[.03,.13],[.016,.15],[.015,.2],[.02,.202],[.02,.22],[0,.22]],[[0,0],[.028,0],[.031,.01],[.031,.2],[.013,.25],[.012,.32],[.016,.322],[.016,.336],[0,.336]],[[0,0],[.03,0],[.058,.035],[.06,.06],[.045,.1],[.016,.13],[.015,.2],[.022,.204],[.022,.222],[0,.222]],[[0,0],[.042,0],[.044,.01],[.03,.09],[.044,.17],[.042,.185],[.016,.21],[.016,.25],[.02,.252],[.02,.268],[0,.268]]];
 function flasks(K){const lerpC=new THREE.Color();
   for(let k=0;k<5;k++){const l=K.bottles.filter(b=>b.k%5===k);if(!l.length)continue;const pr=SHAPES[k],h=pr[pr.length-1][1],g=new THREE.LatheGeometry(pr.map(p=>new THREE.Vector2(...p)),gfx===3?12:8);const u=g.attributes.uv,ps=g.attributes.position;for(let i=0;i<u.count;i++)u.setY(i,ps.getY(i)/h);
@@ -105,7 +105,6 @@ function flasks(K){const lerpC=new THREE.Color();
 function dress(){
   flasks(K);
   {const g=grp('pane');g.traverse(o=>{o.renderOrder=12;});world.add(g);disco=grp('disco');disco.position.set(...K.marks.disco);world.add(disco);}
-  fans=K.marks.fans.map(p=>{const g=grp('fan');g.position.set(...p);world.add(g);return g;});
   const n=K.marks.lamps.length;lamps=inst('lamp',n);cords=new THREE.InstancedMesh(new THREE.CylinderGeometry(.011,.011,1,5).translate(0,-.5,0),new THREE.MeshBasicMaterial({color:0x0b0a09}),n);cords.frustumCulled=false;world.add(cords);
   const[cg,cm]=cone(.2,1.35,1.9,'#ffb562',.05);cones=new THREE.InstancedMesh(cg,cm,n);cones.frustumCulled=false;cones.renderOrder=19;world.add(cones);
   beacons=K.marks.beacons.map((p,i)=>{const g=grp('beacon');g.position.set(...p);world.add(g);const a=new THREE.Group();const[bg,bm]=cone(.05,.75,3.2,'#ff8a1e',.35);for(const s of[-1,1]){const c=new THREE.Mesh(bg,bm);c.rotation.z=s*Math.PI/2;c.position.y=.12;c.renderOrder=19;a.add(c);}g.add(a);g.userData={a,i};return g;});
@@ -187,7 +186,7 @@ function games(){
   arcs.forEach(a=>P2(a,n=>n?a.title+': вместе':'Играть: '+a.title,{x:a.c0[0]+a.nn[0]*.12,y:0,z:a.c0[2]+a.nn[2]*.12,r:1.15,dot:.55}));casino.m.forEach(m=>P2(m,()=>'Играть: '+m.title,{x:m.q.x,y:0,z:m.q.z+.15,r:1.35,dot:.55}));
   {const R=M.ring,go=b=>()=>{ctx.box.enter(b);enter2(ctx.box);};pois.push({x:R.x,y:0,z:R.z,d:box(R.x,R.z,R.r+.42,R.r+.42),r:1.2,dot:.3,l:()=>ctx.box.mate()?'Выйти на ринг ко второму игроку':'Выйти на ринг',f:go(-1)});M.bags.forEach((p,i)=>pois.push({x:p[0],y:0,z:p[2],r:1.35,dot:.4,l:()=>'Побить грушу',f:go(i)}));}
   M.shops.forEach((q,i)=>pois.push({x:q.b[0],y:0,z:q.b[2],r:1.95,dot:.35,l:()=>'Посмотреть товары: '+q.n,f:()=>enter2(ctx.shops.at(i))}));pois.push({x:-13.2,y:3.8,z:-3.4,r:1.3,dot:.55,l:()=>'Открыть шкаф',f:()=>enter2(ctx.shops.at(-1))});pois.push({x:-13.02,y:3.8,z:-7.1,r:1.35,dot:.4,get off(){return!ctx.home.own.has('easel');},l:()=>who('e')?'Рисовать вместе':'Рисовать',f:()=>enter2(ctx.easel)},{x:-18.4,y:3.8,z:-3.4,r:1.3,dot:.5,get off(){return!ctx.home.own.has('globe');},l:()=>'Потрясти снежный шар',f:()=>ctx.home.shake()});
-  P2(casino.roul,n=>n?'К рулетке, вдвоём':'К рулетке',{x:M.roul.x,y:0,z:M.roul.z,d:box(M.roul.x,M.roul.z,1.5,.68),r:.85,dot:.25});P2(bar4,()=>'Заказать выпить',{x:8.1,y:0,z:0,d:w=>bar4.near(w)?.55:9,r:1,dot:-1});P2(cafe,()=>'Заказать еду',{x:-16.6,y:3.8,z:-1.4,d:w=>cafe.near(w)?.55:9,r:1,dot:-1});P2(fang,()=>'Заказать в баре «Пасть»',{x:-7.2,y:-1,z:15.9,d:w=>fang.near(w)?.55:9,r:1,dot:-1});P2(high,()=>'Заказать в баре «Выше некуда»',{x:8,y:3.8,z:-5.2,d:w=>high.near(w)?.55:9,r:1,dot:-1});P2(ecl,()=>'Заказать в баре «Затмение»',{x:7.95,y:-1,z:15.9,d:w=>ecl.near(w)?.55:9,r:1,dot:-1});
+  P2(casino.roul,n=>n?'К рулетке, вдвоём':'К рулетке',{x:M.roul.x,y:0,z:M.roul.z,d:box(M.roul.x,M.roul.z,1.5,.68),r:.85,dot:.25});P2(bar4,()=>'Заказать выпить',{x:0,y:0,z:-4,d:w=>bar4.near(w)?.55:9,r:1,dot:-1});P2(cafe,()=>'Заказать еду',{x:-16.6,y:3.8,z:-1.4,d:w=>cafe.near(w)?.55:9,r:1,dot:-1});P2(fang,()=>'Заказать в баре «Пасть»',{x:-7.2,y:-1,z:15.9,d:w=>fang.near(w)?.55:9,r:1,dot:-1});P2(high,()=>'Заказать в баре «Выше некуда»',{x:8.5,y:3.8,z:-12.3,d:w=>high.near(w)?.55:9,r:1,dot:-1});P2(ecl,()=>'Заказать в баре «Затмение»',{x:7.95,y:-1,z:15.9,d:w=>ecl.near(w)?.55:9,r:1,dot:-1});
   studio.B.forEach(b=>P2(b,n=>n?'Рисовать вместе':'Рисовать на холсте',{x:b.x,y:b.y,z:b.z,r:1.75,dot:.35}));
   P2(helm,n=>n?'За штурвалом '+(nameOf(at('h')[0].id)||'второй игрок'):'Встать к штурвалу',{x:M.wheel.p[0],y:4.7,z:M.wheel.p[2],r:1.5,dot:.35,f:()=>at('h').length?toast('Штурвал занят. Помогите у стола с голограммой'):enter2(helm)});P2(helm.chart,n=>n?'К голограмме, вдвоём':'К столу штурмана',{x:M.holo.x,y:3.5,z:M.holo.z,r:2.35,dot:.3});pois.push({x:21.55,y:4.7,z:-18.35,r:1.35,dot:.6,l:()=>'Ударить в рынду',f:()=>helm.bell()},{x:14.8,y:3.8,z:-3.1,r:1.5,dot:.45,l:()=>'Карта корабля',f:()=>menu.show('map')},{x:16.1,y:0,z:5.0,r:1.6,dot:.35,l:()=>'Карта корабля',f:()=>menu.show('map')});
   Object.assign(ctx,{rename,pick,tipsy,drinkName:i=>DRINKS[i].n,invite:()=>$('copy').click()});menu=ctx.menu=new Menu(ctx);modes.push(menu);choose=new Choose(ctx);modes.push(choose);const ship={l:()=>combat.invite()?'В бой, вас ждут':'Портал: планета или арена',f:()=>combat.invite()?jobs.fight():enter2(choose),l2:()=>'Выбрать, куда лететь',get f2(){return combat.invite()?()=>enter2(choose):null;}};
@@ -242,7 +241,7 @@ function ferry(to,p){const S=to===true?planet:to||null,old=here,u=fin.uniforms;h
 // ───────────── что можно сделать ─────────────
 const juke={on:true,k:3,n:0};
 const forward=()=>[-Math.sin(me.yaw),-Math.cos(me.yaw)];
-const taken=i=>peersNow.some(p=>p.s===i+1)||crowd&&crowd.taken(i)||planet&&planet.takes(i)||guest.f&&guest.f.root.visible&&guest.seat===i;
+const taken=i=>peersNow.some(p=>p.s===i+1)||crowd&&crowd.taken(i)||extras&&extras.sat.has(i)||planet&&planet.takes(i)||guest.f&&guest.f.root.visible&&guest.seat===i;
 function nextSong(){Snd.click();ctx.did('song');if(!juke.on){juke.on=true;juke.k=0;}else if(juke.k<(Snd.hasOwn()?4:3))juke.k++;else juke.on=false;juke.n++;Snd.juke(juke.on,juke.k);toast(juke.on?'Играет '+Snd.TITLES[juke.k]:'Музыка выключена');}
 const getUp=()=>{pair.getup();me.third=false;me.cut=true;me.yaw=.4;me.pitch=0;};
 // что предложить: первое действие и второе
@@ -342,7 +341,7 @@ function alive(t,dt){
   const dip=sh>.05?(hash(Math.floor(t*11))>.72?.45:1):1;U.uA.value+=((1-.22*sh)*dip*(ctx&&ctx.drive?ctx.drive.dim:1)-U.uA.value)*Math.min(1,dt*22);
   const q=t%9.4,fl=q<1.5?(hash(Math.floor(t*17))>.45?1:.12):q>5&&q<5.25?.2:1;U.uB.value+=(fl*(1-.5*sh)-U.uB.value)*Math.min(1,dt*30);
   U.uTime.value=t;U.uJ.value+=((juke.on?1:.12)-U.uJ.value)*Math.min(1,dt*5);U.uBeat.value=juke.on?Snd.beat():0;const cb=Snd.clubBeat();U.uClub.value=cb?Math.max(.001,cb[0]*(cb[1]<8?.75:cb[1]%20>=8&&cb[1]%20<12&&cb[1]<32?.45:1)):0;fall+=sh*dt*1.4;dst.material.uniforms.uFall.value=fall;
-  const an=t*.62;U.uFan.value=an;fans.forEach((f,i)=>{f.rotation.y=i?-an*1.0:an;});disco.rotation.y=t*.35;U.uFan2.value=-an;
+  disco.rotation.y=t*.35;
   const sw=.012+.11*U.uShake.value;K.marks.lamps.forEach((l,i)=>{const a=Math.sin(t*(1.7+hash(i)*.5)+i*1.9)*sw,b=Math.cos(t*(1.5+hash(i+9)*.5)+i)*sw,h=l.top-l.y;E1.set(a,0,b);Q1.setFromEuler(E1);V1.set(l.x,l.top,l.z);
     S1.set(1,h,1);M4.compose(V1,Q1,S1);cords.setMatrixAt(i,M4);V2.set(0,-h,0).applyQuaternion(Q1).add(V1);S1.setScalar(l.s);M4.compose(V2,Q1,S1);for(const m of lamps)m.setMatrixAt(i,M4);S1.set(l.s,1,l.s);M4.compose(V2,Q1,S1);cones.setMatrixAt(i,M4);});for(const m of[...lamps,cords,cones])m.instanceMatrix.needsUpdate=true;
   for(const b of beacons)b.userData.a.rotation.y=t*2.6+b.userData.i*1.6;
@@ -404,7 +403,7 @@ function tick(dt,t){
   const R=low?Math.min(4,[4,4,4,4,4,3,2.5][lvl]):[13,9,8,7,6,4,2.5][lvl];for(const m of zones)if(m.visible=!!Z[m.userData.zone])m.userData.d=m.geometry.boundingBox.distanceToPoint(cam.position);for(const m of lod)m.visible=m.visible&&(dev.full||m.userData.d<(m.material.name==='hull'?R:m.material.name==='metal'?R*1.35:R*1.5)*(m.userData.zone==='x'?3.4:1)); // под открытым небом мелочи видно дальше
   const R2=low?(lvl>4?-1:1):[7,5,4,3.5,1.5,1,-1][lvl];for(const[m,a,b]of plain)m.geometry=dev.full?a:m.userData.d<R2?a:b;
   if(me.on){Snd.listen(cam.position.x,cam.position.y,cam.position.z,me.yaw,me.pitch);Snd.frame(t,shakeV,zoneOf(cam.position.x,cam.position.y,cam.position.z),!!P.mode);}
-  renderer.info.reset();if(!away)sky.userData.update(renderer,t);fin.uniforms.uT.value=t%100;fin.uniforms.uDim.value=away?1:dev.dim??0;comp.gloss=away?0:1;if(!dev.fast&&!(menu.up&&menu.draw(dt,t,comp,sky)))comp.render(dt);
+  renderer.info.reset();if(!away)sky.userData.update(renderer,t);fin.uniforms.uT.value=t%100;fin.uniforms.uDim.value=away?1:dev.dim??0;if(!away){const w=fin.uniforms.uFog.value,k=zoneOf(cam.position.x,cam.position.y,cam.position.z)==='h'?.034:0;if(!k&&w.w<.0006)w.w=0;else w.set(.060,.016,.105,w.w+(k-w.w)*(me.cut?1:Math.min(1,dt*3)));}comp.gloss=away?0:1+26*fin.uniforms.uFog.value.w;if(!dev.fast&&!(menu.up&&menu.draw(dt,t,comp,sky)))comp.render(dt);
 }
 
 // ───────────── экран входа ─────────────

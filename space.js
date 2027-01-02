@@ -88,7 +88,7 @@ export function paneMat(X,ref,lamps,o){const round=o&&o.r,f=v=>v.toFixed(3);retu
   vertexShader:SAFE+'attribute vec3 normalW;varying vec3 vW,vN;varying vec2 vU;void main(){vU=uv;vN=normal;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}'.replace('attribute vec3 normalW;',''),
   fragmentShader:SAFE+`uniform sampler2D uMask;uniform samplerCube uRef;uniform vec3 uLamp[NL];uniform float uA,uTime;varying vec3 vW,vN;varying vec2 vU;
   void main(){vec3 V=vW-cameraPosition,v=nz(V),N=nz(vN);if(dot(v,N)>0.)N=-N;float ct=clamp(-dot(v,N),0.,1.),F=.05+.85*pw(1.-ct,3.6);vec3 r=reflect(v,N);
-    vec3 rf;{vec3 d=r+step(abs(r),vec3(1e-4))*2e-4,o=clamp(vW,vec3(-11.9,.1,-7.9),vec3(11.9,7.9,7.9));vec3 a=(vec3(12.,8.,8.)-o)/d,b=(vec3(-12.,0.,-8.5)-o)/d,m=max(a,b);vec3 q0=o+d*min(m.x,min(m.y,m.z))-vec3(0.,3.,0.);
+    vec3 rf;{vec3 d=r+step(abs(r),vec3(1e-4))*2e-4,o=clamp(vW,vec3(-11.9,.1,-15.9),vec3(11.9,10.9,7.9));vec3 a=(vec3(12.,11.,8.)-o)/d,b=(vec3(-12.,0.,-16.)-o)/d,m=max(a,b);vec3 q0=o+d*min(m.x,min(m.y,m.z))-vec3(0.,3.,0.);
     #if ROUND>0
       rf=textureCube(uRef,q0,4.5).rgb*.4; // в малых окнах только мягкий отсвет: резкое отражение зала читалось как мусор за стеклом
     #else

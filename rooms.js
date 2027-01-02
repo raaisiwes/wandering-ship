@@ -28,7 +28,7 @@ export function nook(K,{C,wall,mug,lamp}){const{at,boxAt,soft,cyl,decal,rod,soli
     // низкий стол: крышка от бочки на трёх ногах
     at(T(0,0,.42),()=>{for(let i=0;i<3;i++){const a=i*2.094+.4;rod('metal',[Math.cos(a)*.3,0,Math.sin(a)*.3],[Math.cos(a)*.2,.38,Math.sin(a)*.2],.018,7,{c:C.steel,a:.5});}lathe('hull',[[0,.37],[.42,.37],[.44,.385],[.44,.41],[.41,.42],[0,.415]],28,{c:C.org,a:.55});solid(-.3,.3,0,.42,-.3,.3);mug(.2,.418,-.08,'#7fd8c8');mug(-.18,.418,.12,'#ffb347');at(chain(T(.02,.42,.2),RX(-H),RZ(.5)),()=>decal('draw1',.26,.2));});});
   at(wall.E(-12.55,1.72,14.35),()=>at(RZ(.03),()=>decal('band',.7,.93)));
-  lamp(CARDS[0],2.05,CARDS[1],3.56,'#ffb562',118,1.15);at(wall.N(-9.35,1.72,-7.82),()=>at(RZ(.03),()=>decal('durak',.7,.98)));
+  lamp(CARDS[0],2.05,CARDS[1],3.56,'#ffb562',118,1.15);at(wall.W(-11.82,1.75,-5.75),()=>at(RZ(.03),()=>decal('durak',.7,.98)));
   return K.seats.splice(n);}
 export function rooms(K,{C,panels,wall,mug,crate,lamp,floor,drum}){
 const{at,box,boxAt,quad,soft,lathe,cyl,tube,pipe,rod,hang,ring,extrude,on,rivet,rivets,decal,light,solid,seat,puff,pick,rr,R,grid}=K,{plant,toy,octo,lantern,books}=K.toys;
@@ -93,7 +93,7 @@ function pool(x,z,cloth,body){at(T(x,0,z),()=>{const{L,W,y}=POOL,hw=W/2,hl=L/2,e
 pool(-19.3,9.3,'#0d4638',C.org);pool(-15.55,9.3,'#4c1a3a',C.teal);
 // стойка с киями
 at(wall.N(-14.05,0,Z0),()=>{boxAt('wood',0,1.15,.06,[1.0,1.7,.05],{c:[.66,.44,.3]});for(const y of[.45,1.72])boxAt('hull',0,y,.12,[1.0,.06,.09],{c:C.brass,a:.35});range(6,i=>at(chain(T(-.4+i*.16,.48,.13),RX(-.012)),()=>lathe('wood',[[0,0],[.014,0],[.013,.5],[.006,1.42],[.0055,1.44],[0,1.445]],8,{c:[[.95,.7,.42],[.5,.28,.2],[.8,.5,.3]][i%3],d:.6})));at(T(0,2.35,.06),()=>decal('kiy',1.2,.375));solid(-.5,.5,0,1.9,0,.22);});
-at(wall.N(-19.4,1.95,Z0+.09),()=>decal('kot',1.3,.65));at(wall.N(-15.6,1.95,Z0+.09),()=>decal('exit',1.0,.333));boxAt('tread',-17.075,-.02,5.78,[1.9,.04,.6],{b:.004});at(T(8.1,.6,1.745),()=>{boxAt('wood',0,0,-.012,[.58,.88,.02],{c:[.6,.42,.3]});decal('bar',.52,.81);});
+at(wall.N(-19.4,1.95,Z0+.09),()=>decal('kot',1.3,.65));at(wall.N(-15.6,1.95,Z0+.09),()=>decal('exit',1.0,.333));boxAt('tread',-17.075,-.02,5.78,[1.9,.04,.6],{b:.004});
 at(chain(T(-17.45,.006,10.6),RX(-H),RZ(.2)),()=>decal('oil',.8,.8));
 
 // ─── автоматы ───

@@ -88,14 +88,14 @@ function table(h,A,v){const id=h.toFixed(3)+'|'+v;if(CACHE[id])return CACHE[id];
     const m=x[OFF.m];if(m>.05){const at=wr(circ(U0)-PI-th-x[OFF.e+1]),to=Math.abs(at)<1.25?at*.8:-.55;Rm[1]+=((to-Rm[0])*(2*PI*2.6)**2-2*.85*2*PI*2.6*Rm[1])*dt;Rm[0]+=Rm[1]*dt;X[o+OFF.hd+1]+=Rm[0]*m;}else Rm=[0,0,0];
   }
   return CACHE[id]={X,Y,W,N,T,end:Y[N-1]};}
-export const ACT=66,R0=i=>i>1?.80:.92,HALL=[PI-.12,PI+.75,PI+.42,PI-.42,PI,PI/2+.35,-PI/2-.35]; // длина номера, с; куда смотрит каждая артистка: в зал и к своим столикам
+export const ACT=66,R0=i=>i>1?.80:.92,HALL=[PI-.12,PI+.75,PI+.42,PI-.42,PI,PI/2+.35,-PI/2-.35,-PI*.75,PI*.75,-.55,.55]; // длина номера, с; куда смотрит каждая артистка: в зал и к своим столикам
 const at=(B,u)=>{const f=cl(u*HZ,0,B.N-1.001),i=Math.floor(f),k=f-i,o=i*NP,g=(k0,j)=>{const a=o+OFF[k0]+j;return B.X[a]+(B.X[a+NP]-B.X[a])*k;},v=(n,dz=0)=>[g(n,0),g(n,1),g(n,2)-dz];return{g,v,y:B.Y[i]+(B.Y[i+1]-B.Y[i])*k,w:B.W[i]};};
 // танец на полу: короткий шаг под музыку, большая связка с поворотом, ещё одна, шаг. Связка начинается и кончается лицом к залу, поэтому переходы без рывков
 const D5=['dance5',6.2],D6=['dance6',5.66],D7=['dance7',6.66],D8=['dance8',8.2],BIG=[[D8,D6],[D7,D5],[D6,D7],[D5,D6],[D6,D8],[D5,D7],[D7,D6],[D6,D5]];
 export const floor=(s,n)=>{n=((n%8)+8)%8;const[a,b]=BIG[n],c='dance'+(1+(n*3+1)%4),d='dance'+(1+(n+2)%4),e=Math.max(.5,(14.5-a[1]-b[1])*.5),q=(c,s)=>({k:'dance',c,r:1,s});
   return s<e?{a:q(c,s),g:1}:s<e+a[1]?{a:q(a[0],s-e),g:0}:s<e+a[1]+b[1]?{a:q(b[0],s-e-a[1]),g:0}:{a:q(d,s-e-a[1]-b[1]),g:1};};
 // t: секунды номера, h/A: размеры фигуры, i: чей номер → {r, ph: где стоит от шеста, face: куда смотрит, a, sp, …}; в номере на шесте фигура привязана к самому шесту
-export function routine(t,h,A,i,cid){t=((t%ACT)+ACT)%ACT;const F=HALL[i%7],r0=R0(i%7),go=(a,b,k)=>a+(b-a)*ez(k),B=table(h,A,(i+cid)%4);
+export function routine(t,h,A,i,cid){t=((t%ACT)+ACT)%ACT;const F=HALL[i%HALL.length],r0=R0(i%HALL.length),go=(a,b,k)=>a+(b-a)*ez(k),B=table(h,A,(i+cid)%4);
   if(t<T0){const f=floor(t,i+cid);return{r:r0,ph:F,face:F,a:f.a,gz:f.g};}
   if(t<T1)return{r:go(r0,.56,(t-T0)/1.5),ph:F,face:F+PI*ez((t-T0)/.85)+(PI/2-.12)*ez((t-T1+.6)/.6),sp:t<T1-.2?.6:.3,look:1};
   // обход с разгоном: внутренняя рука на шесте

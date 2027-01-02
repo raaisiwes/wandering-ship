@@ -1,7 +1,7 @@
 // Прохожие и публика танцпола: дети, подростки, компании, танцующая толпа. Их много, поэтому всё считает видеокарта:
 // движения один раз снимаются с настоящего скелета (hero.js) в таблицу, а дальше каждый человек это одна строка из шести чисел.
 // Кто где гуляет, зависит только от общих часов, поэтому оба игрока видят одно и то же.
-import * as THREE from 'three';import {modelOf,heroParts,PERS,lit,moves} from './hero.js';import {along} from './nav.js';import {LINES,WHO} from './lines.js';import {SAFE,U} from './look.js';import {zoneOf,LOW,inClub} from './zones.js';import {P} from './play.js';import {DO} from './crowd.js';import {FINE} from './friend.js';
+import * as THREE from 'three';import {modelOf,heroParts,PERS,lit,moves} from './hero.js';import {along} from './nav.js';import {LINES,WHO} from './lines.js';import {SAFE,U} from './look.js';import {zoneOf,LOW,inClub} from './zones.js';import {P} from './play.js';import {DO} from './crowd.js';import {FINE} from './friend.js';import {HALL as HP,GUESTS} from './hallplan.js';
 const PI=Math.PI,FPS=15,TAIL=6,v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=(x,a,b)=>x<a?a:x>b?b:x,h1=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s);};
 export const KIDS=['kid1','kid2','kid3','teen1','teen2'],GROWN=['rave1','rave2','rave3','rave4','rave5'];
 export const names=low=>low?['rave1','rave3','kid1','kid2','teen2','rave2','rave5','teen1','mech1']:['rave1','rave3','mech1','kid1','kid2','rave2','teen2','teen1','mech2','rave5','kid3','rave4'];
@@ -15,12 +15,16 @@ const TOPS=['#c9503c','#3f9a9a','#d9a23a','#8a5ac0','#4a7ac0','#8d887c','#c05a8a
 const clip=(c,k=1)=>({d:MV=>MV/k,m:u=>({a:{k:'clip',c,u}})}),act=(d,f)=>({d:()=>d,m:(u,t)=>f(t)});
 const CUT={walk:n=>clip(PERS[n].walk),run:n=>clip(PERS[n].run),idle:n=>clip(PERS[n].idle[0],.8),talk:()=>act(4,()=>({a:{k:'talk'}})),laugh:()=>act(1.94,()=>({a:{k:'laugh'}})),cheer:()=>act(1.8,()=>({a:{k:'cheer'}})),arms:()=>act(3.6,()=>({a:{k:'arms'}})),hips:()=>act(3.6,()=>({a:{k:'hips'}})),point:()=>act(3.6,t=>({a:{k:'use',hp:.05,R:{p:[-.10,1.02+.03*Math.sin(t*3.49),.42],n:[.2,-.5,-.3],f:[0,.35,1],grip:'point'}}})),
   fix:()=>act(2.618,t=>{const q=DO.fix()(t);return{a:q.a};}),crouch:()=>act(2.856,t=>({a:DO.crouch(null)(t).a})),draw:()=>act(3.8,t=>({a:{k:'use',hp:.06,R:{p:[-.06+.12*Math.sin(t*1.653),1.05+.09*Math.sin(t*3.307),.40],t:[-.1,.45,1],tool:'hold',grip:'pinch'},L:{p:[.18,.86,.14],n:[-1,-.1,0],f:[-.3,-.4,.85]}}}))};
+// сидят: b* на высоком табурете у стойки, s* на диване; корень фигуры в точке сиденья
+const SIT={blean:['lean',4.2,-.70],btalk:['talk',4,-.70],blaugh:['laugh',1.94,-.70],slean:['lean',4.2,-.45],stalk:['talk',4,-.45],slaugh:['laugh',1.94,-.45]};
+for(const k in SIT){const[a,d,fl]=SIT[k];CUT[k]=()=>({d:()=>d,m:()=>({s:1,fl,a:{k:a}})});}
+const SAT={rave1:'b',rave2:'bs',rave3:'s',rave4:'s',rave5:'b'};
 for(const c of['dance1','dance2','dance3','dance4','dance5','dance6','dance7','dance8','bounce','jump'])CUT[c]=()=>clip(c);
 const SETS={kid:['idle','walk','run','talk','laugh','bounce','jump','dance1','point','draw','cheer'],teen:['idle','walk','talk','laugh','bounce','dance2','dance3','dance4','dance7','dance8','cheer','arms','hips','draw'],rave:['idle','walk','talk','laugh','bounce','dance1','dance2','dance3','dance4','dance5','dance6','dance7','dance8','cheer','arms','hips'],mech:['idle','walk','talk','fix','crouch','hips','arms']};
 const LEN={};// длина записи в секундах, заполняет hero.js через шаг
-function*bake(n,low){const M=modelOf(n),root=new THREE.Group(),nb=M.bones.length,W=nb*3,list=SETS[n.replace(/\d/g,'')].filter(c=>!low||!/dance[67]/.test(c)),C={};let rows=0;for(const c of list){const q=CUT[c](n),p=q.m(0,0).a,d=q.d(p&&p.k==='clip'?LEN[p.c]:0),k=Math.max(4,Math.round(d*FPS));C[c]={q,d,k,y:rows};rows+=k+1;}
+function*bake(n,low){const M=modelOf(n),root=new THREE.Group(),nb=M.bones.length,W=nb*3,list=[...SETS[n.replace(/\d/g,'')].filter(c=>!low||!/dance[67]/.test(c)),...Object.keys(SIT).filter(k=>(SAT[n]||'').includes(k[0]))],C={};let rows=0;for(const c of list){const q=CUT[c](n),p=q.m(0,0).a,d=q.d(p&&p.k==='clip'?LEN[p.c]:0),k=Math.max(4,Math.round(d*FPS));C[c]={q,d,k,y:rows};rows+=k+1;}
   const px=new Uint16Array(W*rows*4),H=THREE.DataUtils.toHalfFloat,m4=new THREE.Matrix4(),S={x:0,y:0,z:0,yaw:0,ph:0,sp:0,sit:0,wave:0,lie:0,hug:0,seed:0,mv:0};
-  for(const c of list){const{q,d,k,y}=C[c],hero=heroParts(root,n),sk=hero.meshes[0].skeleton,G=[],snap=u=>{const t=u*d;hero.pose(S,t<0?t+d*4:t,{...q.m(((u%1)+1)%1,t<0?t+d*4:t),sp:0},1/FPS);root.updateMatrixWorld(true);const o=new Float32Array(nb*12);for(let b=0;b<nb;b++){m4.multiplyMatrices(sk.bones[b].matrixWorld,sk.boneInverses[b]);const e=m4.elements;for(let r=0;r<3;r++)for(let j=0;j<4;j++)o[b*12+r*4+j]=e[j*4+r];}return o;};
+  for(const c of list){const{q,d,k,y}=C[c],hero=heroParts(root,n),sk=hero.meshes[0].skeleton,G=[],snap=u=>{const t=u*d;S.sit=SIT[c]?1:0;hero.pose(S,t<0?t+d*4:t,{...q.m(((u%1)+1)%1,t<0?t+d*4:t),sp:0},1/FPS);root.updateMatrixWorld(true);const o=new Float32Array(nb*12);for(let b=0;b<nb;b++){m4.multiplyMatrices(sk.bones[b].matrixWorld,sk.boneInverses[b]);const e=m4.elements;for(let r=0;r<3;r++)for(let j=0;j<4;j++)o[b*12+r*4+j]=e[j*4+r];}return o;};
     for(let i=-9;i<0;i++){snap(i/k);if(i&1)yield;}for(let i=0;i<k+TAIL;i++){G.push(snap(i/k));yield;}
     // последний шаг перетекает в первый
     for(let i=0;i<TAIL;i++){const a=G[k+i],b=G[i],w=(i+1)/(TAIL+1);for(let j=0;j<b.length;j++)b[j]=a[j]*(1-w)+b[j]*w;}
@@ -70,10 +74,10 @@ gl_FragColor=vec4(a,1.);
   update(dt,t,cb,show){this.bt=cb&&cb[2]?cb[1]*4:t*2.1;const p=cb?cb[0]:Math.max(0,1-(this.bt%1)*2.2);this.u.uB.value=this.bt%1024;this.u.uP.value+=(p-this.u.uP.value)*Math.min(1,dt*22);this.m.visible=this.b.visible=show;}
 }
 // по танцполу и сквозь компании жители напрямик не ходят; веса одни и те же у всех, поэтому и пути у обоих игроков одинаковые
-export const AVOID=[...FLOOR.R.map(r=>[...r,.8]),[5.7,7.5,3.9,5.4,1.2],[29.4,32.4,10.1,13.1,1.5],[19.3,21.3,4.8,6.9,1.5],[2.7,4.7,-4.3,-2.3,1.5],[-21.7,-19.7,12.9,14.9,1.5]];
+export const AVOID=[...FLOOR.R.map(r=>[...r,.8]),[4.8,6.5,-4.9,-3.2,1.2],[29.4,32.4,10.1,13.1,1.5],[19.3,21.3,4.8,6.9,1.5],[2.1,4.0,1.8,3.7,1.5],[-21.7,-19.7,12.9,14.9,1.5]];
 // ─── люди ───
 export class Extras{
-  constructor(ctx,K,crowd){Object.assign(this,{ctx,K,crowd,P:[],C:new Map(),J:[],T:{value:0},low:ctx.low,fr:new THREE.Frustum(),sp:new THREE.Sphere(v3(),1.1),rr:0,near_:null});const w=this.w=ctx.world;this.dance=new Dance(w,ctx.low);
+  constructor(ctx,K,crowd){Object.assign(this,{ctx,K,crowd,P:[],sat:new Set(),C:new Map(),J:[],T:{value:0},low:ctx.low,fr:new THREE.Frustum(),sp:new THREE.Sphere(v3(),1.1),rr:0,near_:null});const w=this.w=ctx.world;this.dance=new Dance(w,ctx.low);
     const n=ctx.low?60:160,g=new THREE.InstancedBufferGeometry(),q=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);this.sa=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4);g.setAttribute('a',this.sa);g.instanceCount=0;this.sn=n;
     this.sh=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,vertexShader:'attribute vec4 a;varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*viewMatrix*vec4(a.xyz+position*vec3(a.w,1.,a.w),1.);}',fragmentShader:'varying vec2 v;void main(){float d=1.-smoothstep(.0,1.,length(v));gl_FragColor=vec4(0.,0.,0.,d*d*.62);}'}));this.sh.frustumCulled=false;this.sh.renderOrder=11;this.sh.raycast=()=>{};w.add(this.sh);}
   // модель приехала: снимаем с неё движения понемногу, чтобы кадр не вставал
@@ -96,7 +100,7 @@ export class Extras{
     // 2. компании, которые стоят, болтают и танцуют своим кругом
     const ring=(c,y,r,L,o={})=>{L.forEach((m,i)=>{const a=(i+.5)/L.length*PI*2+(o.a||0),s=snap(c[0]+Math.sin(a)*r,y,c[1]+Math.cos(a)*r,.45);if(!s)return;this.person(m,{k:o.k||'chat',b:[s[0],s[1],s[2],Math.atan2(s[0]-c[0],s[2]-c[1])],c0:c,n:L.length,i,...o.o,...(o.each?o.each(i):{})});});};
     ring([30.9,11.6],0,1.12,low?['teen2','teen1','teen2']:['teen1','teen2','teen1','teen2','kid3'],{k:'dance',o:{list:['bounce','dance2','bounce','dance3','cheer'],per:11}});this.person('teen1',{k:'dance',b:[30.9,0,11.6,0],list:low?['dance8','dance4']:['dance8','dance7','dance4'],per:17,spin:1,t:0});
-    ring([20.3,5.85],0,.62,low?['rave2','rave4']:['rave2','rave4','rave1'],{a:.6});if(!low){ring([3.7,-3.3],0,.60,['rave5','rave1','rave4'],{a:1});ring([-20.7,13.9],0,.58,['rave3','rave2'],{a:.2});ring([6.6,4.6],0,.6,['rave2','rave3','rave5'],{a:2});}
+    ring([20.3,5.85],0,.62,low?['rave2','rave4']:['rave2','rave4','rave1'],{a:.6});if(!low){ring([5.65,-4.1],0,.56,['rave5','rave1','rave4'],{a:1});ring([-20.7,13.9],0,.58,['rave3','rave2'],{a:.2});ring([3.05,2.75],0,.6,['rave2','rave3','rave5'],{a:2});}
     // рисуют и смотрят картины в мастерской
     const E=M.easels&&M.easels[1];if(E){for(const[m,dx,dz,c,o]of[['kid2',-1.35,1.35,'draw',{}],['teen2',.95,1.55,'arms',{}]].slice(0,low?1:2)){const s=snap(E.x+dx,3.8,E.z+dz,.8);if(s)this.person(m,{k:'stand',b:[...s,Math.atan2(s[0]-E.x,s[2]-E.z)],list:[c,'idle',c,c],per:8,...o});}}
     // у гаражей: двое чинят машины вместе с Дизелем и Искрой, ребята смотрят
@@ -109,15 +113,21 @@ export class Extras{
     by('rave5',-20.9,0,7.5,-19.3,9.3,['arms','hips','cheer','idle']);by('rave1',-17.3,0,12.1,-19.2,15,['cheer','arms','laugh','idle']);
     by('rave3',-28.6,0,10.4,-28.85,6.55,['cheer','arms','cheer','hips']);by('rave5',-25.3,0,4.3,-28.85,6.55,['cheer','hips','laugh','arms']);by('mech1',18.0,3.8,-6.9,20,-8.8,['arms','hips','talk','idle'],{top:'#3a5a6a',low:'#2f3f4a'});
     if(!low){duo(-13.9,0,.9,['rave1','rave5'],.8);by('rave2',-20.3,0,-3.9,-20.7,-6,['hips','laugh','cheer','idle']);duo(-13.9,0,12.6,['rave4','rave2'],.3);duo(-26.2,0,12.6,['rave4','rave1'],1.2);by('rave2',-32.2,0,10.2,-28.85,6.55,['cheer','bounce','laugh','cheer']);
-      duo(23.0,3.8,-11.6,['mech2','rave4'],.4);by('rave5',-15.6,3.8,-.15,-16,-2.1,['hips','idle','laugh','arms']);duo(-14.5,3.8,11.0,['rave3','rave1'],.2);duo(-20.9,0,5.0,['rave2','rave5'],1.5);duo(-2.4,0,2.4,['rave4','rave1'],.9);duo(-8.9,3.8,1.9,['rave5','rave3'],.1);duo(34.6,0,21.6,['mech1','rave4'],.5);}
+      duo(23.0,3.8,-11.6,['mech2','rave4'],.4);by('rave5',-15.6,3.8,-.15,-16,-2.1,['hips','idle','laugh','arms']);duo(-14.5,3.8,11.0,['rave3','rave1'],.2);duo(-20.9,0,5.0,['rave2','rave5'],1.5);duo(0,0,-10.7,['rave4','rave1'],.9);duo(-9.5,3.8,-4.4,['rave5','rave3'],.1);duo(-4.3,3.8,4.4,['rave1','rave4'],2.1);duo(9.6,3.8,-6.6,['rave2','rave5'],.7);duo(34.6,0,21.6,['mech1','rave4'],.5);}
+    // 2а. главный холл: гости за круглой стойкой, на диванах под балконом и у подиумов
+    const sit=(m,i,o={})=>{const q=this.K.seats[i],b=q[1]>.6&&q[1]<1?'b':'s',n=low?SUB[m]||m:m;if(!q||!(SAT[n]||'').includes(b)||low&&this.sat.size>6)return;this.sat.add(i);this.person(m,{k:'seat',b:[q[0],q[1]-.02,q[2],q[3]+PI],list:[b+'talk',b+'lean',b+'laugh',b+'lean'],tc:b+'talk',fy:q[1]<1?0:3.8,per:7,h:.95,say:'hall',...o});};
+    GUESTS.forEach(([m,i])=>sit(m,i));
+    const fan=(m,i,x,z,list)=>{const[px,pz]=HP.pods[i];by(m,x,0,z,px,pz,list);};
+    fan('rave3',2,-4.5,3.0,['cheer','hips','arms','cheer']);fan('rave1',1,7.1,-7.2,['cheer','bounce','hips','laugh']);
+    if(!low){fan('rave5',3,6.9,2.3,['arms','cheer','hips','idle']);fan('rave4',3,5.5,3.3,['hips','cheer','laugh','bounce']);fan('rave2',0,-4.2,-11.2,['cheer','bounce','arms','cheer']);fan('rave5',1,4.0,-11.1,['hips','arms','cheer','idle']);fan('rave2',2,-7.0,2.7,['bounce','cheer','laugh','hips']);}
     // 3. гуляют: круговые маршруты с остановками
-    const H=[[-3.6,-4.2],[1.0,-4.6],[3.2,-1.2],[9.2,1.2],[-4.0,1.2],[-8.3,-3.4]],ST=[[14.4,5.6],[19.2,6.4],[25.2,5.2],[31.2,6.6],[32.4,12.0],[26.2,12.2],[20.4,12.4],[17.9,10.9],[14.2,12.3]],G=[[27.6,22.6],[14.6,22.6],[9.6,21.9]],Wd=[[8.8,15.6],[1.2,16.9],[-2.4,15.1]],C4=[[-15.2,4.2],[-21.0,4.4]];
-    const kidOK=p=>p.p.every(([x,y,z])=>{const o=zoneOf(x,y+.3,z);return o!=='w'&&o!=='g'&&o!=='s';}),route=(pts,kid)=>{const V=pts.map(([x,z,w=6,c='idle',lx,lz,y=inClub(x,z)?LOW.y:0])=>{const s=snap(x,y,z,1.3);return s&&{p:s,w,c,l:lx===undefined?null:[lx,lz]};}).filter(Boolean),L=[];let t=0;for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length],p=N.path(a.p,b.p);if(!p||p.len<.5||kid&&!kidOK(p))return null;L.push({a,p});}return L;};
+    const H=[[-5.7,-3.9],[.3,-10.0],[9.4,-5.9],[8.9,2.2],[.4,2.2],[-8.9,-8.0]],ST=[[14.4,5.6],[19.2,6.4],[25.2,5.2],[31.2,6.6],[32.4,12.0],[26.2,12.2],[20.4,12.4],[17.9,10.9],[14.2,12.3]],G=[[27.6,22.6],[14.6,22.6],[9.6,21.9]],Wd=[[8.8,15.6],[1.2,16.9],[-2.4,15.1]],C4=[[-15.2,4.2],[-21.0,4.4]];
+    const kidOK=p=>p.p.every(([x,y,z])=>{const o=zoneOf(x,y+.3,z);return o!=='w'&&o!=='g'&&o!=='s'&&o!=='h';}),route=(pts,kid)=>{const V=pts.map(([x,z,w=6,c='idle',lx,lz,y=inClub(x,z)?LOW.y:0])=>{const s=snap(x,y,z,1.3);return s&&{p:s,w,c,l:lx===undefined?null:[lx,lz]};}).filter(Boolean),L=[];let t=0;for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length],p=N.path(a.p,b.p);if(!p||p.len<.5||kid&&!kidOK(p))return null;L.push({a,p});}return L;};
     const group=(ms,v,pts,kid,o={})=>{const L=route(pts,kid);if(!L)return;let t=0;for(const s of L){s.t0=t;t+=s.a.w;s.t1=t;t+=s.p.len/v;}const ph=h1(this.P.length*7.7)*t;ms.forEach((m,i)=>this.person(m,{k:'walk',L,len:t,v,ph,i,n:ms.length,side:ms.length>1?[-.30,.32,0][i%3]:0,late:[0,.18,.75][i%3],...o}));this.R=(this.R||0)+1;};
     const f=M.fount,shop=i=>{const s=M.shops[i];return[s.o[0]+(i===4||i>7?-.9:0),s.o[2]+(i<4?1.2:i<8&&i>4?-1.2:0),7,'talk',s.c[0],s.c[2]];};
-    // дети и подростки: торговый ряд, фонтан, холл, ангар (не бары и не сцена)
+    // дети и подростки: торговый ряд, фонтан, ангар (не бары, не сцена и не главный холл)
     group(['kid1','kid2'],1.25,[shop(1),[f[0]+.3,f[2]-2.1,8,'laugh',f[0],f[2]],shop(4),[30.2,8.4,5,'bounce'],shop(5)],1,{t:0});
-    group(['teen1','teen2'],1.2,[[10.2,4.2,8,'talk',11.3,3.1],[3.0,-1.3,7,'talk',0,2],[-3.6,-4.4,6,'idle'],[9.4,1.0,5,'talk'],shop(3),shop(6)],1,{t:0});
+    group(['teen1','teen2'],1.2,[[19.2,6.4,8,'talk',20.3,5.8],[26.2,12.2,7,'talk',f[0],f[2]],[31.2,6.6,6,'idle'],shop(3),shop(6),shop(9)],1,{t:0});
     if(!low){group(['teen2','teen2'],1.15,[shop(2),[f[0]-2.0,f[2]+1.2,9,'talk',f[0],f[2]],shop(7),[19.0,11.0,7,'laugh']],1);group(['rave5','kid2'],1.05,[shop(4),[26.4,10.9,7,'talk',f[0],f[2]],shop(0),[31.3,20.9,8,'point',26,24],shop(8)],1,{});}
     group(['kid3'],1.3,[[31.0,21.4,9,'hips',28,24.5],shop(6),[f[0]+2.1,f[2]+.6,6,'idle',f[0],f[2]],shop(1)],1);
     // догонялки вокруг фонтана
@@ -130,7 +140,7 @@ export class Extras{
   go(p,c,u=0){if(p.c===c)return;p.o=p.c;p.ou=p.u;p.mix=1;p.c=c;p.u=u;}
   // одна фраза за раз; кто говорит, тот остановился и смотрит на игрока
   nearest(w){let b=null,bd=1.5;for(const p of this.P){const d=Math.hypot(p.p[0]-w.x,p.p[2]-w.z);if(d<bd&&Math.abs(p.p[1]-w.y)<1.2){bd=d;b=p;}}return b;}
-  move(p,T,dt){const C=p.cast.C;if(p.k!=='walk'){const[x,y,z,yaw]=p.b;p.tx=x+Math.sin(T*.37+p.seed*3)*(p.k==='dance'?.09:0);p.ty=y;p.tz=z+Math.cos(T*.31+p.seed*5)*(p.k==='dance'?.09:0);p.ya=yaw+(p.spin?T*.35:p.k==='dance'?.35*Math.sin(T*.21+p.seed):.10*Math.sin(T*.3+p.seed));
+  move(p,T,dt){const C=p.cast.C;if(p.k!=='walk'){const[x,y,z,yaw]=p.b;p.tx=x+Math.sin(T*.37+p.seed*3)*(p.k==='dance'?.09:0);p.ty=y;p.tz=z+Math.cos(T*.31+p.seed*5)*(p.k==='dance'?.09:0);p.ya=p.k==='seat'?yaw+.05*Math.sin(T*.3+p.seed):yaw+(p.spin?T*.35:p.k==='dance'?.35*Math.sin(T*.21+p.seed):.10*Math.sin(T*.3+p.seed));
       if(p.k==='chat'){const n=Math.floor(T/4.6),s=n%p.n===p.i,l=h1(n*3.1+p.b[0])>.78;this.go(p,l?'laugh':s?'talk':(p.i+(n>>2))%3===1?'arms':'idle',h1(p.seed));}else{const n=Math.floor((T+p.seed*17)/p.per);this.go(p,p.list[((n*(p.list.length>2?1:1))+Math.floor(h1(n*1.3+p.seed)*2))%p.list.length],h1(p.seed+n));}p.u+=dt/C[p.c in C?p.c:'idle'].d*(p.k==='dance'?1.04:1);return;}
     const x=((T+p.ph-p.lag-(p.late||0)-(p.run?p.i*.62:0))%p.len+p.len)%p.len,o=p.w||(p.w=[0,0,0,0]);let s=p.L[0];for(const q of p.L)if(x>=q.t0)s=q;
     if(x<s.t1&&s.a.w>0){const a=s.a,n=p.n,r=n>1&&!p.run?.52:0;let an=p.i/n*PI*2+1,cx=a.p[0],cz=a.p[2];p.tx=cx+Math.sin(an)*r;p.tz=cz+Math.cos(an)*r;p.ty=a.p[1];if(p.q!==s){p.q=s;const nn=r&&this.crowd.nav.closest(p.tx,p.ty,p.tz,.4);p.ex=r?nn?[nn.x,nn.z]:[cx,cz]:null;}if(p.ex){p.tx=p.ex[0];p.tz=p.ex[1];}
@@ -148,24 +158,36 @@ export class Extras{
       // далёких и невидимых считаем редко: им нужно только место
       const d0=Math.hypot(p.x-cp.x,p.z-cp.z);if(p.seen===0&&(i+this.rr)%8&&p.sk<1){p.sk+=dt;return;}const d=dt+(p.seen===0?p.sk||0:0);p.sk=0;
       if(p.k==='walk'){if(say&&p.st===0)p.lag+=d;else if(p.lag>0)p.lag=Math.max(0,p.lag-d*.35);}
-      if(say&&p.st!==0||say&&p.k!=='walk'){const g=W||cp;p.ya=Math.atan2(p.x-g.x,p.z-g.z);this.go(p,'talk');p.u+=d/c.C.talk.d;}else if(say){const g=W||cp;p.ya=Math.atan2(p.x-g.x,p.z-g.z);this.go(p,'talk');p.u+=d/c.C.talk.d;}else this.move(p,T,Math.min(d,.25));
+      if(say&&p.st!==0||say&&p.k!=='walk'){const g=W||cp;p.ya=Math.atan2(p.x-g.x,p.z-g.z);const q=p.tc||'talk';if(p.k==='seat')p.ya=p.b[3];this.go(p,q);p.u+=d/c.C[q].d;}else if(say){const g=W||cp;p.ya=Math.atan2(p.x-g.x,p.z-g.z);this.go(p,'talk');p.u+=d/c.C.talk.d;}else this.move(p,T,Math.min(d,.25));
       if(p.tx===undefined)return;const jump=Math.hypot(p.tx-p.x,p.tz-p.z)>2.5||!p.seen,kk=jump?1:1-Math.exp(-d*9);if(p.k==='walk'){if(!say||p.seen===undefined)this.step(p,Math.min(d,.25),jump);else p.sp=0;}else if(!say||p.seen===undefined){p.x+=(p.tx-p.x)*kk;p.z+=(p.tz-p.z)*kk;p.y+=(p.ty-p.y)*(jump?1:1-Math.exp(-d*14));}p.yaw=jump?p.ya:p.yaw+wr(p.ya-p.yaw)*(1-Math.exp(-d*6.5));
       if(p.mix>0){p.mix=Math.max(0,p.mix-d*3.4);if(!p.mix)p.o=null;else if(c.C[p.o])p.ou+=d/c.C[p.o].d;}
       // расступаются, если подойти вплотную
-      let ax=0,az=0;if(W&&d0<3&&Math.abs(W.y-p.y)<1){const dx=p.x-W.x,dz=p.z-W.z,q=Math.hypot(dx,dz)||.01,f=Math.max(0,.78-q)*.8;ax=dx/q*f;az=dz/q*f;}const ks=1-Math.exp(-d*8);p.dx+=(ax-p.dx)*ks;p.dz+=(az-p.dz)*ks;const X=p.x+p.dx,Z=p.z+p.dz;p.p[0]=X;p.p[1]=p.y;p.p[2]=Z;
-      if(W&&!P.mode&&d0<1.2&&Math.abs(W.y-p.y)<1){const dx=W.x-X,dz=W.z-Z,q=Math.hypot(dx,dz);if(q<.40&&q>.001){W.x+=dx/q*(.40-q)*.5;W.z+=dz/q*(.40-q)*.5;}}
+      let ax=0,az=0;if(W&&d0<3&&p.k!=='seat'&&Math.abs(W.y-p.y)<1){const dx=p.x-W.x,dz=p.z-W.z,q=Math.hypot(dx,dz)||.01,f=Math.max(0,.78-q)*.8;ax=dx/q*f;az=dz/q*f;}const ks=1-Math.exp(-d*8);p.dx+=(ax-p.dx)*ks;p.dz+=(az-p.dz)*ks;const X=p.x+p.dx,Z=p.z+p.dz;p.p[0]=X;p.p[1]=p.y;p.p[2]=Z;
+      if(W&&!P.mode&&d0<1.2&&p.k!=='seat'&&Math.abs(W.y-p.y)<1){const dx=W.x-X,dz=W.z-Z,q=Math.hypot(dx,dz);if(q<.40&&q>.001){W.x+=dx/q*(.40-q)*.5;W.z+=dz/q*(.40-q)*.5;}}
       this.sp.center.set(X,p.y+.9,Z);const dc=Math.hypot(X-cp.x,p.y+1-cp.y,Z-cp.z);if(dc>far||!vis([X,p.y+.5,Z])||!this.fr.intersectsSphere(this.sp)){p.seen=0;return;}p.seen=1;
       // свет: у стоящих редко, у идущих чаще, не больше четырёх за кадр
       if(t-p.lt>(p.k==='walk'&&!p.st?.35:5)+(p.seed%1)&&(lk<4||p.lt<0)){lk++;p.lt=t;lit(p.li,X,p.y+1.1,Z);p.li.on=1;}
       if(p.k==='dance'&&p.id==='x_rave'){p.rim=this.dance.tile(X,Z,p.rim||new THREE.Color());p.li.rd.set(Math.sin(p.seed*9)*.7,-.35,Math.cos(p.seed*9)*.7);}
-      c.put(dc<k1?0:dc<k2?1:2,p,{x:X,y:p.y,z:Z,yaw:p.yaw});if(sn<this.sn&&dc<22){this.sa.setXYZW(sn++,X,p.y+.014,Z,p.sh*1.25*p.sc);}});
+      c.put(dc<k1?0:dc<k2?1:2,p,{x:X,y:p.y,z:Z,yaw:p.yaw});if(sn<this.sn&&dc<22){this.sa.setXYZW(sn++,X,(p.fy??p.y)+.014,Z,p.sh*1.25*p.sc);}});
     this.rr++;for(const c of this.C.values())c.flush();this.sh.visible=sn>0;this.sh.geometry.instanceCount=sn;if(sn){this.sa.clearUpdateRanges();this.sa.addUpdateRange(0,sn*4);this.sa.needsUpdate=true;}}
 }
 const CYC={};function setClips(MV){for(const n in MV.clips){LEN[n]=MV.clips[n].len;CYC[n]=MV.clips[n].D;}}
 // ─── что говорят ───
 const T=s=>s.trim().split('\n').map(l=>({w:'',t:l.trim()}));
-Object.assign(WHO,{x_kid1:'Тимка',x_kid2:'Бусинка',x_kid3:'Рэм',x_teen1:'Кай',x_teen2:'Юна',x_rave:'Публика танцпола',x_walk:'Прохожие',x_mech:'Подмастерье',mech1:'Дизель',mech2:'Искра'});
+Object.assign(WHO,{x_hall:'Гости у круглого бара',x_kid1:'Тимка',x_kid2:'Бусинка',x_kid3:'Рэм',x_teen1:'Кай',x_teen2:'Юна',x_rave:'Публика танцпола',x_walk:'Прохожие',x_mech:'Подмастерье',x_gost:'Гости «Выдоха»',mech1:'Дизель',mech2:'Искра'});
 Object.assign(LINES,{
+x_hall:T(`Третий круг вокруг стойки. Бармен, не я.
+Говорят, колонна держит весь корабль. И бар заодно.
+Я сюда из-за экранов. Ну и из-за пирожков.
+Садись, место ещё тёплое. Кот только что ушёл.
+Отсюда до звёзд рукой подать, а до бармена ещё ближе.
+Кто-то на балконе уронил оливку. Прямо мне в стакан!
+Сколько тут экранов? Десять. Я считал. Дважды.
+Мы тут с обеда. С какого, не помню.
+Фиолетовый свет всем к лицу. Даже моему начальнику.
+Если бармен подмигнул, значит, счёт будет честный.
+Слышишь гул? Это корабль мурлычет. Или кот. Или оба.
+За тех, кто в рейсе!`),
 x_kid1:T(`Я быстрее всех бегаю вокруг фонтана! Засекай!
 А у тебя правда есть своя машина?
 Когда вырасту, буду капитаном. Или котом.
@@ -250,6 +272,18 @@ x_walk:T(`Красивый борт. Ржавый, но красивый.
 Вы сегодня отлично выглядите. Оба.
 Слышали? Вчера кто-то выиграл на рулетке. Не я.
 Если увидите капитана, скажите, что кофе остыл.`),
+x_gost:T(`Прилетели на час. Это было весной.
+Маску не забудь. Я один раз забыл, второй раз помню.
+У пыльников тёплый мех. Погладь, они не против.
+С этой стороны кратера закат длиннее.
+Вдох здесь дышит вместо нас всех. Поэтому такой спокойный.
+Видел ваш корабль в трубу. Мигает, как ёлка.
+Тут тихо. Слышно, как звёзды шуршат.
+Коктейль синий, небо синее, я тоже скоро буду синим.
+Багги Кирки едет, если её очень попросить.
+Если сияние стало зелёным, загадывай желание.
+Мы думали, это край света. А тут бар.
+У костра не жарко. Он светится, а не горит.`),
 x_mech:T(`Подай ключ на семнадцать. Нет, другой семнадцать.
 Почти готово. Третий день почти готово.
 Если стучит, значит, живая.

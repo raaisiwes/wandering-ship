@@ -39,6 +39,8 @@ export function kit(seed=1){
   K.pick=a=>a[Math.floor(R()*a.length)];K.rr=(a,b)=>a+(b-a)*R();
   const bt=m=>{const t=grp?(K.groups[grp]=K.groups[grp]||{}):K.batches;return t[m]=t[m]||{p:[],n:[],uv:[],c:[],ch:[],st:[],i:[],j:[],k:[],f:[],fk:[]};};
   K.at=(m,f)=>{const o=M;M=mul(M,m);const r=f();M=o;return r;};
+  // места: slot кладёт первые keep мест на номера с i (они уже заняты заглушками), остальные и всё из later уходит в конец списка
+  K.extra=[];K.slot=(i,f,keep=99)=>{const n=K.seats.length;f();K.seats.splice(n).forEach((s,k)=>{k<keep?K.seats[i+k]=s:K.extra.push(s);});};K.later=f=>K.slot(0,f,0);
   K.group=(n,f)=>{const o=[M,grp,att];M=ID;grp=n;att=null;f();[M,grp,att]=o;};
   K.world=(x,y,z)=>[M[0]*x+M[1]*y+M[2]*z+M[3],M[4]*x+M[5]*y+M[6]*z+M[7],M[8]*x+M[9]*y+M[10]*z+M[11]];
   const wdir=(x,y,z)=>[M[0]*x+M[1]*y+M[2]*z,M[4]*x+M[5]*y+M[6]*z,M[8]*x+M[9]*y+M[10]*z];

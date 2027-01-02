@@ -31,7 +31,7 @@ at(T(0,Y,0),()=>{
     at(M,()=>{const v0=-w/2,v1=w/2,dv=v0+.9,TH=THEME[id];
       K.marks.doors.push({p:K.world(-.08,0,dv),yaw:west?PI:0,id,n:i});K.marks.rooms[id]={c:K.world(D*.45,0,.2),door:K.world(-.75,0,dv),in:K.world(.8,0,dv),i};
       at(wall.W(0,0,v1),()=>panels(w,h,[[v1-dv-.5,0,v1-dv+.5,2.05]],{pal:TH.pal,mx:2.2,plain:1}));
-      const win=west?[[w/2-.55,1.05,w/2+.55,2.15]]:[];
+      const win=west?[[w/2-.55,1.05,w/2+.55,2.15]]:[[w/2+.15-.6,1.2,w/2+.15+.6,2.0]];
       at(wall.E(D,0,v0),()=>panels(w,h,win,{pal:TH.pal,mx:2.2,plain:1}));at(wall.N(0,0,v0),()=>panels(D,h,[],{pal:TH.pal,mx:2.2,plain:1}));at(wall.S(D,0,v1),()=>panels(D,h,[],{pal:TH.pal,mx:2.2,plain:1}));at(chain(T(0,h,v0),RX(H)),()=>panels(D,w,[],{pal:[TH.top||C.dark],d:.6,mx:2.4,my:2.4}));
       if(TH.floor)boxAt('leather',D/2,-.012,0,[D,.024,w],{c:TH.floor,a:.6,b:0,f:'Y',d:1});else{let q=0;while(q<D-.03){const e=Math.min(D-q,rr(.2,.28));boxAt('wood',q+e/2,-.012,0,[e-.006,.024,w],{c:[rr(.9,1.06)*TH.wood[0],rr(.9,1.06)*TH.wood[1],rr(.9,1.06)*TH.wood[2]],b:.003,f:'Y',d:1});q+=e;}}
       boxAt('tread',-.08,-.01,dv,[.18,.024,1.0],{b:.004,f:'Y'});
@@ -58,11 +58,11 @@ const CL={navy:'#3d4f6a',wine:'#6f4148',sand:'#c4b08a',moss:'#6a7a58',plum:'#6a5
 let K_;const THEME={
   // Борода: бочонки, верстак с кружками, тёплое дерево
   beard:{pal:['#9a7a5a','#8a6a50','#a88a68'],top:'#4a4038',wood:[.8,.58,.42],bw:[.66,.46,.33],trim:'#8a5a3a',lamp:'#ffd2a0',spot:[1.5,0,.9]},
-  gek:{pal:['#5a6a72','#4d5b62','#66747a'],top:'#343c42',floor:'#4a525a',bw:[.6,.62,.62],trim:'#4f8a84',lamp:'#d8ecf4',lw:28,spot:[2.1,0,-.5]},
+  gek:{pal:['#5a6a72','#4d5b62','#66747a'],top:'#343c42',floor:'#4a525a',bw:[.6,.62,.62],trim:'#4f8a84',lamp:'#d8ecf4',lw:46,spot:[2.1,0,-.5]},
   stil:{pal:[CL.navy,'#4a5d78','#8a8674'],top:'#3a4454',wood:[.62,.42,.32],bw:[.5,.32,.24],trim:'#a08040',lamp:'#ffe4c0',spot:[1.9,0,-.4]},
-  smoke:{pal:[CL.wine,'#5c363e','#7a5a50'],top:'#352a2e',wood:[.52,.36,.3],bw:[.42,.28,.23],trim:'#7a4a4a',lamp:'#ffc490',lw:24,spot:[1.7,0,.6]},
+  smoke:{pal:[CL.wine,'#5c363e','#7a5a50'],top:'#352a2e',wood:[.52,.36,.3],bw:[.42,.28,.23],trim:'#7a4a4a',lamp:'#ffc490',lw:40,spot:[1.7,0,.6]},
   mira:{pal:['#cdbb94','#c9a878','#b8c4b4'],top:'#8a8272',wood:[1.0,.82,.62],bw:[.95,.76,.56],trim:'#c0904a',lamp:'#fff0d8',lw:42,spot:[1.7,0,.4]},
-  rita:{pal:[CL.plum,'#574663','#7a6484'],top:'#33293c',floor:'#4a3f56',bw:[.5,.42,.5],trim:'#8a6aa0',lamp:'#e8c8f4',lw:26,spot:[2.1,0,-.35]},
+  rita:{pal:[CL.plum,'#574663','#7a6484'],top:'#33293c',floor:'#4a3f56',bw:[.5,.42,.5],trim:'#8a6aa0',lamp:'#e8c8f4',lw:36,spot:[2.1,0,-.35]},
   duo1:{pal:['#b08a8e','#a37c84','#c4a89c'],top:'#6a5458',wood:[.9,.68,.55],bw:[.86,.66,.54],trim:'#b07a84',lamp:'#ffe0d0',lw:38,spot:[1.6,0,.1]},
   duo2:{pal:['#7f9a96','#6f8a88','#a8aa98'],top:'#4a5a5a',wood:[.86,.7,.56],bw:[.8,.66,.52],trim:'#6f93a6',lamp:'#e4f0ea',lw:38,spot:[1.6,0,.1]}};
 export function furnish(K,{C,mug,crate,drum}){

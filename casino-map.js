@@ -7,12 +7,12 @@ const{at,box,boxAt,quad,soft,lathe,cyl,tube,pipe,rod,hang,ring,extrude,on,rivet,
 const range=(n,f)=>{for(let i=0;i<n;i++)f(i);},X0=-21.9,X1=-12.6,Z0=-6.6,Z1=2.5,h=3.4,W=X1-X0,D=Z1-Z0,pal=['#3f2f4c','#37333f',C.dark,'#5a2a38','#34424f'],gold='#94702f';
 at(T((X0+X1)/2,-.03,(Z0+Z1)/2),()=>at(RX(-H),()=>quad('hull',W,D,{c:'#151413',a:1,d:.15})));
 range(8,i=>range(8,j=>{const w=W/8,l=D/8;boxAt('plain',X0+w*(i+.5),-.015,Z0+l*(j+.5),[w-.012,.03,l-.012],{b:.004,f:'Y',c:(i+j)%2?'#241f2c':'#6f6672',a:.6,d:1.2});}));
-at(wall.N(X0,0,Z0),()=>panels(W,h,[],{pal,clean:.8,d:.9}));at(wall.S(X1,0,Z1),()=>panels(W,h,[[5.6,0,7.1,2.25]],{pal,clean:.8,d:.9}));at(wall.E(X1,0,Z0),()=>panels(D,h,[[7.65,0,8.85,2.25]],{pal,clean:.8,d:.9}));at(wall.W(X0,0,Z1),()=>panels(D,h,[],{pal,clean:.8,d:.9}));
+at(wall.N(X0,0,Z0),()=>panels(W,h,[],{pal,clean:.8,d:.9}));at(wall.S(X1,0,Z1),()=>panels(W,h,[[5.6,0,7.1,2.25]],{pal,clean:.8,d:.9}));at(wall.E(X1,0,Z0),()=>panels(D,h,[],{pal,clean:.8,d:.9}));at(wall.W(X0,0,Z1),()=>panels(D,h,[],{pal,clean:.8,d:.9}));
 at(chain(T(X0,h,Z0),RX(H)),()=>panels(W,D,[],{pal:[C.dark,'#2a2440'],d:.55,mx:3,my:3,clean:.6}));
-solid(X0-.4,X0,0,h,Z0,Z1);solid(X1,X1+.2,0,h,Z0,1.05);solid(X1,X1+.2,0,h,2.25,Z1);solid(X1,X1+.2,2.25,h,1.05,2.25);
-// прямой вход из зала: рама, порог, вывеска
-for(const z of[1.0,2.3]){const F=boxAt('hull',-12.27,1.14,z,[.86,2.28,.1],{c:gold,a:.35,b:.015});rivets(F.X,.04,.28,.014);rivets(F.x,.04,.28,.014);}boxAt('hull',-12.27,2.3,1.65,[.86,.1,1.4],{c:gold,a:.35,b:.015});boxAt('tread',-12.3,-.016,1.65,[.72,.04,1.2],{b:.004,f:'Y'});boxAt('glowJ',-12.3,2.235,1.65,[.6,.02,1.0],{c:'#ff5cb0',a:.45,b:0});light('area',[-12.3,2.2,1.65],'#ff8fc8',14,{d:[0,-1,0],sx:.5,sy:.9});
-at(chain(T(-11.86,2.62,1.65),RY(H)),()=>{boxAt('hull',0,0,-.03,[1.36,.46,.05],{c:C.dark,a:.35,b:.01});decal('kCas',1.28,.4,{mat:'glowW'});});light('area',[-11.6,2.55,1.65],'#ffd890',9,{d:[1,-.5,0],u:[0,0,1],sx:1.2,sy:.3});solid(X0,X1,0,h,Z0-.4,Z0);
+solid(X0-.4,X0,0,h,Z0,Z1);solid(X1,X1+.2,0,h,Z0,Z1);
+// глухая стена к залу: с той стороны висит большой экран. Здесь афиша в золотой раме, подсветка и цветок
+at(wall.E(X1-.1,1.62,1.25),()=>{const F=boxAt('hull',0,0,.02,[.98,1.34,.05],{c:gold,a:.35,b:.012});rivets(F.Z,.04,.26,.012);at(T(0,0,.048),()=>decal('wanted',.88,1.17));});light('area',[X1-.35,2.5,1.25],'#ffd890',8,{d:[.8,-.6,0],u:[0,0,1],sx:.8,sy:.1});at(T(X1-.38,0,2.12),()=>{plant(.16,.3,'#94702f',{n:22,l:.62,w:.09,up:.85});solid(-.17,.17,0,.7,-.17,.17);});
+solid(X0,X1,0,h,Z0-.4,Z0);
 // дверь из коридора (стена z 2.5..2.8)
 for(const x of[-19.7,-18.2]){const F=boxAt('hull',x,1.15,2.65,[.14,2.3,.5],{c:gold,a:.25,b:.02});rivets(F.x,.05,.26,.016);rivets(F.X,.05,.26,.016);}boxAt('hull',-18.95,2.32,2.65,[1.64,.16,.5],{c:gold,a:.25,b:.02});boxAt('glowJ',-18.95,2.225,2.65,[1.3,.03,.05],{c:'#ffcf5a',a:.5,b:0});light('area',[-18.95,2.2,2.65],'#ffcf7a',10,{d:[0,-1,0],sx:1.2,sy:.2});boxAt('tread',-18.95,-.02,2.65,[1.4,.04,.5],{b:.004});
 // ковёр: дорожка от двери к машинам, обшивка с бортиком
